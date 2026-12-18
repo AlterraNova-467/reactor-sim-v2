@@ -33,6 +33,18 @@ pub async fn get_run_status_inner(
         .ok_or_else(|| format!("run not found: {}", run_id))
 }
 
+pub async fn pause_run_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
+    state.pause_run(run_id).await
+}
+
+pub async fn resume_run_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
+    state.resume_run(run_id).await
+}
+
+pub async fn cancel_run_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
+    state.cancel_run(run_id).await
+}
+
 #[tauri::command]
 pub fn health_check(state: tauri::State<'_, AppState>) -> HealthResponse {
     health_check_inner(&state)
@@ -57,4 +69,28 @@ pub async fn get_run_status(
     run_id: String,
 ) -> Result<RunRecord, String> {
     get_run_status_inner(&state, &run_id).await
+}
+
+#[tauri::command]
+pub async fn pause_run(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+) -> Result<RunRecord, String> {
+    pause_run_inner(&state, &run_id).await
+}
+
+#[tauri::command]
+pub async fn resume_run(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+) -> Result<RunRecord, String> {
+    resume_run_inner(&state, &run_id).await
+}
+
+#[tauri::command]
+pub async fn cancel_run(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+) -> Result<RunRecord, String> {
+    cancel_run_inner(&state, &run_id).await
 }

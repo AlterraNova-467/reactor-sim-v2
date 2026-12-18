@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::io::Write;
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,6 +43,25 @@ pub fn parse_event_line(line: &str) -> Result<WorkerEvent, String> {
         ));
     }
     Ok(event)
+}
+
+pub fn append_event_jsonl(path: &Path, event: &WorkerEvent) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("failed to create events directory: {}", e))?;
+    }
+    let line = serde_json::to_string(event)
+        .map_err(|e| format!("failed to serialize worker event: {}", e))?;
+    let mut fh = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| format!("failed to open events.jsonl for append: {}", e))?;
+    writeln!(fh, "{}", line)
+        .map_err(|e| format!("failed to append to events.jsonl: {}", e))?;
+    fh.flush()
+        .map_err(|e| format!("failed to flush events.jsonl: {}", e))?;
+    Ok(())
 }
 
 pub fn read_events_jsonl(path: &Path) -> Result<Vec<WorkerEvent>, String> {

@@ -24,6 +24,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/info", get(get_info))
         .route("/api/v1/runs", post(post_run))
         .route("/api/v1/runs/{run_id}", get(get_run))
+        .route("/api/v1/runs/{run_id}/pause", post(post_pause_run))
+        .route("/api/v1/runs/{run_id}/resume", post(post_resume_run))
+        .route("/api/v1/runs/{run_id}/cancel", post(post_cancel_run))
         .route("/api/v1/runs/{run_id}/events", get(ws_run_events))
         .with_state(state)
 }
@@ -73,6 +76,36 @@ async fn get_run(State(state): State<AppState>, Path(run_id): Path<String>) -> R
             )
                 .into_response(),
         ),
+    }
+}
+
+fn lifecycle_err_response(err: String) -> Response {
+    let status = if err.starts_with("run not found:") {
+        StatusCode::NOT_FOUND
+    } else {
+        StatusCode::CONFLICT
+    };
+    with_localhost_cors((status, Json(json!({ "error": err }))).into_response())
+}
+
+async fn post_pause_run(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    match state.pause_run(&run_id).await {
+        Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
+        Err(err) => lifecycle_err_response(err),
+    }
+}
+
+async fn post_resume_run(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    match state.resume_run(&run_id).await {
+        Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
+        Err(err) => lifecycle_err_response(err),
+    }
+}
+
+async fn post_cancel_run(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    match state.cancel_run(&run_id).await {
+        Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
+        Err(err) => lifecycle_err_response(err),
     }
 }
 
@@ -127,7 +160,10 @@ async fn stream_events_jsonl(
         }
 
         if let Some(rec) = state.get_run(&run_id).await {
-            if matches!(rec.status, RunState::Completed | RunState::Failed) {
+            if matches!(
+                rec.status,
+                RunState::Completed | RunState::Failed | RunState::Cancelled
+            ) {
                 idle_ticks += 1;
                 if idle_ticks >= 5 {
                     let _ = socket.close().await;

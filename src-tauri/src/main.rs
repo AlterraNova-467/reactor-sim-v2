@@ -52,7 +52,10 @@ fn main() {
             ipc::health_check,
             ipc::backend_info,
             ipc::start_worker_probe,
-            ipc::get_run_status
+            ipc::get_run_status,
+            ipc::pause_run,
+            ipc::resume_run,
+            ipc::cancel_run
         ])
         .run(tauri::generate_context!())
         .expect("error while running Reactor Sim v2");
