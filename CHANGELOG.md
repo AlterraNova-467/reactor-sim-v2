@@ -5,6 +5,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M2-T08: Implemented deterministic seeded pebble-bed random packing (`physics/geometry/packing/pebble_packing.py`) with locally computed first-principles packing-fraction bounds, plus `pebble_bed` and `concentric_rings` archetypes, completing all 6 v2.0 MVP archetypes in `DEFAULT_REGISTRY`.
 - M2-T07: Implemented ordered, non-overlapping user-defined radial layers out to the external building (`physics/geometry/radial/layers.py`: reflector, core barrel, downcomer, pressure vessel, thermal shield, biological shield, building structure) with OpenMC annular cell construction and radial tally bin export for M5 shielding/dose heatmaps.
 - M2-T06: Implemented user-defined control systems (`physics/geometry/control/systems.py`: individual rods, rod clusters, rotating drums, cruciform blades, burnable poison pins and coatings, and combinations) with reference control states (`ARO`, `ARI`, `critical_search`, `user_defined_position`), geometry-bounded insertion validation, and OpenMC cell builders.
 - M2-T05: Implemented axial features (`physics/geometry/axial.py`: enrichment zones in wt%, axial blankets, gas plena, spacer grids, end caps, upper/lower reflectors) with strict `z_top_cm > z_bottom_cm` enforcement, contiguous gap/overlap validation, shared-ZPlane OpenMC stack builder, and `enrichment_wt_pct` in `design.schema.json`.
