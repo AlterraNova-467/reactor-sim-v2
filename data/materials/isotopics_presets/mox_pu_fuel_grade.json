@@ -1,0 +1,26 @@
+{
+  "value": {
+    "preset_id": "mox_pu_fuel_grade",
+    "basis": "wt%",
+    "fractions": {
+      "Pu238": 0.1,
+      "Pu239": 86.1,
+      "Pu240": 12,
+      "Pu241": 1.6,
+      "Pu242": 0.2
+    }
+  },
+  "unit": "wt%",
+  "valid_temp_range_K": [
+    293,
+    3000
+  ],
+  "valid_pressure_range_MPa": [
+    0,
+    25
+  ],
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #269 (Plutonium, Fuel Grade)",
+  "date_added": "2026-12-18",
+  "verification_status": "verified"
+}

@@ -68,3 +68,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [M2-T14] - 2026-12-18
 - Implemented physics/materials/catalog.py, density.py (CoolProp 8.1.0 + ANL-RE-95/2 + OECD-NEA 2015 + ORNL/TM-2006/12 + IAEA-TECDOC-1496 correlations with 0-5000 K / 0-50 MPa UI bounds and clamp/manual_override/cancel policy), and thermophysical.py (non-constant k(T, Bu, p), cp, viscosity, saturation).
 - Added physics/tests/test_density_correlations.py.
+
+## [M2-T15] - 2026-12-18
+- Implemented physics/materials/isotopics.py (sum-to-100% validation, wt%/at% conversion, wt% enrichment up to 99 wt% with ASTM C996 / ORNL U-234 correlation, burned-fuel CSV/JSON import).
+- Added cited MOX Pu and fresh enriched U presets under data/materials/isotopics_presets/ and routed them through property_provenance validation in data/schema_validator.py.
+- Added physics/tests/test_isotopics.py.

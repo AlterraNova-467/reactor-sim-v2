@@ -448,7 +448,7 @@ def record_kind(path: Path, record: Any) -> str:
     parts = {p.lower() for p in path.parts}
     if path.name == "result_summary.json":
         return "result_summary"
-    if "constants" in parts or (isinstance(record, dict) and "constant_id" in record):
+    if "constants" in parts or "isotopics_presets" in parts or (isinstance(record, dict) and "constant_id" in record):
         return "constant"
     if isinstance(record, dict):
         if "material_id" in record or "materials" in parts:

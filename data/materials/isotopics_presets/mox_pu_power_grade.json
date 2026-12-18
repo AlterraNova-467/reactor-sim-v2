@@ -1,0 +1,26 @@
+{
+  "value": {
+    "preset_id": "mox_pu_power_grade",
+    "basis": "wt%",
+    "fractions": {
+      "Pu238": 0.99,
+      "Pu239": 62.38,
+      "Pu240": 21.78,
+      "Pu241": 11.88,
+      "Pu242": 2.97
+    }
+  },
+  "unit": "wt%",
+  "valid_temp_range_K": [
+    293,
+    3000
+  ],
+  "valid_pressure_range_MPa": [
+    0,
+    25
+  ],
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #270 (Plutonium, Power Grade)",
+  "date_added": "2026-12-18",
+  "verification_status": "verified"
+}

@@ -1,0 +1,25 @@
+{
+  "value": {
+    "preset_id": "fresh_enriched_u_correlation",
+    "basis": "wt%",
+    "u234_coefficient": 0.0089,
+    "formula": "w_U234 = 0.0089 * w_U235; w_U238 = 100 - w_U235 - w_U234",
+    "enrichment_range_wt_pct": [
+      0.711,
+      99
+    ]
+  },
+  "unit": "wt%",
+  "valid_temp_range_K": [
+    293,
+    3120
+  ],
+  "valid_pressure_range_MPa": [
+    0,
+    25
+  ],
+  "source_citation": "ORNL/TM-2005/39 and ASTM C996 (Standard Specification for Uranium Hexafluoride Enriched to Less Than 5% U-235)",
+  "source_page_or_table": "ORNL/TM-2005/39 Section 2; ASTM C996 U-234 empirical fit",
+  "date_added": "2026-12-18",
+  "verification_status": "verified"
+}
