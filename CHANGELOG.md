@@ -2,6 +2,15 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [M2-T17] - 2026-12-18
+
+### Added
+- M2-T17: Added data/nuclear_data_manifest.json for the Gate 3 Option B libraries ENDF/B-VIII.0 (primary) and ENDF/B-VII.1 (second library), recording exact download URLs, release versions, archive byte sizes and SHA-256 checksums, extracted sizes and file counts, cross_sections.xml SHA-256 checksums, S(alpha,beta) table inventories, licenses, and tarball cleanup status (both .tar.xz archives deleted after verification, 5,080,882,636 bytes reclaimed).
+
+### Changed
+- M2-T17: Changed the default manifest path of data/nuclear_data/verify_manifest.py from data/nuclear_data/manifest.json to data/nuclear_data_manifest.json, so the verifier checks each library's cross_sections.xml SHA-256 on disk under /home/drewm/reactor_sim_v2_data/nuclear_data/.
+- M2-T17: Recorded nuclear data provenance in SOURCES.md and nuclear data library licenses in LICENSES.md.
+
 ## [M2-T20] - 2026-12-18
 
 ### Added

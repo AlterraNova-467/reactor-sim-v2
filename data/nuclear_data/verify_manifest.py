@@ -1,4 +1,4 @@
-"""Nuclear data library manifest verifier (M2-T16 scaffold, live download in M2-T17 after Gate 3)."""
+"""Nuclear data library manifest verifier (M2-T16 scaffold; M2-T17 verifies data/nuclear_data_manifest.json)."""
 
 from __future__ import annotations
 
@@ -47,7 +47,11 @@ def verify_manifest(manifest_path: Path, *, check_files: bool = True) -> list[st
 
 
 def main(argv: list[str]) -> int:
-    manifest = Path(argv[1]) if len(argv) > 1 else Path(__file__).with_name("manifest.json")
+    manifest = (
+        Path(argv[1])
+        if len(argv) > 1
+        else Path(__file__).resolve().parents[1] / "nuclear_data_manifest.json"
+    )
     errs = verify_manifest(manifest, check_files=True)
     if errs:
         for err in errs:

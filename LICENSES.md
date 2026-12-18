@@ -23,4 +23,12 @@ Reactor Sim v2 is licensed under the MIT License (`Copyright (c) 2026 Astra`). A
 | Tailwind CSS | 4.3.5 | MIT | Compatible | npm |
 | Vitest | 3.2.7 | MIT | Compatible | npm |
 
-Nuclear data library licenses will be recorded in M2 when cross-section provenance is registered.
+## Nuclear Data Libraries (M2-T17)
+
+| Library | Version | License | Compatibility | Source |
+|---|---|---|---|---|
+| ENDF/B-VIII.0 evaluated nuclear data | ENDF/B-VIII.0 | Public domain (US DOE / NNDC, Brookhaven National Laboratory) | Compatible | Official OpenMC HDF5 library, ANL Box |
+| ENDF/B-VII.1 evaluated nuclear data | ENDF/B-VII.1 | Public domain (US DOE / NNDC, Brookhaven National Laboratory) | Compatible | Official OpenMC HDF5 library, ANL Box |
+| OpenMC HDF5 processed library packaging (both libraries) | NJOY 2016.68 processing | MIT | Compatible | openmc-dev/data |
+
+The nuclear data files are stored outside the repository in `/home/drewm/reactor_sim_v2_data/nuclear_data/` and are not redistributed with Reactor Sim v2.

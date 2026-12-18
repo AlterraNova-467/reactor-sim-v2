@@ -18,7 +18,16 @@ Every external package, nuclear data library, material property, and thermal-hyd
 
 ## Nuclear Data and Physics Libraries
 
-Pending M2 cross-section verification and provenance registration.
+Registered in M2-T17 after Nova's Gate 3 approval of Option B (ENDF/B-VIII.0 + ENDF/B-VII.1). Full provenance is recorded in `data/nuclear_data_manifest.json` and checked by `data/nuclear_data/verify_manifest.py`. The libraries are stored outside Git in `/home/drewm/reactor_sim_v2_data/nuclear_data/`.
+
+| Library | Role | Official download URL | Archive | Archive bytes | Archive SHA-256 | Extracted directory | Extracted size (du -sb) | Extracted files | cross_sections.xml SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| ENDF/B-VIII.0 | Primary | https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz | endfb80.tar.xz | 3,383,607,420 | 200cc6b97aa8cacc3f70ebc169bb91cf39381875fc80fb91ec5d84292da9b970 | endfb-viii.0-hdf5 | 13,673,683,196 bytes | 691 | ba7f6d5a371b5a8de8157356f8ef5d1c17cb0ed60accccfbc3075f46ae13f489 |
+| ENDF/B-VII.1 | Second library | https://anl.box.com/shared/static/9igk353zpy8fn9ttvtrqgzvw1vtejoz6.xz | endfb71.tar.xz | 1,697,275,216 | 5bc4b62a602d569e3a801c3499f03378192e83623c3eb39500804178706781f9 | endfb-vii.1-hdf5 | 6,242,481,673 bytes | 968 | 2789cb61537a56a14b555ca97f439ed14896bd6db9bfe6460e066db3c96843db |
+
+- Both archives were downloaded from the official OpenMC data library index (ANL Box static endpoints) on 2026-12-18, passed the xz integrity test and archive SHA-256 recording, were extracted, and were loaded with OpenMC 0.16.0 openmc.data.DataLibrary.from_xml with 0 missing referenced files.
+- Both .tar.xz archives were deleted after extraction and verification, reclaiming 5,080,882,636 bytes (4.73 GiB).
+- ENDF/B-VIII.0 contains 556 neutron nuclides, 100 photon files, and 34 thermal scattering tables, including c_Graphite_10p and c_Graphite_30p. ENDF/B-VII.1 contains 423 neutron nuclides, 100 photon files, 21 thermal scattering tables, and 423 windowed multipole files; c_O_in_D2O, c_H_in_YH2, and c_Y_in_YH2 are absent from ENDF/B-VII.1.
 
 ## Material Catalogs and Thermal-Hydraulics Correlations
 
