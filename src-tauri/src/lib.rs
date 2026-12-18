@@ -1,5 +1,6 @@
 pub mod api;
 pub mod ipc;
+pub mod jobs;
 pub mod solver_runner;
 pub mod state;
 

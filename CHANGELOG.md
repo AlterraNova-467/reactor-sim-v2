@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T06: Implemented Playbook P.7 immutable per-run job folders in src-tauri/src/jobs/ (folder.rs, events.rs, mod.rs) and physics/worker/ (job_folder.py, events.py), enforcing read-only input_design.json with SHA-256 provenance verification, openmc_xml/, lazy checkpoints/, and strict JSON-lines events.jsonl parsing/streaming.
+- M1-T06: Added docs/JOB_LAYOUT.md, Rust job_folder tests (2 tests), and Python physics/tests/test_events_jsonl.py (3 tests).
 - M1-T05: Implemented cross-platform SolverRunner trait in src-tauri/src/solver_runner/ (mod.rs, path_translation.rs, wsl2.rs, native.rs, supervisor.rs) with Windows-to-WSL path translation, headless CREATE_NO_WINDOW execution, and full Windows + WSL2 Linux process-tree termination.
 - M1-T05: Wired AppState worker execution through SolverRunner and added path_translation (5 tests) and solver_runner (3 tests) suites, all passing under cargo test --locked.
 - M1-T04: Split src-tauri into library (lib.rs) and binary (main.rs), implemented Tauri IPC commands (health_check, backend_info, start_worker_probe, get_run_status) and mirror localhost-only Axum REST + WebSocket API bound strictly to 127.0.0.1:18420 (/api/v1/health, /api/v1/info, /api/v1/runs, /api/v1/runs/{run_id}, WS /api/v1/runs/{run_id}/events).

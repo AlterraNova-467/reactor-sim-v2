@@ -18,6 +18,7 @@ pub async fn start_worker_probe_inner(
         .create_and_launch_run(CreateRunRequest {
             mode: "probe".to_string(),
             run_id,
+            input_design: None,
         })
         .await
 }

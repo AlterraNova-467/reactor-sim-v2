@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tokio::net::TcpListener;
 
+use crate::jobs::events::parse_event_line;
 use crate::state::{AppState, CreateRunRequest, RunState};
 
 pub fn build_router(state: AppState) -> Router {
@@ -112,15 +113,14 @@ async fn stream_events_jsonl(
             while sent_lines < lines.len() {
                 let line = lines[sent_lines];
                 sent_lines += 1;
-                if socket.send(Message::Text(line.into())).await.is_err() {
-                    return;
-                }
-                if let Ok(val) = serde_json::from_str::<serde_json::Value>(line) {
-                    if let Some(ev) = val.get("event_type").and_then(|v| v.as_str()) {
-                        if ev == "complete" || ev == "error" {
-                            let _ = socket.close().await;
-                            return;
-                        }
+                if let Ok(event) = parse_event_line(line) {
+                    let encoded = serde_json::to_string(&event).unwrap_or_else(|_| line.to_string());
+                    if socket.send(Message::Text(encoded.into())).await.is_err() {
+                        return;
+                    }
+                    if event.is_terminal() {
+                        let _ = socket.close().await;
+                        return;
                     }
                 }
             }

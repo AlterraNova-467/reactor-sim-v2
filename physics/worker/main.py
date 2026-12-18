@@ -1,60 +1,37 @@
 """Reactor Sim v2 physics worker CLI entrypoint.
 
-Supports verified environment self-check (probe mode) with structured JSON-lines
-event emission to events.jsonl and zero placeholder physics values.
+Supports verified environment self-check (probe mode) with Playbook P.7 job folder
+outputs, strict JSON-lines events.jsonl emission, and zero placeholder physics values.
 """
 
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
 import platform
 import sys
 from pathlib import Path
-from typing import Any
 
+# Allow running both as direct script and as -m physics.worker.main
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-def utc_now_iso() -> str:
-    return dt.datetime.now(dt.UTC).isoformat().replace("+00:00", "Z")
-
-
-def append_event(
-    events_path: Path,
-    run_id: str,
-    event_type: str,
-    stage: str,
-    progress_pct: float,
-    payload: dict[str, Any],
-) -> dict[str, Any]:
-    event = {
-        "ts_utc": utc_now_iso(),
-        "run_id": run_id,
-        "event_type": event_type,
-        "stage": stage,
-        "progress_pct": round(float(progress_pct), 2),
-        "payload": payload,
-    }
-    line = json.dumps(event, separators=(",", ":"))
-    with events_path.open("a", encoding="utf-8") as fh:
-        fh.write(line + "\n")
-        fh.flush()
-    print(line, flush=True)
-    return event
+from physics.worker.events import EventWriter, utc_now_iso
+from physics.worker.job_folder import JobFolder
 
 
 def run_probe(run_id: str, job_dir: Path) -> int:
     job_dir.mkdir(parents=True, exist_ok=True)
-    events_path = job_dir / "events.jsonl"
-    log_path = job_dir / "worker.log"
-    summary_path = job_dir / "result_summary.json"
+    folder = JobFolder(run_id=run_id, root=job_dir)
+    folder.openmc_xml_dir.mkdir(parents=True, exist_ok=True)
 
-    with log_path.open("a", encoding="utf-8") as log_fh:
+    writer = EventWriter(folder.events_path, run_id=run_id, echo_stdout=True)
+
+    with folder.worker_log_path.open("a", encoding="utf-8") as log_fh:
         log_fh.write(f"[{utc_now_iso()}] Starting worker probe for run_id={run_id}\n")
 
-    append_event(
-        events_path,
-        run_id=run_id,
+    writer.emit(
         event_type="stage_start",
         stage="environment_probe",
         progress_pct=10.0,
@@ -73,9 +50,7 @@ def run_probe(run_id: str, job_dir: Path) -> int:
             "coolprop_version": str(getattr(CoolProp, "__version__", "unknown")),
         }
 
-        append_event(
-            events_path,
-            run_id=run_id,
+        writer.emit(
             event_type="heartbeat",
             stage="environment_probe",
             progress_pct=60.0,
@@ -89,20 +64,29 @@ def run_probe(run_id: str, job_dir: Path) -> int:
             "completed_at_utc": utc_now_iso(),
             "environment": versions,
         }
-        summary_path.write_text(
+        folder.result_summary_path.write_text(
             json.dumps(result_summary, indent=2) + "\n",
             encoding="utf-8",
         )
 
-        with log_path.open("a", encoding="utf-8") as log_fh:
+        tally_summary = {
+            "run_id": run_id,
+            "mode": "probe",
+            "status": "not_applicable",
+            "tallies": [],
+        }
+        folder.tally_summary_path.write_text(
+            json.dumps(tally_summary, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+        with folder.worker_log_path.open("a", encoding="utf-8") as log_fh:
             log_fh.write(
                 f"[{utc_now_iso()}] Probe complete: openmc={versions['openmc_version']} "
                 f"CoolProp={versions['coolprop_version']}\n"
             )
 
-        append_event(
-            events_path,
-            run_id=run_id,
+        writer.emit(
             event_type="complete",
             stage="environment_probe",
             progress_pct=100.0,
@@ -110,11 +94,9 @@ def run_probe(run_id: str, job_dir: Path) -> int:
         )
         return 0
     except Exception as exc:  # noqa: BLE001
-        with log_path.open("a", encoding="utf-8") as log_fh:
+        with folder.worker_log_path.open("a", encoding="utf-8") as log_fh:
             log_fh.write(f"[{utc_now_iso()}] Probe error: {exc}\n")
-        append_event(
-            events_path,
-            run_id=run_id,
+        writer.emit(
             event_type="error",
             stage="environment_probe",
             progress_pct=100.0,

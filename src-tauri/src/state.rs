@@ -1,5 +1,6 @@
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -7,6 +8,7 @@ use std::time::Duration;
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
+use crate::jobs::folder::JobFolder;
 use crate::solver_runner::{default_runner, ProcessStatus, WorkerSpec};
 use crate::{APP_VERSION, SERVICE_NAME};
 
@@ -28,6 +30,7 @@ pub struct RunRecord {
     pub updated_at_utc: String,
     pub job_dir: String,
     pub events_path: String,
+    pub input_design_sha256: String,
     pub exit_code: Option<i32>,
     pub error: Option<String>,
 }
@@ -38,6 +41,8 @@ pub struct CreateRunRequest {
     pub mode: String,
     #[serde(default)]
     pub run_id: Option<String>,
+    #[serde(default)]
+    pub input_design: Option<Value>,
 }
 
 fn default_run_mode() -> String {
@@ -121,18 +126,15 @@ impl AppState {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| format!("run-{}", Uuid::new_v4().simple()));
 
-        if !run_id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-        {
-            return Err("run_id contains invalid characters".to_string());
-        }
+        let design_payload = req.input_design.unwrap_or_else(|| {
+            json!({
+                "run_id": run_id,
+                "mode": req.mode,
+                "design": null
+            })
+        });
 
-        let job_dir = self.jobs_root.join(&run_id);
-        std::fs::create_dir_all(&job_dir)
-            .map_err(|e| format!("failed to create job directory: {}", e))?;
-
-        let events_path = job_dir.join("events.jsonl");
+        let job = JobFolder::initialize(&self.jobs_root, &run_id, &design_payload)?;
         let now = Utc::now().to_rfc3339();
         let record = RunRecord {
             run_id: run_id.clone(),
@@ -140,8 +142,9 @@ impl AppState {
             status: RunState::Running,
             created_at_utc: now.clone(),
             updated_at_utc: now,
-            job_dir: job_dir.to_string_lossy().to_string(),
-            events_path: events_path.to_string_lossy().to_string(),
+            job_dir: job.root.to_string_lossy().to_string(),
+            events_path: job.events_path.to_string_lossy().to_string(),
+            input_design_sha256: job.input_design_sha256.clone(),
             exit_code: None,
             error: None,
         };
@@ -155,10 +158,11 @@ impl AppState {
         let repo_root = self.repo_root.clone();
         let mode = req.mode;
         let run_id_task = run_id.clone();
-        let job_dir_task = job_dir.clone();
+        let job_dir_task = job.root.clone();
 
         tokio::spawn(async move {
-            let outcome = run_worker_supervised(&repo_root, &job_dir_task, &run_id_task, &mode).await;
+            let outcome =
+                run_worker_supervised(&repo_root, &job_dir_task, &run_id_task, &mode).await;
             let mut guard = runs_map.write().await;
             if let Some(entry) = guard.get_mut(&run_id_task) {
                 entry.updated_at_utc = Utc::now().to_rfc3339();
