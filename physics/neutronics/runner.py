@@ -23,6 +23,11 @@ from typing import Any, Literal, Self
 
 import openmc
 
+from physics.neutronics.entropy import (
+    PROPOSED_SHANNON_ENTROPY_CRITERION,
+    ShannonEntropyCriterion,
+    evaluate_shannon_entropy_convergence,
+)
 from physics.neutronics.library import DEFAULT_MANIFEST_PATH
 from physics.neutronics.model_builder import (
     MATERIALS_DIR,
@@ -110,6 +115,8 @@ class EigenvalueRunResult:
     keff_six_sigma: float | None = None
     shannon_entropy: tuple[float, ...] = ()
     source_converged: bool | None = None
+    unconverged_source: bool = False
+    blocked_from_final_margins: bool = False
     failure_reason: str | None = None
     statepoint_path: Path | None = None
 
@@ -257,11 +264,6 @@ def _extract_tallies_summary(sp: openmc.StatePoint, run_id: str) -> dict[str, An
     }
 
 
-def _basic_source_converged(entropy_values: list[float], inactive: int) -> bool:
-    """Default convergence check (superseded by M3-T08 dedicated module when wired)."""
-    if len(entropy_values) <= max(inactive, 1):
-        return False
-    return all(v > 0.0 for v in entropy_values[inactive:])
 
 
 def run_openmc_eigenvalue(
@@ -277,6 +279,7 @@ def run_openmc_eigenvalue(
     cancel_event: threading.Event | None = None,
     resume_from_checkpoint: bool = False,
     cross_sections_override: Path | None = None,
+    entropy_criterion: ShannonEntropyCriterion = PROPOSED_SHANNON_ENTROPY_CRITERION,
 ) -> EigenvalueRunResult:
     """Run a full-core 3D OpenMC eigenvalue calculation with events, checkpointing, and cleanup."""
     jobs_root = Path(jobs_root)
@@ -659,7 +662,29 @@ def run_openmc_eigenvalue(
             completed_batches = int(sp.current_batch)
             tally_summary = _extract_tallies_summary(sp, run_id)
 
-        source_converged = _basic_source_converged(entropy_arr, int(config.inactive))
+        entropy_assessment = evaluate_shannon_entropy_convergence(
+            entropy_arr,
+            int(config.inactive),
+            criterion=entropy_criterion,
+        )
+        source_converged = entropy_assessment.source_converged
+        (job_folder.root / "entropy_plot_data.json").write_text(
+            json.dumps(entropy_assessment.to_plot_data(), indent=2) + "\n",
+            encoding="utf-8",
+        )
+        if entropy_assessment.unconverged_source:
+            writer.emit(
+                "warning",
+                stage="entropy_convergence",
+                progress_pct=100.0,
+                payload={
+                    "warning_code": "unconverged_source",
+                    "blocked_from_final_margins": True,
+                    "criterion_id": entropy_assessment.criterion_id,
+                    "reason": entropy_assessment.reason,
+                },
+            )
+
         meets_six_sigma = keff_six_sigma <= SIX_SIGMA_THRESHOLD
         if source_converged and meets_six_sigma:
             verified_val = True
@@ -669,7 +694,7 @@ def run_openmc_eigenvalue(
             )
         elif not source_converged:
             verified_val = False
-            verified_reason = "Unverified: fission source Shannon entropy did not converge"
+            verified_reason = entropy_assessment.reason
         else:
             verified_val = False
             verified_reason = (
@@ -744,5 +769,7 @@ def run_openmc_eigenvalue(
         keff_six_sigma=keff_six_sigma,
         shannon_entropy=tuple(entropy_arr),
         source_converged=source_converged,
+        unconverged_source=entropy_assessment.unconverged_source,
+        blocked_from_final_margins=entropy_assessment.blocked_from_final_margins,
         statepoint_path=final_sp,
     )
