@@ -173,10 +173,13 @@ def test_provenance_shipped_data_tree_passes_scan() -> None:
     assert report.ok, report.failures
 
 
-def test_provenance_shipped_data_tree_contains_no_material_values() -> None:
+def test_provenance_shipped_data_tree_all_records_have_verified_provenance() -> None:
     data_files = [p for p in (REPO_ROOT / "data").rglob("*") if p.is_file()]
     json_files = [p for p in data_files if p.suffix == ".json"]
-    assert json_files == [], f"M1 must not ship material values, found {json_files}"
+    assert len(json_files) >= 1, "M2 material catalog JSON records expected under data/"
+    from data.schema_validator import scan_data_tree
+    report = scan_data_tree(REPO_ROOT / "data")
+    assert report.ok, f"Provenance scan failed on data/: {report.failures}"
 
 
 def test_provenance_scan_accepts_complete_fixture_record(tmp_path: Path) -> None:

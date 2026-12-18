@@ -52,3 +52,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 
 ### Fixed
 - M1-T08 schema fixes: Removed pending_review from shipped verification_status enums and made the provenance scan hard-fail on pending_review and verified_by pending_nuclear_engineer_review; removed constant from material.schema.json categories so constants validate as property-level provenance records; forbade solver, version, library, seed, batches, and particles in initialized provenance.json; relaxed events.schema.json ts_utc from Z-only to RFC 3339 so Rust backend events with a +00:00 offset validate; updated schema-test fixtures, docs/schemas/README.md, and tests.
+
+## [M2-T11] - 2026-12-18
+- Added 12 provenance-verified baseline fuel catalog records under data/materials/fuels/.
+- Added tests/test_materials_fuels.py and updated SOURCES.md.

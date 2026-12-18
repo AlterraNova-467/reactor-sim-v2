@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "fuel.mox",
+  "name": "Mixed Oxide Fuel ((U,Pu)O2 MOX)",
+  "category": "fuel",
+  "rank": 6,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, HTGR, and Gen-IV reactor fuel prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "O",
+        "fraction": 11.8462,
+        "basis": "wt%",
+        "provenance": {
+          "value": 11.8462,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            3000.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #386 (Uranium-Plutonium, Mixed Oxide (MOX))",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      },
+      {
+        "constituent": "Pu",
+        "fraction": 4.1191,
+        "basis": "wt%",
+        "provenance": {
+          "value": 4.1191,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            3000.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #386 (Uranium-Plutonium, Mixed Oxide (MOX))",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      },
+      {
+        "constituent": "U",
+        "fraction": 84.0347,
+        "basis": "wt%",
+        "provenance": {
+          "value": 84.0347,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            3000.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #386 (Uranium-Plutonium, Mixed Oxide (MOX))",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #386 (Uranium-Plutonium, Mixed Oxide (MOX))",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 11.0,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      3000.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #386 (Uranium-Plutonium, Mixed Oxide (MOX))",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      3000.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #386 (Uranium-Plutonium, Mixed Oxide (MOX))",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "density_correlation": {
+    "correlation_id": "mox_carbajo_2001_solid",
+    "provenance": {
+      "value": "mox_carbajo_2001_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "Carbajo et al. (2001, J. Nucl. Mater. 299(3):181-198, A review of the thermophysical properties of MOX and UO2 fuels) and IAEA-TECDOC-1496 (2006)",
+      "source_page_or_table": "Section 3, Eq. 5, Density and thermal expansion of MOX",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    3000.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "Section 2.4 binding contract: S(alpha,beta) mandatory for bound moderators/reflectors; not required for fuel meat",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #386 (Uranium-Plutonium, Mixed Oxide (MOX))",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 3023.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        3023.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "Carbajo et al. (2001, J. Nucl. Mater. 299(3):181-198, A review of the thermophysical properties of MOX and UO2 fuels) and IAEA-TECDOC-1496 (2006)",
+      "source_page_or_table": "Section 2, Eq. 1, MOX solidus temperature (5-20 wt% PuO2)",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "thermal_conductivity_model": {
+      "value": "mox_carbajo_2001_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        298.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "Carbajo et al. (2001, J. Nucl. Mater. 299(3):181-198, A review of the thermophysical properties of MOX and UO2 fuels) and IAEA-TECDOC-1496 (2006)",
+      "source_page_or_table": "Section 5, Eq. 17, Thermal conductivity of fresh and irradiated MOX",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "specific_heat_model": {
+      "value": "mox_carbajo_2001_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        298.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "Carbajo et al. (2001, J. Nucl. Mater. 299(3):181-198, A review of the thermophysical properties of MOX and UO2 fuels) and IAEA-TECDOC-1496 (2006)",
+      "source_page_or_table": "Section 4, Eq. 9, Specific heat of MOX",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  }
+}

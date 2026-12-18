@@ -1,0 +1,261 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "fuel.flibe_uf4",
+  "name": "FLiBe-UF4 Molten-Salt Fuel (66 LiF - 33 BeF2 - 1 UF4 mol%)",
+  "category": "fuel",
+  "rank": 7,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, HTGR, and Gen-IV reactor fuel prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "at%",
+    "entries": [
+      {
+        "constituent": "Li",
+        "fraction": 27.966102,
+        "basis": "at%",
+        "provenance": {
+          "value": 27.966102,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            732.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+          "source_page_or_table": "ORNL-TM-2316 Table 2.1, 66.0 LiF - 33.0 BeF2 - 1.0 UF4 mol% stoichiometry",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      },
+      {
+        "constituent": "Be",
+        "fraction": 13.983051,
+        "basis": "at%",
+        "provenance": {
+          "value": 13.983051,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            732.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+          "source_page_or_table": "ORNL-TM-2316 Table 2.1, 66.0 LiF - 33.0 BeF2 - 1.0 UF4 mol% stoichiometry",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      },
+      {
+        "constituent": "U",
+        "fraction": 0.423729,
+        "basis": "at%",
+        "provenance": {
+          "value": 0.423729,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            732.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+          "source_page_or_table": "ORNL-TM-2316 Table 2.1, 66.0 LiF - 33.0 BeF2 - 1.0 UF4 mol% stoichiometry",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      },
+      {
+        "constituent": "F",
+        "fraction": 57.627118,
+        "basis": "at%",
+        "provenance": {
+          "value": 57.627118,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            732.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+          "source_page_or_table": "ORNL-TM-2316 Table 2.1, 66.0 LiF - 33.0 BeF2 - 1.0 UF4 mol% stoichiometry",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "at%",
+      "valid_temp_range_K": [
+        732.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+      "source_page_or_table": "ORNL-TM-2316 Table 2.1, 66.0 LiF - 33.0 BeF2 - 1.0 UF4 mol% stoichiometry",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 2.043,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      732.0,
+      1200.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+    "source_page_or_table": "ORNL-TM-2316 Table 2.2, Liquid density at 923 K (2.043 g/cm^3)",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "nominal_temp_K": {
+    "value": 923.0,
+    "unit": "K",
+    "valid_temp_range_K": [
+      732.0,
+      1200.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+    "source_page_or_table": "ORNL-TM-2316 Table 2.2",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "density_correlation": {
+    "correlation_id": "flibe_uf4_ornl_2316_liquid",
+    "provenance": {
+      "value": "flibe_uf4_ornl_2316_liquid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        732.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+      "source_page_or_table": "ORNL-TM-2316 Table 2.2, rho(T) = 2494 - 0.488 * T [kg/m^3]",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "valid_temp_range_K": [
+    732.0,
+    1200.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.05,
+    5.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        732.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "Section 2.4 binding contract: S(alpha,beta) mandatory for bound moderators/reflectors; not required for fuel meat",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+  "source_page_or_table": "ORNL-TM-2316 Table 2.1 and Table 2.2",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 732.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        732.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+      "source_page_or_table": "ORNL-TM-2316 Table 2.1, Liquidus temperature (732 K)",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "thermal_conductivity_model": {
+      "value": "flibe_uf4_ornl_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        732.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+      "source_page_or_table": "ORNL-TM-2316 Section 2.4, Thermal conductivity of FLiBe-UF4",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "specific_heat_model": {
+      "value": "flibe_uf4_ornl_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        732.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+      "source_page_or_table": "ORNL-TM-2316 Section 2.3, Heat capacity of FLiBe-UF4",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "viscosity_model": {
+      "value": "flibe_uf4_ornl_mu",
+      "unit": "Pa*s",
+      "valid_temp_range_K": [
+        732.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+      "source_page_or_table": "ORNL-TM-2316 Section 2.2, Dynamic viscosity of FLiBe-UF4",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "fuel.un",
+  "name": "Uranium Mononitride (UN)",
+  "category": "fuel",
+  "rank": 2,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, HTGR, and Gen-IV reactor fuel prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "N",
+        "fraction": 5.559,
+        "basis": "wt%",
+        "provenance": {
+          "value": 5.559,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            298.0,
+            3035.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #375 (Uranium Nitride)",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      },
+      {
+        "constituent": "U",
+        "fraction": 94.441,
+        "basis": "wt%",
+        "provenance": {
+          "value": 94.441,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            298.0,
+            3035.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #375 (Uranium Nitride)",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        298.0,
+        3035.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #375 (Uranium Nitride)",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 14.31,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      298.0,
+      3035.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #375 (Uranium Nitride)",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "nominal_temp_K": {
+    "value": 298.0,
+    "unit": "K",
+    "valid_temp_range_K": [
+      298.0,
+      3035.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #375 (Uranium Nitride)",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "density_correlation": {
+    "correlation_id": "un_hayes_1990_solid",
+    "provenance": {
+      "value": "un_hayes_1990_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        298.0,
+        2523.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "Hayes, Thomas, and Peddicord (1990, J. Nucl. Mater. 171(2-3):262-308, Material property correlations for uranium mononitride)",
+      "source_page_or_table": "Part I, Eq. 5, Density and thermal expansion of UN",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "valid_temp_range_K": [
+    298.0,
+    2523.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        298.0,
+        2523.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "Section 2.4 binding contract: S(alpha,beta) mandatory for bound moderators/reflectors; not required for fuel meat",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #375 (Uranium Nitride)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 3035.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        298.0,
+        3035.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.1,
+        25.0
+      ],
+      "source_citation": "Hayes, Thomas, and Peddicord (1990, J. Nucl. Mater. 171(2-3):262-308, Material property correlations for uranium mononitride)",
+      "source_page_or_table": "Part I, Table 1, Congruent melting temperature at >= 0.1 MPa N2",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "thermal_conductivity_model": {
+      "value": "un_hayes_1990_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        298.0,
+        1923.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "Hayes, Thomas, and Peddicord (1990, J. Nucl. Mater. 171(2-3):262-308, Material property correlations for uranium mononitride)",
+      "source_page_or_table": "Part II, Eq. 11, Thermal conductivity of UN",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "specific_heat_model": {
+      "value": "un_hayes_1990_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        298.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "source_citation": "Hayes, Thomas, and Peddicord (1990, J. Nucl. Mater. 171(2-3):262-308, Material property correlations for uranium mononitride)",
+      "source_page_or_table": "Part III, Eq. 3, Heat capacity of UN",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  }
+}

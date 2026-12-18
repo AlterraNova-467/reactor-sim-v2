@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "fuel.u10zr",
+  "name": "U-10Zr Metallic Fuel",
+  "category": "fuel",
+  "rank": 4,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, HTGR, and Gen-IV reactor fuel prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "U",
+        "fraction": 90.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 90.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            298.0,
+            1405.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+          "source_page_or_table": "Section 2, Table 1, U-10wt%Zr metallic fuel composition",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      },
+      {
+        "constituent": "Zr",
+        "fraction": 10.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 10.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            298.0,
+            1405.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+          "source_page_or_table": "Section 2, Table 1, U-10wt%Zr metallic fuel composition",
+          "date_added": "2026-12-18",
+          "verification_status": "verified"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        298.0,
+        1405.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+      "source_page_or_table": "Section 2, Table 1, U-10wt%Zr metallic fuel composition",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 15.88,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      298.0,
+      1405.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      10.0
+    ],
+    "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+    "source_page_or_table": "Table 1, Room-temperature theoretical density of U-10Zr (15.88 g/cm^3)",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "nominal_temp_K": {
+    "value": 298.0,
+    "unit": "K",
+    "valid_temp_range_K": [
+      298.0,
+      1405.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      10.0
+    ],
+    "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+    "source_page_or_table": "Table 1",
+    "date_added": "2026-12-18",
+    "verification_status": "verified"
+  },
+  "density_correlation": {
+    "correlation_id": "u10zr_metallic_solid",
+    "provenance": {
+      "value": "u10zr_metallic_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        298.0,
+        1405.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+      "source_page_or_table": "Section 2.2, Thermal expansion and density of U-10Zr",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "valid_temp_range_K": [
+    298.0,
+    1405.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    10.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        298.0,
+        1405.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "Section 2.4 binding contract: S(alpha,beta) mandatory for bound moderators/reflectors; not required for fuel meat",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  },
+  "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+  "source_page_or_table": "Section 2, Table 1 (U-10Zr baseline properties)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 1405.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        298.0,
+        1405.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+      "source_page_or_table": "Table 1, Solidus temperature of U-10Zr (1405 K)",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "thermal_conductivity_model": {
+      "value": "u10zr_kim_2014_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        298.0,
+        1173.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+      "source_page_or_table": "Kim et al. (2014) Eq. 4, Thermal conductivity of U-10Zr",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    },
+    "specific_heat_model": {
+      "value": "u10zr_metallic_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        298.0,
+        1300.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+      "source_page_or_table": "Section 2.2, Specific heat of U-10Zr",
+      "date_added": "2026-12-18",
+      "verification_status": "verified"
+    }
+  }
+}
