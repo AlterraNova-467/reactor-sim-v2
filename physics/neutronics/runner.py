@@ -33,6 +33,7 @@ from physics.neutronics.model_builder import (
     MATERIALS_DIR,
     build_full_core_openmc_model,
 )
+from physics.neutronics.peaking import compute_peaking_and_hot_pin_profile
 from physics.neutronics.tallies import TallyConfig, TallyMetadata, extract_tally_summary
 from physics.neutronics.verification import (
     ONE_SIGMA_KEFF_THRESHOLD,
@@ -749,6 +750,22 @@ def run_openmc_eigenvalue(
             particles=config.particles,
         )
 
+        tally_summary["accuracy_tier"] = effective_tier
+        tally_summary["verified"] = verified_val
+        peaking_summary_for_result: dict[str, Any] | None = None
+        if (
+            "assembly_fission_power" in tally_summary
+            and "axial_power_profile" in tally_summary
+            and "mesh_3d_flux_heating" in tally_summary
+        ):
+            peaking_payload = compute_peaking_and_hot_pin_profile(
+                tally_summary,
+                verified=verified_val,
+                source_converged=source_converged,
+            )
+            peaking_summary_for_result = peaking_payload.pop("result_summary_peaking_factors")
+            tally_summary["peaking_and_hot_pin"] = peaking_payload
+
         result_summary: dict[str, Any] = {
             "schema_version": "1.0.0",
             "run_id": run_id,
@@ -769,12 +786,12 @@ def run_openmc_eigenvalue(
             },
             "provenance": _build_embedded_provenance(prov),
         }
+        if peaking_summary_for_result is not None:
+            result_summary["peaking_factors"] = peaking_summary_for_result
         job_folder.result_summary_path.write_text(
             json.dumps(result_summary, indent=2) + "\n",
             encoding="utf-8",
         )
-        tally_summary["accuracy_tier"] = effective_tier
-        tally_summary["verified"] = verified_val
         job_folder.tally_summary_path.write_text(
             json.dumps(tally_summary, indent=2) + "\n",
             encoding="utf-8",

@@ -653,7 +653,168 @@
       "additionalProperties": false
     },
     "peaking_and_hot_pin": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "usable_for_final_margins",
+        "margin_usability_reason",
+        "uncertainty_method",
+        "factors",
+        "hot_pin_axial_lhgr"
+      ],
+      "properties": {
+        "usable_for_final_margins": {
+          "type": "boolean"
+        },
+        "margin_usability_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uncertainty_method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "factors": {
+          "type": "object",
+          "required": [
+            "F_xy",
+            "F_dH",
+            "F_z",
+            "F_Q"
+          ],
+          "properties": {
+            "F_xy": {
+              "type": "object"
+            },
+            "F_dH": {
+              "type": "object"
+            },
+            "F_z": {
+              "type": "object"
+            },
+            "F_Q": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        },
+        "hot_pin_axial_lhgr": {
+          "type": "object",
+          "required": [
+            "hot_pin_id",
+            "hot_pin_index_xy",
+            "hot_pin_center_cm",
+            "unit",
+            "power_unit",
+            "axial_zones",
+            "dz_cm",
+            "z_edges_cm",
+            "z_centers_cm",
+            "q_prime",
+            "q_prime_std_dev",
+            "zone_power",
+            "zone_power_std_dev",
+            "total_hot_pin_power",
+            "peak_lhgr",
+            "peak_lhgr_std_dev",
+            "peak_z_center_cm"
+          ],
+          "properties": {
+            "hot_pin_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "hot_pin_index_xy": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "hot_pin_center_cm": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "power_unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "axial_zones": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 20
+            },
+            "dz_cm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "z_edges_cm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "z_centers_cm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "q_prime": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "q_prime_std_dev": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "zone_power": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "zone_power_std_dev": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "total_hot_pin_power": {
+              "type": "number",
+              "minimum": 0
+            },
+            "peak_lhgr": {
+              "type": "number",
+              "minimum": 0
+            },
+            "peak_lhgr_std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "peak_z_center_cm": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     },
     "tallies": {
       "type": "object",

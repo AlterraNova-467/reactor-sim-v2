@@ -13,6 +13,11 @@ from physics.neutronics.model_builder import (
     build_full_core_openmc_model,
     collect_referenced_material_ids,
 )
+from physics.neutronics.peaking import (
+    PeakingFactorEstimate,
+    compute_peaking_and_hot_pin_profile,
+    compute_peaking_factor,
+)
 from physics.neutronics.presets import (
     DEFAULT_PRESET_CALIBRATION_PATH,
     RUNTIME_TARGETS_SECONDS,
@@ -89,6 +94,7 @@ __all__ = [
     "EigenvalueRunResult",
     "ModelBuildResult",
     "NuclearDataSelection",
+    "PeakingFactorEstimate",
     "PresetCalibrationPendingError",
     "PresetResolution",
     "ResolvedGroupStructure",
@@ -106,6 +112,8 @@ __all__ = [
     "build_openmc_material",
     "classify_openmc_failure",
     "collect_referenced_material_ids",
+    "compute_peaking_and_hot_pin_profile",
+    "compute_peaking_factor",
     "default_group_structure_for_preset",
     "evaluate_shannon_entropy_convergence",
     "evaluate_verification",
