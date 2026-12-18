@@ -9,6 +9,7 @@ use tokio::sync::RwLock;
 use uuid::Uuid;
 
 use crate::jobs::folder::JobFolder;
+use crate::resources::{CpuPolicy, ResourcePolicy, WakeLockManager};
 use crate::solver_runner::{default_runner, ProcessStatus, WorkerSpec};
 use crate::{APP_VERSION, SERVICE_NAME};
 
@@ -74,6 +75,8 @@ pub struct AppState {
     pub repo_root: PathBuf,
     pub jobs_root: PathBuf,
     pub runs: Arc<RwLock<HashMap<String, RunRecord>>>,
+    pub resource_policy: Arc<RwLock<ResourcePolicy>>,
+    pub wakelock: WakeLockManager,
 }
 
 impl AppState {
@@ -83,6 +86,8 @@ impl AppState {
             repo_root,
             jobs_root,
             runs: Arc::new(RwLock::new(HashMap::new())),
+            resource_policy: Arc::new(RwLock::new(ResourcePolicy::default_from_system())),
+            wakelock: WakeLockManager::new(),
         }
     }
 
@@ -159,10 +164,19 @@ impl AppState {
         let mode = req.mode;
         let run_id_task = run_id.clone();
         let job_dir_task = job.root.clone();
+        let cpu_policy = self.resource_policy.read().await.cpu.clone();
+        let wakelock = self.wakelock.clone();
 
         tokio::spawn(async move {
-            let outcome =
-                run_worker_supervised(&repo_root, &job_dir_task, &run_id_task, &mode).await;
+            let _wake_guard = wakelock.acquire(&run_id_task).ok();
+            let outcome = run_worker_supervised(
+                &repo_root,
+                &job_dir_task,
+                &run_id_task,
+                &mode,
+                &cpu_policy,
+            )
+            .await;
             let mut guard = runs_map.write().await;
             if let Some(entry) = guard.get_mut(&run_id_task) {
                 entry.updated_at_utc = Utc::now().to_rfc3339();
@@ -193,6 +207,7 @@ async fn run_worker_supervised(
     job_dir: &Path,
     run_id: &str,
     mode: &str,
+    cpu_policy: &CpuPolicy,
 ) -> Result<i32, String> {
     let worker_script = repo_root.join("physics").join("worker").join("main.py");
     let mut runner = default_runner();
@@ -209,7 +224,8 @@ async fn run_worker_supervised(
             "--job-dir".to_string(),
             translated_job_dir,
         ],
-    );
+    )
+    .with_cpu_policy(cpu_policy);
 
     runner.spawn_worker(&spec)?;
 

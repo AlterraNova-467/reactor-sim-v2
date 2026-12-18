@@ -1,13 +1,15 @@
 """Reactor Sim v2 physics worker CLI entrypoint.
 
 Supports verified environment self-check (probe mode) with Playbook P.7 job folder
-outputs, strict JSON-lines events.jsonl emission, and zero placeholder physics values.
+outputs, strict JSON-lines events.jsonl emission, CPU thread/priority configuration,
+and zero placeholder physics values.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import sys
 from pathlib import Path
@@ -21,21 +23,58 @@ from physics.worker.events import EventWriter, utc_now_iso
 from physics.worker.job_folder import JobFolder
 
 
-def run_probe(run_id: str, job_dir: Path) -> int:
+def apply_runtime_policy(threads: int | None, low_priority: bool) -> dict[str, object]:
+    """Apply thread environment variables and low-priority OS nice level when requested."""
+    effective_threads = threads
+    if effective_threads is not None and effective_threads > 0:
+        os.environ["OMP_NUM_THREADS"] = str(effective_threads)
+        os.environ["OPENMC_THREADS"] = str(effective_threads)
+    else:
+        env_threads = os.environ.get("OPENMC_THREADS") or os.environ.get("OMP_NUM_THREADS")
+        if env_threads and env_threads.isdigit():
+            effective_threads = int(env_threads)
+
+    nice_applied = False
+    if low_priority and hasattr(os, "nice"):
+        try:
+            os.nice(10)
+            nice_applied = True
+        except OSError:
+            nice_applied = False
+
+    return {
+        "threads": effective_threads,
+        "low_priority": low_priority,
+        "nice_applied": nice_applied,
+        "omp_num_threads": os.environ.get("OMP_NUM_THREADS"),
+        "openmc_threads": os.environ.get("OPENMC_THREADS"),
+    }
+
+
+def run_probe(
+    run_id: str,
+    job_dir: Path,
+    threads: int | None = None,
+    low_priority: bool = False,
+) -> int:
     job_dir.mkdir(parents=True, exist_ok=True)
     folder = JobFolder(run_id=run_id, root=job_dir)
     folder.openmc_xml_dir.mkdir(parents=True, exist_ok=True)
 
+    runtime_policy = apply_runtime_policy(threads=threads, low_priority=low_priority)
     writer = EventWriter(folder.events_path, run_id=run_id, echo_stdout=True)
 
     with folder.worker_log_path.open("a", encoding="utf-8") as log_fh:
-        log_fh.write(f"[{utc_now_iso()}] Starting worker probe for run_id={run_id}\n")
+        log_fh.write(
+            f"[{utc_now_iso()}] Starting worker probe for run_id={run_id} "
+            f"threads={runtime_policy['threads']} low_priority={low_priority}\n"
+        )
 
     writer.emit(
         event_type="stage_start",
         stage="environment_probe",
         progress_pct=10.0,
-        payload={"mode": "probe"},
+        payload={"mode": "probe", "runtime_policy": runtime_policy},
     )
 
     try:
@@ -48,6 +87,7 @@ def run_probe(run_id: str, job_dir: Path) -> int:
             "platform": platform.platform(),
             "openmc_version": str(getattr(openmc, "__version__", "unknown")),
             "coolprop_version": str(getattr(CoolProp, "__version__", "unknown")),
+            "runtime_policy": runtime_policy,
         }
 
         writer.emit(
@@ -115,6 +155,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--run-id", required=True, help="Unique simulation run identifier")
     parser.add_argument("--job-dir", required=True, help="Path to per-run job folder")
+    parser.add_argument(
+        "--threads",
+        type=int,
+        default=None,
+        help="Maximum CPU threads for OMP_NUM_THREADS and OPENMC_THREADS",
+    )
+    parser.add_argument(
+        "--low-priority",
+        action="store_true",
+        help="Run worker at low OS scheduling priority",
+    )
     return parser.parse_args(argv)
 
 
@@ -122,7 +173,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     job_dir = Path(args.job_dir)
     if args.mode == "probe":
-        return run_probe(args.run_id, job_dir)
+        return run_probe(
+            args.run_id,
+            job_dir,
+            threads=args.threads,
+            low_priority=args.low_priority,
+        )
     return 2
 
 

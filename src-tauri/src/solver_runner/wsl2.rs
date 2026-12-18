@@ -5,6 +5,19 @@ use super::path_translation::host_path_to_wsl;
 use super::supervisor::{configure_headless, SupervisedChild};
 use super::{BackendKind, ProcessStatus, SolverRunner, WorkerSpec, DEFAULT_WSL_PYTHON};
 
+fn is_safe_env_key(key: &str) -> bool {
+    let mut chars = key.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+fn shell_single_quote(val: &str) -> String {
+    format!("'{}'", val.replace('\'', "'\"'\"'"))
+}
+
 pub struct Wsl2SolverRunner {
     python_executable: String,
     child: Option<SupervisedChild>,
@@ -77,12 +90,22 @@ impl SolverRunner for Wsl2SolverRunner {
         let launcher_host = spec.job_dir.join(".worker_launch.sh");
         let _ = std::fs::remove_file(&pid_file_host);
 
-        // Write LF-only POSIX launcher to avoid Windows/WSL quoting ambiguity on spaces in paths.
-        std::fs::write(
-            &launcher_host,
-            "#!/bin/sh\necho $$ > \"$1\"\nshift\nexec \"$@\"\n",
-        )
-        .map_err(|e| format!("failed to write WSL launcher script: {}", e))?;
+        // Write LF-only POSIX launcher with explicit env exports (avoids WSLENV ambiguity).
+        let mut launcher = String::from("#!/bin/sh\necho $$ > \"$1\"\nshift\n");
+        let mut env_keys: Vec<&String> = spec.env.keys().collect();
+        env_keys.sort();
+        for key in env_keys {
+            if !is_safe_env_key(key) {
+                return Err(format!("invalid worker environment variable name: {}", key));
+            }
+            if let Some(val) = spec.env.get(key) {
+                launcher.push_str(&format!("export {}={}\n", key, shell_single_quote(val)));
+            }
+        }
+        launcher.push_str("exec \"$@\"\n");
+
+        std::fs::write(&launcher_host, launcher)
+            .map_err(|e| format!("failed to write WSL launcher script: {}", e))?;
 
         let wsl_launcher = self.translate_path(&launcher_host)?;
         let wsl_pid_file = self.translate_path(&pid_file_host)?;

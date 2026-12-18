@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use crate::resources::CpuPolicy;
+
 pub const DEFAULT_WSL_PYTHON: &str =
     "/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python";
 
@@ -42,6 +44,14 @@ impl WorkerSpec {
             args,
             env: HashMap::new(),
         }
+    }
+
+    pub fn with_cpu_policy(mut self, policy: &CpuPolicy) -> Self {
+        for (k, v) in policy.env_vars() {
+            self.env.insert(k, v);
+        }
+        self.args.extend(policy.worker_args());
+        self
     }
 }
 

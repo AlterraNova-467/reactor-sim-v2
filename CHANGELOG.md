@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T09: Implemented resource rules in src-tauri/src/resources/ (memory.rs with detected-RAM minus 6 GiB configurable cap, cpu.rs with full-thread default and 50% low-priority mode, wakelock.rs with Windows SetThreadExecutionState RAII guard) and src-tauri/src/watchdog/ (memory watchdog that warns, pauses+checkpoints without cancelling healthy runs, and prompts user if RAM stays above cap while paused).
+- M1-T09: Wired CPU thread policy (OMP_NUM_THREADS, OPENMC_THREADS, --threads, --low-priority) into SolverRunner (including WSL2 launcher env exports), AppState, and physics/worker/main.py; added resources, watchdog, and wakelock Rust test suites.
 - M1-T08: Added docs/schemas/provenance.schema.json (run-archive provenance.json plus property-level provenance records) and docs/schemas/material.schema.json (all Section 0.2 and Section 2.4 material catalog fields, provenance on every property).
 - M1-T08: Added data/schema_validator.py and data/README.md with the automated provenance scan (fails on missing source/computed_by metadata, missing Section 2.4 fields, null placeholders, composition sums other than 100%, and inverted validity ranges), plus data/__init__.py. No material values are shipped in M1.
 - M1-T08: Updated physics/worker/job_folder.py and src-tauri/src/jobs/folder.rs so provenance.json written at job creation carries schema_version, execution_state, created_utc, hardware, and toolchain_versions and validates against provenance.schema.json; added tests/test_provenance.py and a Rust provenance export test.
