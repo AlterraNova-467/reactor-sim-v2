@@ -49,6 +49,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 
 ## [Unreleased]
 
+- M3-T05: Added ordered pre-run gate registry (physics/prerun/) running existing M2 blank-cell, geometry/overlap, missing-material, and mandatory S(alpha,beta) checks in fixed order before job folder creation, with a single extensible PreRunRule interface.
+
 - M3-T04: Added full-core 3D OpenMC model builder (physics/neutronics/) that reloads catalog materials and nuclear_data_manifest.json fresh per run, evaluates M2 density correlations, enforces mandatory S(alpha,beta) attachment, preserves blank cells as void, and writes materials.xml, geometry.xml, settings.xml, and tallies.xml into jobs/<run_id>/openmc_xml/.
 
 - M3-T03: Added explicit square-annulus block wall support (B1, Zircaloy-4 BWR channel box wall) and explicit top_entry/bottom_entry control insertion direction (B4) with zero defaults, verified on the BWR/4 Mk1 hidden fixture.
