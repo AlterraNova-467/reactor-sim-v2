@@ -9,7 +9,7 @@
     "basis": "wt%",
     "entries": [
       {
-        "constituent": "H",
+        "nuclide": "H2",
         "fraction": 20.1133,
         "basis": "wt%",
         "provenance": {
@@ -85,7 +85,7 @@
     "source_page_or_table": "Material #391 (Water, Heavy)"
   },
   "nominal_temp_K": {
-    "value": 293.15,
+    "value": 298.15,
     "unit": "K",
     "valid_temp_range_K": [
       276.97,
@@ -98,7 +98,7 @@
     "date_added": "2026-12-18",
     "verification_status": "verified",
     "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
-    "source_page_or_table": "Material #391 (Water, Heavy)"
+    "source_page_or_table": "Material #391 (Water, Heavy), comment: density 1.1044 g/cm^3 at 25 deg C (298.15 K)"
   },
   "density_correlation": {
     "correlation_id": "coolprop_d2o",

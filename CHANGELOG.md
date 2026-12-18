@@ -2,6 +2,18 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [M2-T19] - 2026-12-18
+
+### Fixed
+- M2-T19 Gate 1 B1: Changed the heavy water hydrogen entry from constituent H (natural hydrogen, 99.9885 percent H-1) to nuclide H2 (deuterium) at 20.1133 wt% in data/materials/coolants/d2o.json, moderators/d2o.json, and reflectors/d2o.json, so OpenMC builds deuterium and the c_D_in_D2O thermal scattering law applies.
+- M2-T19 Gate 1 B2: Corrected the porous graphite S(alpha,beta) table names to the case-sensitive OpenMC names c_Graphite_10p (IG-110) and c_Graphite_30p (GR-280) in s_alpha_beta_table.table and s_alpha_beta_table.provenance.value of the moderator and reflector records, and in physics/tests/test_sab_and_import.py, matching the ENDF/B-VIII.0 cross_sections.xml.
+- M2-T19 Gate 1 B3: Set nominal_temp_K to 298.15 K (25 deg C) for the H2O and D2O coolant, moderator, and reflector records so the PNNL-15870 Rev. 2 nominal densities (0.997 and 1.1044 g/cm^3, 25 deg C values) agree with CoolProp 8.1.0 IAPWS-95 at 101325 Pa (0.997048 and 1.104468 g/cm^3, differences below 1e-4 g/cm^3).
+
+### Changed
+- M2-T19: Aligned coolant.flinak nominal density (2.0191095 g/cm^3 at 973.0 K), its citation, the density_correlation citation, and flinak_ornl_2006_liquid in physics/materials/density.py to the single ORNL/TM-2006/12 Table 4 equation rho = 2.530 - 0.00073*T(deg C) g/cm^3.
+- M2-T19: Aligned coolant.lbe nominal density (10.259461 g/cm^3 at 623 K), its citation, the density_correlation citation, lbe_oecd_nea_2015_liquid in physics/materials/density.py, and lbe_oecd_nea_2015_state in physics/materials/thermophysical.py to OECD-NEA 2015 (NEA No. 7268) Eq. 2.30, rho(T) = 11065 - 1.293*T kg/m^3.
+- M2-T19: Capped the verified range of the ASTM C996 / ORNL/TM-2005/39 U-234 correlation at LEU/HALEU enrichment [0.711, 20.0] wt% U-235 in data/materials/isotopics_presets/fresh_enriched_u_correlation.json and physics/materials/isotopics.py (new u234_correlation_verification_status helper returning extrapolated outside that range); enrichment remains selectable up to 99 wt% U-235.
+
 ## [M2-T17] - 2026-12-18
 
 ### Added

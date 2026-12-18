@@ -7,7 +7,12 @@
     "enrichment_range_wt_pct": [
       0.711,
       99
-    ]
+    ],
+    "u234_correlation_verified_enrichment_range_wt_pct": [
+      0.711,
+      20.0
+    ],
+    "u234_above_verified_range": "For U-235 enrichment above 20.0 wt% (HEU), the U-234 value from w_U234 = 0.0089 * w_U235 is extrapolated; use a user-supplied or assay U-234 value and flag it extrapolated. Enrichment itself remains selectable up to 99 wt% U-235."
   },
   "unit": "wt%",
   "valid_temp_range_K": [
@@ -21,5 +26,6 @@
   "source_citation": "ORNL/TM-2005/39 and ASTM C996 (Standard Specification for Uranium Hexafluoride Enriched to Less Than 5% U-235)",
   "source_page_or_table": "ORNL/TM-2005/39 Section 2; ASTM C996 U-234 empirical fit",
   "date_added": "2026-12-18",
-  "verification_status": "verified"
+  "verification_status": "verified",
+  "notes": "The ASTM C996 / ORNL/TM-2005/39 U-234 correlation is verified for LEU/HALEU enrichment from 0.711 to 20.0 wt% U-235 (ASTM C996 covers enrichments less than 5 wt%). Enrichment remains selectable up to 99 wt% U-235 per Section 2.1 and NN-23; above 20.0 wt% the U-234 correlation is extrapolated or replaced by a user-supplied value."
 }

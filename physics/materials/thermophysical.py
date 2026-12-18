@@ -107,7 +107,7 @@ def lbe_oecd_nea_2015_state(temp_K: float) -> CoolantTransportState:
     """OECD-NEA (2015, NEA No. 7268 Table 2.19.3) liquid LBE properties (400-1100 K)."""
     if not (400.0 <= temp_K <= 1100.0):
         raise ValueError(f"LBE temperature {temp_K} K outside [400, 1100] K")
-    rho_g_cm3 = (11096.0 - 1.3236 * temp_K) / 1000.0
+    rho_g_cm3 = (11065.0 - 1.293 * temp_K) / 1000.0
     k = 3.284 + 1.617e-2 * temp_K - 2.305e-6 * temp_K**2
     cp = 164.8 - 3.94e-2 * temp_K + 1.25e-5 * temp_K**2 - 4.56e5 / (temp_K**2)
     mu = 4.94e-4 * math.exp(754.1 / temp_K)

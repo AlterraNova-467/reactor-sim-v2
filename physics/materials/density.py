@@ -120,10 +120,10 @@ CORRELATION_REGISTRY: dict[str, RegisteredCorrelation] = {
     # Liquid metals and molten salts
     "sodium_anl_re_95_2_liquid": RegisteredCorrelation("sodium_anl_re_95_2_liquid", _sodium_anl_re_95_2, "Fink and Leibowitz (1995, ANL-RE-95/2 Eq. 2.2.1)"),
     "lead_oecd_nea_2015_liquid": RegisteredCorrelation("lead_oecd_nea_2015_liquid", lambda t, _p: (11441.0 - 1.2795 * t) / 1000.0, "OECD-NEA (2015, NEA No. 7268 Eq. 2.29)"),
-    "lbe_oecd_nea_2015_liquid": RegisteredCorrelation("lbe_oecd_nea_2015_liquid", lambda t, _p: (11096.0 - 1.3236 * t) / 1000.0, "OECD-NEA (2015, NEA No. 7268 Eq. 2.30)"),
+    "lbe_oecd_nea_2015_liquid": RegisteredCorrelation("lbe_oecd_nea_2015_liquid", lambda t, _p: (11065.0 - 1.293 * t) / 1000.0, "OECD-NEA (2015, NEA No. 7268 Eq. 2.30)"),
     "nak78_foust_1972_liquid": RegisteredCorrelation("nak78_foust_1972_liquid", lambda t, _p: (937.3 - 0.2365 * t) / 1000.0, "Foust (1972, Sodium-NaK Engineering Handbook Vol. 1)"),
     "flibe_ornl_2006_liquid": RegisteredCorrelation("flibe_ornl_2006_liquid", lambda t, _p: (2413.0 - 0.488 * t) / 1000.0, "Williams et al. (2006, ORNL/TM-2006/12 Table 3)"),
-    "flinak_ornl_2006_liquid": RegisteredCorrelation("flinak_ornl_2006_liquid", lambda t, _p: (2579.3 - 0.624 * t) / 1000.0, "Williams et al. (2006, ORNL/TM-2006/12 Table 3)"),
+    "flinak_ornl_2006_liquid": RegisteredCorrelation("flinak_ornl_2006_liquid", lambda t, _p: 2.530 - 0.00073 * (t - 273.15), "Williams et al. (2006, ORNL/TM-2006/12 Table 4)"),
     "flibe_uf4_ornl_2316_liquid": RegisteredCorrelation("flibe_uf4_ornl_2316_liquid", lambda t, _p: (2494.0 - 0.488 * t) / 1000.0, "Cantor et al. (1968, ORNL-TM-2316 Table 2.2)"),
     # Fuels (solids)
     "uo2_iaea_1496_solid": RegisteredCorrelation("uo2_iaea_1496_solid", _uo2_iaea_1496, "IAEA-TECDOC-1496 (2006, Section 6.1.1.10)"),

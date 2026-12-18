@@ -60,7 +60,7 @@ def test_physical_out_of_bounds_warn_clamp_manual_override_cancel() -> None:
     assert clamped.extrapolated is True
     assert clamped.verification_status == "extrapolated"
     assert clamped.evaluated_temp_K == 1100.0
-    assert clamped.density_g_cm3 == pytest.approx((11096.0 - 1.3236 * 1100.0) / 1000.0, rel=1e-6)
+    assert clamped.density_g_cm3 == pytest.approx((11065.0 - 1.293 * 1100.0) / 1000.0, rel=1e-6)
 
     override = evaluate_material_density(
         lbe, 1400.0, 0.1, policy="manual_override", manual_density_g_cm3=9.25

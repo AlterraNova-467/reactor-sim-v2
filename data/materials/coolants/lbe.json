@@ -69,7 +69,7 @@
     }
   },
   "nominal_density_g_cm3": {
-    "value": 10.271,
+    "value": 10.259461,
     "unit": "g/cm^3",
     "valid_temp_range_K": [
       398.0,
@@ -82,7 +82,7 @@
     "date_added": "2026-12-18",
     "verification_status": "verified",
     "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
-    "source_page_or_table": "Chapter 2, Eq. 2.30, rho(T) = 11096 - 1.3236*T [kg/m^3] evaluated at 623 K"
+    "source_page_or_table": "Chapter 2, Eq. 2.30, rho(T) = 11065 - 1.293*T [kg/m^3] evaluated at 623 K"
   },
   "nominal_temp_K": {
     "value": 623.0,
@@ -116,7 +116,7 @@
       "date_added": "2026-12-18",
       "verification_status": "verified",
       "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
-      "source_page_or_table": "Chapter 2, Eq. 2.30, rho(T) = 11096 - 1.3236*T [kg/m^3]"
+      "source_page_or_table": "Chapter 2, Eq. 2.30, rho(T) = 11065 - 1.293*T [kg/m^3]"
     }
   },
   "valid_temp_range_K": [

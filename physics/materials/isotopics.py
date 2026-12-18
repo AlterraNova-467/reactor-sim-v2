@@ -71,6 +71,9 @@ def fresh_enriched_uranium_wt_pct(enrichment_wt_pct: float) -> IsotopicVector:
     Enrichment is strictly in wt% (Section 2.1) and selectable up to at least 90 wt%
     (accepted range: 0.0 < enrichment_wt_pct <= 99.0 wt%, Section 0.1).
     U-234 correlation: w_234 = 0.0089 * w_235 (ORNL/TM-2005/39; ASTM C996 commercial diffusion/centrifuge fit).
+    The U-234 correlation is verified only for LEU/HALEU enrichment from 0.711 to 20.0 wt% U-235;
+    above 20.0 wt% (HEU) the computed U-234 is extrapolated and should be replaced by a
+    user-supplied or assay value (see u234_correlation_verification_status).
     """
     if not (0.0 < enrichment_wt_pct <= 99.0):
         raise ValueError(
@@ -86,6 +89,15 @@ def fresh_enriched_uranium_wt_pct(enrichment_wt_pct: float) -> IsotopicVector:
         fractions={"U234": w234, "U235": w235, "U238": w238},
         citation="ORNL/TM-2005/39 and ASTM C996 (w_U234 = 0.0089 * w_U235 wt%)",
     )
+
+
+U234_CORRELATION_VERIFIED_RANGE_WT_PCT = (0.711, 20.0)
+
+
+def u234_correlation_verification_status(enrichment_wt_pct: float) -> str:
+    """Return 'verified' inside the LEU/HALEU fit range [0.711, 20.0] wt% U-235, else 'extrapolated'."""
+    low, high = U234_CORRELATION_VERIFIED_RANGE_WT_PCT
+    return "verified" if low <= enrichment_wt_pct <= high else "extrapolated"
 
 
 def load_isotopic_preset(preset_name: str, presets_dir: Path = PRESETS_DIR) -> IsotopicVector:

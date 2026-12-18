@@ -85,7 +85,7 @@
     "source_page_or_table": "Material #392 (Water, Liquid)"
   },
   "nominal_temp_K": {
-    "value": 293.15,
+    "value": 298.15,
     "unit": "K",
     "valid_temp_range_K": [
       273.16,
@@ -98,7 +98,7 @@
     "date_added": "2026-12-18",
     "verification_status": "verified",
     "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
-    "source_page_or_table": "Material #392 (Water, Liquid)"
+    "source_page_or_table": "Material #392 (Water, Liquid), density 0.997 g/cm^3 at 25 deg C (298.15 K)"
   },
   "density_correlation": {
     "correlation_id": "coolprop_h2o",

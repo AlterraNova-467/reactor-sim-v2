@@ -129,9 +129,9 @@
   ],
   "s_alpha_beta_table": {
     "applies": true,
-    "table": "c_Graphite_30P",
+    "table": "c_Graphite_30p",
     "provenance": {
-      "value": "c_Graphite_30P",
+      "value": "c_Graphite_30p",
       "unit": "dimensionless",
       "valid_temp_range_K": [
         296.0,
