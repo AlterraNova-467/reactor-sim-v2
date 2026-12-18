@@ -62,6 +62,7 @@ def build_openmc_material(
     enrichment_wt_pct: float | None = None,
     density_policy: OutOfBoundsPolicy = "warn",
     manual_density_g_cm3: float | None = None,
+    density_scale: float | None = None,
 ) -> BuiltMaterialRecord:
     """Convert a catalog material JSON record into an OpenMC Material.
 
@@ -89,9 +90,18 @@ def build_openmc_material(
         library_name=library_name,
     )
 
+    effective_density = float(density_eval.density_g_cm3)
+    if density_scale is not None:
+        scale_val = float(density_scale)
+        if not (0.0 < scale_val <= 10.0):
+            raise ValueError(
+                f"density_scale for material {material_id!r} must be in (0, 10], got {density_scale!r}"
+            )
+        effective_density = effective_density * scale_val
+
     mat = openmc.Material(name=material_id)
     mat.temperature = t_val
-    mat.set_density("g/cm3", float(density_eval.density_g_cm3))
+    mat.set_density("g/cm3", effective_density)
 
     comp = record["isotopics_or_composition"]
     default_basis = str(comp.get("basis", "wt%"))
@@ -125,7 +135,7 @@ def build_openmc_material(
         openmc_material=mat,
         temperature_K=t_val,
         pressure_MPa=p_val,
-        density_g_cm3=float(density_eval.density_g_cm3),
+        density_g_cm3=effective_density,
         sab_tables=tuple(sab_tables),
         density_evaluation=density_eval,
     )

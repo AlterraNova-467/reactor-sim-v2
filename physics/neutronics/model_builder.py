@@ -20,6 +20,7 @@ import openmc
 
 from physics.geometry.archetypes import register_builtin_archetypes
 from physics.geometry.archetypes.clipping import parse_cylindrical_clip
+from physics.geometry.control import ControlSystem
 from physics.geometry.radial import RadialLayer, RadialLayerRole, RadialLayerStack
 from physics.geometry.registry import DEFAULT_REGISTRY
 from physics.geometry.subparts import SubPartLibrary
@@ -125,6 +126,7 @@ def _attach_outer_radial_layers(
     archetype_config: dict[str, Any],
     radial_stack: RadialLayerStack,
     materials: dict[str, openmc.Material],
+    void_radial_layer_ids: set[str] | frozenset[str] | None = None,
 ) -> openmc.Geometry:
     """Wrap radial layers outside a cylindrically clipped core into one non-overlapping full-3D geometry."""
     clip = parse_cylindrical_clip(archetype_config)
@@ -182,7 +184,8 @@ def _attach_outer_radial_layers(
             r=r_out,
             boundary_type="vacuum" if is_last else "transmission",
         )
-        mat = materials.get(layer.material_id) if layer.material_id is not None else None
+        is_voided_layer = bool(void_radial_layer_ids and layer.layer_id in void_radial_layer_ids)
+        mat = None if is_voided_layer else (materials.get(layer.material_id) if layer.material_id is not None else None)
         root_cells.append(
             openmc.Cell(
                 name=f"radial_{layer.role.value}_{layer.layer_id}",
@@ -194,6 +197,54 @@ def _attach_outer_radial_layers(
         prev_r = r_out
 
     return openmc.Geometry(root_cells)
+
+
+
+def _attach_control_systems(
+    geometry: openmc.Geometry,
+    control_systems: list[ControlSystem] | tuple[ControlSystem, ...],
+    subparts: SubPartLibrary,
+    materials: dict[str, openmc.Material],
+) -> openmc.Geometry:
+    """Overlay active control element cells into the core root cell without CSG overlap."""
+    active_cells: list[openmc.Cell] = []
+    for ctrl in control_systems:
+        active_cells.extend(ctrl.build_openmc_cells(subparts, materials))
+    if not active_cells:
+        return geometry
+
+    root_cells = list(geometry.root_universe.cells.values())
+    if not root_cells:
+        return geometry
+
+    core_cell = root_cells[0]
+    core_region = core_cell.region
+    if core_region is None:
+        return geometry
+
+    new_core_region = core_region
+    bounded_control_cells: list[openmc.Cell] = []
+    for cell in active_cells:
+        if cell.region is None:
+            continue
+        new_core_region = new_core_region & ~cell.region
+        bounded_control_cells.append(
+            openmc.Cell(
+                name=cell.name,
+                fill=cell.fill,
+                region=cell.region & core_region,
+            )
+        )
+
+    if not bounded_control_cells:
+        return geometry
+
+    updated_core = openmc.Cell(
+        name=core_cell.name,
+        fill=core_cell.fill,
+        region=new_core_region,
+    )
+    return openmc.Geometry([updated_core, *root_cells[1:], *bounded_control_cells])
 
 
 def _core_source_box(archetype_config: dict[str, Any]) -> tuple[list[float], list[float]]:
@@ -227,6 +278,10 @@ def build_full_core_openmc_model(
     seed: int = 1,
     temperature_overrides_K: dict[str, float] | None = None,
     pressure_overrides_MPa: dict[str, float] | None = None,
+    density_scale_overrides: dict[str, float] | None = None,
+    void_material_ids: set[str] | frozenset[str] | tuple[str, ...] | None = None,
+    void_radial_layer_ids: set[str] | frozenset[str] | tuple[str, ...] | None = None,
+    control_systems: list[ControlSystem] | tuple[ControlSystem, ...] | None = None,
     density_policy: OutOfBoundsPolicy = "warn",
     entropy_mesh_dimension: tuple[int, int, int] = (10, 10, 10),
     statepoint_batches: list[int] | None = None,
@@ -234,6 +289,7 @@ def build_full_core_openmc_model(
     trigger_max_batches: int | None = None,
     trigger_batch_interval: int = 5,
     tally_config: TallyConfig | None = None,
+    existing_job_folder: JobFolder | None = None,
 ) -> ModelBuildResult:
     """Build a full-core 3D OpenMC model and write XML inputs into jobs/<run_id>/openmc_xml/.
 
@@ -270,13 +326,27 @@ def build_full_core_openmc_model(
     if missing:
         raise KeyError(f"Referenced material(s) not found in catalog: {missing}")
 
+    if control_systems:
+        for ctrl in control_systems:
+            for cid in ctrl.component_ids:
+                part = subparts.require(cid)
+                if part.material_id is not None:
+                    referenced_ids.add(part.material_id)
+        missing_ctrl = sorted(mid for mid in referenced_ids if mid not in catalog)
+        if missing_ctrl:
+            raise KeyError(f"Referenced control material(s) not found in catalog: {missing_ctrl}")
+
     enrichment_wt_pct = _extract_fuel_enrichment(design_snapshot, subparts)
     t_overrides = temperature_overrides_K or {}
     p_overrides = pressure_overrides_MPa or {}
+    scale_overrides = density_scale_overrides or {}
+    void_ids = set(void_material_ids or ())
 
     built_records: dict[str, BuiltMaterialRecord] = {}
     openmc_mats_by_id: dict[str, openmc.Material] = {}
     for mid in sorted(referenced_ids):
+        if mid in void_ids:
+            continue
         rec = catalog[mid]
         mat_enrich = enrichment_wt_pct if rec.get("category") == "fuel" else None
         built = build_openmc_material(
@@ -287,6 +357,7 @@ def build_full_core_openmc_model(
             pressure_MPa=p_overrides.get(mid),
             enrichment_wt_pct=mat_enrich,
             density_policy=density_policy,
+            density_scale=scale_overrides.get(mid),
         )
         built_records[mid] = built
         openmc_mats_by_id[mid] = built.openmc_material
@@ -294,9 +365,17 @@ def build_full_core_openmc_model(
     arch = DEFAULT_REGISTRY.get(archetype_id)
     core_geom = arch.build_openmc_geometry(raw_config, subparts, openmc_mats_by_id)
     if radial_stack is not None:
-        geometry = _attach_outer_radial_layers(core_geom, raw_config, radial_stack, openmc_mats_by_id)
+        geometry = _attach_outer_radial_layers(
+            core_geom,
+            raw_config,
+            radial_stack,
+            openmc_mats_by_id,
+            void_radial_layer_ids=set(void_radial_layer_ids or ()),
+        )
     else:
         geometry = core_geom
+    if control_systems:
+        geometry = _attach_control_systems(geometry, control_systems, subparts, openmc_mats_by_id)
 
     materials = openmc.Materials(list(openmc_mats_by_id.values()))
     materials.cross_sections = str(library.cross_sections_xml)
@@ -352,7 +431,7 @@ def build_full_core_openmc_model(
         tallies = openmc.Tallies()
 
     # Initialize immutable P.7 job folder and export XMLs
-    job_folder = JobFolder.initialize(jobs_root, run_id, design_snapshot)
+    job_folder = existing_job_folder if existing_job_folder is not None else JobFolder.initialize(jobs_root, run_id, design_snapshot)
     xml_dir = job_folder.openmc_xml_dir
     materials_xml = xml_dir / "materials.xml"
     geometry_xml = xml_dir / "geometry.xml"

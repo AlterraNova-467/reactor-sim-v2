@@ -1,0 +1,598 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/coefficients_result.schema.json",
+  "title": "Reactor Sim v2 coefficients_result.json",
+  "description": "Multi-run reactivity coefficients result payload produced by exact paired OpenMC runs (Section 2.5, M3-T15). Records explicit accuracy_tier, child_accuracy_tiers, 1-sigma uncertainties, and statistical-significance warnings.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    },
+    {
+      "if": {
+        "properties": {
+          "accuracy_tier": {
+            "const": "verification"
+          }
+        },
+        "required": [
+          "accuracy_tier"
+        ]
+      },
+      "then": {
+        "properties": {
+          "all_verified": {
+            "const": true
+          }
+        },
+        "required": [
+          "all_verified"
+        ]
+      }
+    }
+  ],
+  "required": [
+    "schema_version",
+    "parent_job_id",
+    "created_utc",
+    "preset",
+    "accuracy_tier",
+    "all_verified",
+    "accuracy_tier_reason",
+    "child_accuracy_tiers",
+    "significance_sigma_threshold",
+    "selected_coefficients",
+    "coefficients",
+    "warnings",
+    "child_run_ids",
+    "execution_order"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "parent_job_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "created_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "quick",
+        "standard",
+        "high",
+        "custom"
+      ]
+    },
+    "accuracy_tier": {
+      "type": "string",
+      "enum": [
+        "screening",
+        "verification"
+      ]
+    },
+    "all_verified": {
+      "type": "boolean"
+    },
+    "accuracy_tier_reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "child_accuracy_tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "accuracy_tier",
+          "verified"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accuracy_tier": {
+            "type": "string",
+            "enum": [
+              "screening",
+              "verification"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "significance_sigma_threshold": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "selected_coefficients": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "fuel_doppler",
+          "moderator_temperature",
+          "coolant_void",
+          "reflector_worth",
+          "control_worth",
+          "shutdown_margin"
+        ]
+      }
+    },
+    "coefficients": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "fuel_doppler": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        },
+        "moderator_temperature": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        },
+        "coolant_void": {
+          "$ref": "#/$defs/coolant_void_entry"
+        },
+        "reflector_worth": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        },
+        "control_worth": {
+          "$ref": "#/$defs/control_worth_entry"
+        },
+        "shutdown_margin": {
+          "$ref": "#/$defs/shutdown_margin_entry"
+        }
+      },
+      "additionalProperties": false
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/coefficient_warning"
+      }
+    },
+    "child_run_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "execution_order": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "not": {
+        "type": "null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      }
+    },
+    "coefficient_warning": {
+      "type": "object",
+      "required": [
+        "code",
+        "coefficient",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coefficient": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "z_score": {
+          "type": "number",
+          "minimum": 0
+        },
+        "threshold_sigma": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "paired_coefficient_entry": {
+      "type": "object",
+      "required": [
+        "coefficient",
+        "ref_run_id",
+        "pert_run_id",
+        "k_ref",
+        "sigma_ref",
+        "k_pert",
+        "sigma_pert",
+        "delta_k",
+        "sigma_delta_k",
+        "dk_over_k",
+        "sigma_dk_over_k",
+        "delta_rho",
+        "sigma_delta_rho",
+        "delta_rho_pcm",
+        "sigma_delta_rho_pcm",
+        "unit",
+        "perturbation_description",
+        "statistically_significant",
+        "significance_sigma_threshold",
+        "warnings",
+        "formula",
+        "metadata"
+      ],
+      "properties": {
+        "coefficient": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pert_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k_ref": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_ref": {
+          "type": "number",
+          "minimum": 0
+        },
+        "k_pert": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_pert": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_k": {
+          "type": "number"
+        },
+        "sigma_delta_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dk_over_k": {
+          "type": "number"
+        },
+        "sigma_dk_over_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_rho": {
+          "type": "number"
+        },
+        "sigma_delta_rho": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_rho_pcm": {
+          "type": "number"
+        },
+        "sigma_delta_rho_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "perturbation_description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "perturbation_magnitude": {
+          "type": "number"
+        },
+        "perturbation_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coefficient_dk_over_k_per_unit": {
+          "type": "number"
+        },
+        "sigma_coefficient_dk_over_k_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "coefficient_delta_rho_per_unit": {
+          "type": "number"
+        },
+        "sigma_coefficient_delta_rho_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "coefficient_pcm_per_unit": {
+          "type": "number"
+        },
+        "sigma_coefficient_pcm_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "statistically_significant": {
+          "type": "boolean"
+        },
+        "significance_sigma_threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "z_score_delta_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "z_score_delta_rho": {
+          "type": "number",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coefficient_warning"
+          }
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metadata": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "coolant_void_entry": {
+      "type": "object",
+      "required": [
+        "partial_void"
+      ],
+      "properties": {
+        "partial_void": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        },
+        "full_void_worth": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        }
+      },
+      "additionalProperties": false
+    },
+    "control_worth_entry": {
+      "type": "object",
+      "required": [
+        "total_worth_aro_to_ari",
+        "per_bank_worth"
+      ],
+      "properties": {
+        "total_worth_aro_to_ari": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        },
+        "per_bank_worth": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "bank_id",
+              "insertion_direction",
+              "worth"
+            ],
+            "properties": {
+              "bank_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "insertion_direction": {
+                "type": "string",
+                "enum": [
+                  "top_entry",
+                  "bottom_entry",
+                  "rotating_drum"
+                ]
+              },
+              "worth": {
+                "$ref": "#/$defs/paired_coefficient_entry"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "shutdown_margin_entry": {
+      "type": "object",
+      "required": [
+        "ari_run_id",
+        "n_minus_1_run_id",
+        "k_eff_ari",
+        "sigma_k_eff_ari",
+        "k_eff_ari_n_minus_1",
+        "sigma_k_eff_ari_n_minus_1",
+        "stuck_bank_id",
+        "stuck_element_index",
+        "stuck_element_insertion_direction",
+        "shutdown_margin_dk_over_k",
+        "sigma_shutdown_margin_dk_over_k",
+        "shutdown_margin_pcm",
+        "sigma_shutdown_margin_pcm",
+        "delta_k_from_critical",
+        "sigma_delta_k_from_critical",
+        "subcritical",
+        "statistically_significant",
+        "significance_sigma_threshold",
+        "stuck_rod_worth_vs_ari",
+        "candidate_evaluations",
+        "formula",
+        "warnings"
+      ],
+      "properties": {
+        "ari_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "n_minus_1_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k_eff_ari": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff_ari": {
+          "type": "number",
+          "minimum": 0
+        },
+        "k_eff_ari_n_minus_1": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff_ari_n_minus_1": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuck_bank_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stuck_element_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stuck_element_insertion_direction": {
+          "type": "string",
+          "enum": [
+            "top_entry",
+            "bottom_entry",
+            "rotating_drum"
+          ]
+        },
+        "shutdown_margin_dk_over_k": {
+          "type": "number"
+        },
+        "sigma_shutdown_margin_dk_over_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shutdown_margin_pcm": {
+          "type": "number"
+        },
+        "sigma_shutdown_margin_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_k_from_critical": {
+          "type": "number"
+        },
+        "sigma_delta_k_from_critical": {
+          "type": "number",
+          "minimum": 0
+        },
+        "subcritical": {
+          "type": "boolean"
+        },
+        "statistically_significant": {
+          "type": "boolean"
+        },
+        "significance_sigma_threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "z_score_subcriticality": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuck_rod_worth_vs_ari": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        },
+        "candidate_evaluations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "bank_id",
+              "element_index",
+              "run_id",
+              "k_eff",
+              "sigma_k_eff",
+              "insertion_direction"
+            ],
+            "properties": {
+              "bank_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "element_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "run_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "k_eff": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "sigma_k_eff": {
+                "type": "number",
+                "minimum": 0
+              },
+              "insertion_direction": {
+                "type": "string",
+                "enum": [
+                  "top_entry",
+                  "bottom_entry",
+                  "rotating_drum"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coefficient_warning"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

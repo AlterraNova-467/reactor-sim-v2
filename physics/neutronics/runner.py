@@ -23,6 +23,7 @@ from typing import Any, Literal, Self
 
 import openmc
 
+from physics.geometry.control import ControlSystem
 from physics.neutronics.accuracy_tier import (
     assert_result_has_accuracy_tier,
     resolve_accuracy_tier,
@@ -107,6 +108,12 @@ class EigenvalueRunConfig:
     openmc_exec: str | None = None
     tally_config: TallyConfig | None = None
     thermal_power_W: float | None = None
+    temperature_overrides_K: dict[str, float] | None = None
+    pressure_overrides_MPa: dict[str, float] | None = None
+    density_scale_overrides: dict[str, float] | None = None
+    void_material_ids: tuple[str, ...] | None = None
+    void_radial_layer_ids: tuple[str, ...] | None = None
+    control_systems: tuple[ControlSystem, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -294,6 +301,7 @@ def run_openmc_eigenvalue(
     resume_from_checkpoint: bool = False,
     cross_sections_override: Path | None = None,
     entropy_criterion: ShannonEntropyCriterion = PROPOSED_SHANNON_ENTROPY_CRITERION,
+    existing_job_folder: JobFolder | None = None,
 ) -> EigenvalueRunResult:
     """Run a full-core 3D OpenMC eigenvalue calculation with events, checkpointing, and cleanup."""
     jobs_root = Path(jobs_root)
@@ -355,6 +363,13 @@ def run_openmc_eigenvalue(
             trigger_max_batches=config.trigger_max_batches,
             trigger_batch_interval=config.trigger_batch_interval,
             tally_config=config.tally_config,
+            temperature_overrides_K=config.temperature_overrides_K,
+            pressure_overrides_MPa=config.pressure_overrides_MPa,
+            density_scale_overrides=config.density_scale_overrides,
+            void_material_ids=config.void_material_ids,
+            void_radial_layer_ids=config.void_radial_layer_ids,
+            control_systems=config.control_systems,
+            existing_job_folder=existing_job_folder,
         )
         job_folder = build_res.job_folder
         tally_metadata = build_res.tally_metadata
