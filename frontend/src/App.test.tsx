@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { App } from "./App";
+import { probeBackendHealth, type StartupProgress } from "./backendClient";
+
+describe("Reactor Sim v2 frontend shell", () => {
+  it("renders startup loading indicator before backend readiness", () => {
+    const html = renderToStaticMarkup(<App autoProbe={false} />);
+    expect(html).toContain("Reactor Sim v2");
+    expect(html).toContain("startup-overlay");
+    expect(html).toContain("Preparing application shell");
+    expect(html).toContain("No reactor design loaded");
+  });
+
+  it("hides startup overlay and displays ready status once backend health succeeds", () => {
+    const readyState: StartupProgress = {
+      stage: "ready",
+      progressPct: 100,
+      message: "Backend ready via localhost API",
+      health: {
+        status: "ok",
+        service: "reactor-sim-v2",
+        version: "0.1.0",
+        api_bind: "127.0.0.1:18420",
+        transport: "http-localhost",
+      },
+      error: null,
+    };
+    const html = renderToStaticMarkup(
+      <App initialStartup={readyState} autoProbe={false} />
+    );
+    expect(html).not.toContain("startup-overlay");
+    expect(html).toContain("READY (http-localhost)");
+    expect(html).toContain("127.0.0.1:18420");
+  });
+
+  it("probes localhost HTTP health endpoint and reports progress stages", async () => {
+    const stages: StartupProgress["stage"][] = [];
+    const mockFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          status: "ok",
+          service: "reactor-sim-v2",
+          version: "0.1.0",
+          api_bind: "127.0.0.1:18420",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+
+    const finalState = await probeBackendHealth(
+      (s) => stages.push(s.stage),
+      "http://127.0.0.1:18420",
+      mockFetch
+    );
+
+    expect(stages).toEqual(["initializing", "probing_http", "ready"]);
+    expect(finalState.progressPct).toBe(100);
+    expect(finalState.health?.transport).toBe("http-localhost");
+  });
+
+  it("transitions to degraded state on backend connection failure", async () => {
+    const mockFetch: typeof fetch = async () => {
+      throw new Error("ECONNREFUSED");
+    };
+
+    const finalState = await probeBackendHealth(
+      undefined,
+      "http://127.0.0.1:18420",
+      mockFetch
+    );
+
+    expect(finalState.stage).toBe("degraded");
+    expect(finalState.error).toContain("ECONNREFUSED");
+  });
+});
