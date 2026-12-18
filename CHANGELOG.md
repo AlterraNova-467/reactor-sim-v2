@@ -64,3 +64,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [M2-T13] - 2026-12-18
 - Added 40 provenance-verified catalog records across data/materials/moderators/ (9), coolants/ (10), absorbers/ (9), and reflectors/ (12).
 - Added tests/test_materials_m2_t13.py and updated SOURCES.md.
+
+## [M2-T14] - 2026-12-18
+- Implemented physics/materials/catalog.py, density.py (CoolProp 8.1.0 + ANL-RE-95/2 + OECD-NEA 2015 + ORNL/TM-2006/12 + IAEA-TECDOC-1496 correlations with 0-5000 K / 0-50 MPa UI bounds and clamp/manual_override/cancel policy), and thermophysical.py (non-constant k(T, Bu, p), cp, viscosity, saturation).
+- Added physics/tests/test_density_correlations.py.
