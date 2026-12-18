@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T04: Split src-tauri into library (lib.rs) and binary (main.rs), implemented Tauri IPC commands (health_check, backend_info, start_worker_probe, get_run_status) and mirror localhost-only Axum REST + WebSocket API bound strictly to 127.0.0.1:18420 (/api/v1/health, /api/v1/info, /api/v1/runs, /api/v1/runs/{run_id}, WS /api/v1/runs/{run_id}/events).
+- M1-T04: Added Python physics worker entrypoint (physics/worker/main.py) with verified environment probe mode, docs/API.md, Rust ipc_roundtrip and localhost_api tests, and pytest integration test tests/integration/test_worker_launch.py.
 - M1-T03: Built React + TypeScript + Vite + Tailwind CSS + Three.js desktop frontend shell in frontend/ with real startup health-probe overlay (Tauri IPC with localhost API fallback), neutral Three.js WebGL viewport host (zero placeholder designs), and 4 Vitest unit tests.
 - M1-T03: Generated programmatic application icons in src-tauri/icons/, approved esbuild install script via npm install-scripts approve esbuild, and verified frontend (npm ci, npm run build, npm test) and Tauri Rust shell (cargo build --locked).
 - M1-T02: Created isolated WSL `reactor_sim_v2` environment (OpenMC 0.16.0, Python 3.13.18, CoolProp 8.1.0, pytest 9.2.0, jsonschema 4.26.0, ruff 0.17.7) and exported `physics/conda-lock-linux-64.txt`, `physics/requirements.lock`, and `physics/pyproject.toml`.

@@ -6,6 +6,14 @@ authors = ["Astra"]
 license = "MIT"
 edition = "2021"
 
+[lib]
+name = "reactor_sim_v2"
+path = "src/lib.rs"
+
+[[bin]]
+name = "reactor-sim-v2"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -13,5 +21,13 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "sync", "time", "net"] }
-axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "sync", "time", "net", "fs", "io-util"] }
+axum = { version = "0.8", features = ["ws"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+futures-util = "0.3"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+tokio-tungstenite = "0.26"
