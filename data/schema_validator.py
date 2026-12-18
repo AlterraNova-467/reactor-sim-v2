@@ -15,6 +15,7 @@ import json
 import re
 import sys
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,26 @@ FORBIDDEN_VERIFIED_BY = "pending_nuclear_engineer_review"
 # it equals one of these tokens, or when it contains "placeholder".
 PLACEHOLDER_TOKENS = frozenset(
     {"tbd", "placeholder", "todo", "fixme", "n/a", FORBIDDEN_VERIFIED_BY}
+)
+PLACEHOLDER_SUBSTRING_RE = re.compile(
+    r"(?:\btbd\b|\btodo\b|\bfixme\b|\bn/a\b|placeholder|pending_nuclear_engineer_review)",
+    re.IGNORECASE,
+)
+
+DATE_FIELDS = frozenset({"date_added"})
+DATETIME_FIELDS = frozenset(
+    {
+        "timestamp_utc",
+        "ts_utc",
+        "created_utc",
+        "updated_utc",
+        "started_utc",
+        "finished_utc",
+        "paused_utc",
+        "resumed_utc",
+        "initialized_utc",
+        "completed_utc",
+    }
 )
 
 # Fields whose string values are citations, sources, solver identifiers, or reviewer names.
@@ -129,7 +150,7 @@ def find_null_paths(node: Any, path: str = "") -> list[str]:
 
 def is_placeholder_string(value: str) -> bool:
     token = value.strip().lower()
-    return token in PLACEHOLDER_TOKENS or "placeholder" in token
+    return token in PLACEHOLDER_TOKENS or bool(PLACEHOLDER_SUBSTRING_RE.search(token))
 
 
 def placeholder_and_status_errors(record: Any) -> list[str]:
@@ -165,6 +186,53 @@ def placeholder_and_status_errors(record: Any) -> list[str]:
                     )
                 elif key in TEXT_PROVENANCE_FIELDS:
                     check_text(value, child)
+                walk(value, child)
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, f"{path}/{index}" if path else str(index))
+
+    walk(record, "")
+    return errors
+
+
+def _is_valid_calendar_date(value: str) -> bool:
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _is_valid_calendar_datetime(value: str) -> bool:
+    if "T" not in value and "t" not in value:
+        return False
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError:
+        return False
+    return dt.tzinfo is not None
+
+
+def calendar_timestamp_errors(record: Any) -> list[str]:
+    """Validate calendar-real YYYY-MM-DD dates and RFC 3339 date-time fields (M2-T01 W2)."""
+    errors: list[str] = []
+
+    def walk(node: Any, path: str) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                child = f"{path}/{key}" if path else str(key)
+                if isinstance(value, str):
+                    if key in DATE_FIELDS and not _is_valid_calendar_date(value):
+                        errors.append(
+                            f"{child}: invalid calendar date {value!r} (expected real YYYY-MM-DD)"
+                        )
+                    elif key in DATETIME_FIELDS and not _is_valid_calendar_datetime(value):
+                        errors.append(
+                            f"{child}: invalid calendar RFC 3339 timestamp {value!r}"
+                        )
                 walk(value, child)
         elif isinstance(node, list):
             for index, value in enumerate(node):
@@ -249,6 +317,15 @@ def material_semantic_errors(record: dict[str, Any]) -> list[str]:
         if numeric and abs(total - 100.0) > SUM_TOLERANCE_PERCENT:
             errors.append(f"isotopics_or_composition: fractions sum to {total!r}, not 100%")
 
+    for prop_key in ("nominal_density_g_cm3", "nominal_temp_K"):
+        prop = record.get(prop_key)
+        if isinstance(prop, dict) and "value" in prop:
+            val = prop["value"]
+            if not _is_number(val) or float(val) <= 0.0:
+                errors.append(
+                    f"{prop_key}/value: must be a positive number, got {val!r} (M2-T01 W1)"
+                )
+
     for key in ("source_citation", "source_page_or_table"):
         value = record.get(key)
         if not (isinstance(value, str) and value.strip()):
@@ -301,6 +378,7 @@ def validate_result_summary(record: Any) -> list[str]:
     errors.extend(schema_errors("result_summary.schema.json", record))
     errors.extend(result_summary_semantic_errors(record))
     errors.extend(placeholder_and_status_errors(record))
+    errors.extend(calendar_timestamp_errors(record))
     return errors
 
 
@@ -333,6 +411,39 @@ def job_folder_listing_errors(job_dir: Path) -> list[str]:
     return errors
 
 
+def build_job_folder_listing(job_dir: Path) -> tuple[dict[str, Any], list[str]]:
+    """Build a job_folder.schema.json manifest from disk and flag unexpected entries (M2-T01)."""
+    unexpected = job_folder_listing_errors(job_dir)
+    root_files = sorted(
+        p.name for p in job_dir.iterdir() if p.is_file() and p.name in JOB_FOLDER_FILES
+    )
+    xml_dir = job_dir / "openmc_xml"
+    xml_files = (
+        sorted(p.name for p in xml_dir.iterdir() if p.is_file() and p.name in OPENMC_XML_FILES)
+        if xml_dir.is_dir()
+        else []
+    )
+    cp_dir = job_dir / "checkpoints"
+    cp_files = (
+        sorted(
+            p.name
+            for p in cp_dir.iterdir()
+            if p.is_file() and CHECKPOINT_FILE_PATTERN.match(p.name)
+        )
+        if cp_dir.is_dir()
+        else []
+    )
+    manifest: dict[str, Any] = {
+        "schema_version": "1.0.0",
+        "layout_version": "p7.v1",
+        "job_id": job_dir.name,
+        "files": root_files,
+        "openmc_xml": xml_files,
+        "checkpoints": cp_files,
+    }
+    return manifest, unexpected
+
+
 def record_kind(path: Path, record: Any) -> str:
     parts = {p.lower() for p in path.parts}
     if path.name == "result_summary.json":
@@ -363,6 +474,7 @@ def validate_record(path: Path, record: Any) -> list[str]:
         return validate_result_summary(record)
     errors = [f"{p}: null placeholder value" for p in find_null_paths(record)]
     errors.extend(placeholder_and_status_errors(record))
+    errors.extend(calendar_timestamp_errors(record))
     if kind == "material":
         records = record if isinstance(record, list) else [record]
         for index, item in enumerate(records):

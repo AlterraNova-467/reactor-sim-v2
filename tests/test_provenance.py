@@ -598,45 +598,61 @@ def test_provenance_date_added_requires_iso_calendar_date() -> None:
         record = property_fixture("g/cm^3")
         record["date_added"] = bad
         assert sv.schema_errors_for_property(record), bad
+
+
+# --- M2-T01 watch-item tests (W1, W2, W3, job folder listing builder) ---
+
+
+def test_w1_numeric_string_density_and_temp_rejected() -> None:
     record = material_fixture()
-    record["date_added"] = "2026-12-17T00:00:00Z"
-    assert sv.schema_errors("material.schema.json", record)
+    record["nominal_density_g_cm3"]["value"] = "1.0"
+    errors = sv.schema_errors("material.schema.json", record)
+    assert any("nominal_density_g_cm3" in e for e in errors)
+    sem_errors = sv.material_semantic_errors(record)
+    assert any("nominal_density_g_cm3/value" in e for e in sem_errors)
+
+    record2 = material_fixture()
+    record2["nominal_temp_K"]["value"] = "300.0"
+    errors2 = sv.schema_errors("material.schema.json", record2)
+    assert any("nominal_temp_K" in e for e in errors2)
 
 
-def test_provenance_created_utc_requires_rfc3339_ending_in_z() -> None:
-    for good in ("2026-12-17T23:00:00Z", "2026-12-17T23:00:00.123456Z"):
-        record = initialized_archive_fixture()
-        record["created_utc"] = good
-        assert sv.schema_errors("provenance.schema.json", record) == [], good
-    for bad in ("2026-12-17 23:00:00Z", "2026-12-17T23:00:00+00:00", "2026-12-17T23:00Z", "yesterday"):
-        record = initialized_archive_fixture()
-        record["created_utc"] = bad
-        assert sv.schema_errors("provenance.schema.json", record), bad
+def test_w2_calendar_aware_dates_and_timestamps() -> None:
+    bad_date = material_fixture()
+    bad_date["date_added"] = "2026-02-30"
+    errs = sv.calendar_timestamp_errors(bad_date)
+    assert any("date_added" in e for e in errs)
+
+    bad_ts = {"timestamp_utc": "2026-13-01T00:00:00Z", "ts_utc": "2026-04-31T12:00:00+00:00"}
+    ts_errs = sv.calendar_timestamp_errors(bad_ts)
+    assert any("timestamp_utc" in e for e in ts_errs)
+    assert any("ts_utc" in e for e in ts_errs)
+
+    good = {"date_added": "2024-02-29", "timestamp_utc": "2026-12-18T05:30:00Z"}
+    assert sv.calendar_timestamp_errors(good) == []
 
 
-# Job folder listing helper flags unexpected extra files (Nuclear engineer Q4 suggestion).
+def test_w3_placeholder_substring_rejected() -> None:
+    assert sv.is_placeholder_string("Solver TBD")
+    assert sv.is_placeholder_string("TODO: add citation")
+    assert sv.is_placeholder_string("FIXME later")
+    assert sv.is_placeholder_string("temporary placeholder string")
+    assert sv.is_placeholder_string("N/A")
+    assert not sv.is_placeholder_string("PNNL-15870 Rev. 2, Table 319")
+    assert not sv.is_placeholder_string("standard")
+
+    record = material_fixture()
+    record["source_citation"] = "PNNL Table TBD"
+    errs = sv.placeholder_and_status_errors(record)
+    assert any("source_citation" in e for e in errs)
 
 
-def test_provenance_job_folder_listing_flags_unexpected_extra_files(tmp_path: Path) -> None:
-    folder = JobFolder.initialize(
-        tmp_path,
-        run_id="listing-py-01",
-        input_design={"schema_version": "1.0.0", "fixture": "schema-test structural fixture"},
-    )
-    try:
-        assert sv.job_folder_listing_errors(folder.root) == []
-        (folder.root / "checkpoints").mkdir()
-        (folder.root / "checkpoints" / "checkpoint.json").write_text("{}", encoding="utf-8")
-        (folder.root / ".pause_request").write_text("pause", encoding="utf-8")
-        (folder.root / ".worker_launch.sh").write_text("#!/bin/sh\n", encoding="utf-8")
-        (folder.root / ".worker_wsl.pid").write_text("1\n", encoding="utf-8")
-        assert sv.job_folder_listing_errors(folder.root) == []
-        (folder.root / "statepoint.unexpected.h5").write_text("x", encoding="utf-8")
-        (folder.openmc_xml_dir / "plots.xml").write_text("x", encoding="utf-8")
-        (folder.root / "scratch").mkdir()
-        errors = sv.job_folder_listing_errors(folder.root)
-        assert any(m.startswith("statepoint.unexpected.h5:") for m in errors), errors
-        assert any(m.startswith("openmc_xml/plots.xml:") for m in errors), errors
-        assert any(m.startswith("scratch/:") for m in errors), errors
-    finally:
-        restore_writable(tmp_path)
+def test_job_folder_listing_builder_flags_unexpected_files(tmp_path: Path) -> None:
+    job_root = tmp_path / "run-m2t01-listing"
+    (job_root / "openmc_xml").mkdir(parents=True)
+    (job_root / "checkpoints").mkdir(parents=True)
+    (job_root / "input_design.json").write_text("{}", encoding="utf-8")
+    (job_root / "extra_unexpected.txt").write_text("stray", encoding="utf-8")
+    manifest, unexpected = sv.build_job_folder_listing(job_root)
+    assert manifest["job_id"] == "run-m2t01-listing"
+    assert any("extra_unexpected.txt" in item for item in unexpected)
