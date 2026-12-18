@@ -1,5 +1,6 @@
 pub mod api;
 pub mod ipc;
+pub mod solver_runner;
 pub mod state;
 
 pub const DEFAULT_API_HOST: &str = "127.0.0.1";

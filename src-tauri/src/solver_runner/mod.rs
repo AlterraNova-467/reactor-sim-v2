@@ -1,0 +1,65 @@
+pub mod native;
+pub mod path_translation;
+pub mod supervisor;
+pub mod wsl2;
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+pub const DEFAULT_WSL_PYTHON: &str =
+    "/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BackendKind {
+    Wsl2,
+    Native,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum ProcessStatus {
+    Idle,
+    Running { pid: u32 },
+    Exited { code: Option<i32> },
+    Terminated,
+}
+
+#[derive(Debug, Clone)]
+pub struct WorkerSpec {
+    pub script_path: PathBuf,
+    pub job_dir: PathBuf,
+    pub args: Vec<String>,
+    pub env: HashMap<String, String>,
+}
+
+impl WorkerSpec {
+    pub fn new(script_path: PathBuf, job_dir: PathBuf, args: Vec<String>) -> Self {
+        Self {
+            script_path,
+            job_dir,
+            args,
+            env: HashMap::new(),
+        }
+    }
+}
+
+pub trait SolverRunner: Send {
+    fn backend_kind(&self) -> BackendKind;
+    fn translate_path(&self, host_path: &Path) -> Result<String, String>;
+    fn spawn_worker(&mut self, spec: &WorkerSpec) -> Result<u32, String>;
+    fn status(&mut self) -> Result<ProcessStatus, String>;
+    fn terminate_process_tree(&mut self) -> Result<(), String>;
+}
+
+pub fn default_runner() -> Box<dyn SolverRunner> {
+    #[cfg(target_os = "windows")]
+    {
+        Box::new(wsl2::Wsl2SolverRunner::default_env())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Box::new(native::NativeSolverRunner::new(DEFAULT_WSL_PYTHON))
+    }
+}

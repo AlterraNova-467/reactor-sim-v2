@@ -3,13 +3,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
+use crate::solver_runner::{default_runner, ProcessStatus, WorkerSpec};
 use crate::{APP_VERSION, SERVICE_NAME};
-
-pub const WSL_PYTHON_EXECUTABLE: &str =
-    "/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -159,7 +158,7 @@ impl AppState {
         let job_dir_task = job_dir.clone();
 
         tokio::spawn(async move {
-            let outcome = spawn_python_worker(&repo_root, &job_dir_task, &run_id_task, &mode).await;
+            let outcome = run_worker_supervised(&repo_root, &job_dir_task, &run_id_task, &mode).await;
             let mut guard = runs_map.write().await;
             if let Some(entry) = guard.get_mut(&run_id_task) {
                 entry.updated_at_utc = Utc::now().to_rfc3339();
@@ -185,71 +184,45 @@ impl AppState {
     }
 }
 
-pub fn windows_path_to_wsl(path: &Path) -> String {
-    let raw = path.to_string_lossy();
-    let stripped = raw.strip_prefix(r"\\?\").unwrap_or(&raw);
-    let bytes = stripped.as_bytes();
-    if bytes.len() >= 2 && bytes[1] == b':' && bytes[0].is_ascii_alphabetic() {
-        let drive = (bytes[0] as char).to_ascii_lowercase();
-        let rest = stripped[2..].replace('\\', "/");
-        if rest.is_empty() || rest == "/" {
-            format!("/mnt/{}", drive)
-        } else if rest.starts_with('/') {
-            format!("/mnt/{}{}", drive, rest)
-        } else {
-            format!("/mnt/{}/{}", drive, rest)
-        }
-    } else {
-        stripped.replace('\\', "/")
-    }
-}
-
-async fn spawn_python_worker(
+async fn run_worker_supervised(
     repo_root: &Path,
     job_dir: &Path,
     run_id: &str,
     mode: &str,
 ) -> Result<i32, String> {
     let worker_script = repo_root.join("physics").join("worker").join("main.py");
+    let mut runner = default_runner();
+    let translated_job_dir = runner.translate_path(job_dir)?;
 
-    #[cfg(target_os = "windows")]
-    let mut cmd = {
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let spec = WorkerSpec::new(
+        worker_script,
+        job_dir.to_path_buf(),
+        vec![
+            "--mode".to_string(),
+            mode.to_string(),
+            "--run-id".to_string(),
+            run_id.to_string(),
+            "--job-dir".to_string(),
+            translated_job_dir,
+        ],
+    );
 
-        let wsl_script = windows_path_to_wsl(&worker_script);
-        let wsl_job_dir = windows_path_to_wsl(job_dir);
+    runner.spawn_worker(&spec)?;
 
-        let mut c = tokio::process::Command::new("wsl.exe");
-        c.creation_flags(CREATE_NO_WINDOW);
-        c.arg("-e")
-            .arg(WSL_PYTHON_EXECUTABLE)
-            .arg(wsl_script)
-            .arg("--mode")
-            .arg(mode)
-            .arg("--run-id")
-            .arg(run_id)
-            .arg("--job-dir")
-            .arg(wsl_job_dir);
-        c
-    };
-
-    #[cfg(not(target_os = "windows"))]
-    let mut cmd = {
-        let mut c = tokio::process::Command::new(WSL_PYTHON_EXECUTABLE);
-        c.arg(&worker_script)
-            .arg("--mode")
-            .arg(mode)
-            .arg("--run-id")
-            .arg(run_id)
-            .arg("--job-dir")
-            .arg(job_dir);
-        c
-    };
-
-    let output = cmd
-        .output()
-        .await
-        .map_err(|e| format!("failed to launch physics worker: {}", e))?;
-
-    Ok(output.status.code().unwrap_or(-1))
+    loop {
+        match runner.status()? {
+            ProcessStatus::Running { .. } => {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            ProcessStatus::Exited { code } => {
+                return Ok(code.unwrap_or(-1));
+            }
+            ProcessStatus::Terminated => {
+                return Err("worker process tree terminated".to_string());
+            }
+            ProcessStatus::Idle => {
+                return Err("worker entered unexpected idle state".to_string());
+            }
+        }
+    }
 }

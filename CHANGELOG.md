@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T05: Implemented cross-platform SolverRunner trait in src-tauri/src/solver_runner/ (mod.rs, path_translation.rs, wsl2.rs, native.rs, supervisor.rs) with Windows-to-WSL path translation, headless CREATE_NO_WINDOW execution, and full Windows + WSL2 Linux process-tree termination.
+- M1-T05: Wired AppState worker execution through SolverRunner and added path_translation (5 tests) and solver_runner (3 tests) suites, all passing under cargo test --locked.
 - M1-T04: Split src-tauri into library (lib.rs) and binary (main.rs), implemented Tauri IPC commands (health_check, backend_info, start_worker_probe, get_run_status) and mirror localhost-only Axum REST + WebSocket API bound strictly to 127.0.0.1:18420 (/api/v1/health, /api/v1/info, /api/v1/runs, /api/v1/runs/{run_id}, WS /api/v1/runs/{run_id}/events).
 - M1-T04: Added Python physics worker entrypoint (physics/worker/main.py) with verified environment probe mode, docs/API.md, Rust ipc_roundtrip and localhost_api tests, and pytest integration test tests/integration/test_worker_launch.py.
 - M1-T03: Built React + TypeScript + Vite + Tailwind CSS + Three.js desktop frontend shell in frontend/ with real startup health-probe overlay (Tauri IPC with localhost API fallback), neutral Three.js WebGL viewport host (zero placeholder designs), and 4 Vitest unit tests.
