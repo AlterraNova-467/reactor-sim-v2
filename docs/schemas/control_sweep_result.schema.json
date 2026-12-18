@@ -1,0 +1,1117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/control_sweep_result.schema.json",
+  "title": "Reactor Sim v2 control_sweep_result.json",
+  "description": "Control curve sweep result payload from ARO to ARI produced by OpenMC runs through the serial job queue (M3-T16). Records the design nominal control state separately from sweep endpoints, integral and differential worth curves with 1-sigma uncertainties, the k-range bar, the N-1 shutdown margin (M3-T15 parity), and explicit accuracy_tier and child_accuracy_tiers.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    },
+    {
+      "if": {
+        "properties": {
+          "accuracy_tier": {
+            "const": "verification"
+          }
+        },
+        "required": [
+          "accuracy_tier"
+        ]
+      },
+      "then": {
+        "properties": {
+          "all_verified": {
+            "const": true
+          }
+        },
+        "required": [
+          "all_verified"
+        ]
+      }
+    }
+  ],
+  "required": [
+    "schema_version",
+    "parent_job_id",
+    "created_utc",
+    "preset",
+    "accuracy_tier",
+    "all_verified",
+    "accuracy_tier_reason",
+    "child_accuracy_tiers",
+    "significance_sigma_threshold",
+    "sweep_positions",
+    "control_banks",
+    "nominal_control_state",
+    "sweep_endpoints",
+    "worth_curves",
+    "k_range_bar",
+    "warnings",
+    "child_run_ids",
+    "execution_order"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "parent_job_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "created_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "quick",
+        "standard",
+        "high",
+        "custom"
+      ]
+    },
+    "accuracy_tier": {
+      "type": "string",
+      "enum": [
+        "screening",
+        "verification"
+      ]
+    },
+    "all_verified": {
+      "type": "boolean"
+    },
+    "accuracy_tier_reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "child_accuracy_tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "accuracy_tier",
+          "verified"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accuracy_tier": {
+            "type": "string",
+            "enum": [
+              "screening",
+              "verification"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "significance_sigma_threshold": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "sweep_positions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "control_banks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "bank_id",
+          "control_type",
+          "insertion_direction",
+          "placement_count"
+        ],
+        "properties": {
+          "bank_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "control_type": {
+            "type": "string",
+            "enum": [
+              "individual_rods",
+              "rod_cluster",
+              "rotating_drum",
+              "cruciform_blade",
+              "combination"
+            ]
+          },
+          "insertion_direction": {
+            "type": "string",
+            "enum": [
+              "top_entry",
+              "bottom_entry",
+              "rotating_drum"
+            ]
+          },
+          "placement_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "aro_drum_angle_deg": {
+            "type": "number"
+          },
+          "ari_drum_angle_deg": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "nominal_control_state": {
+      "type": "object",
+      "required": [
+        "banks",
+        "run_id",
+        "k_eff",
+        "sigma_k_eff",
+        "matches_aro_endpoint",
+        "matches_ari_endpoint",
+        "run_reused_from_sweep_endpoint"
+      ],
+      "properties": {
+        "banks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "bank_id",
+              "control_type",
+              "insertion_direction",
+              "reference_state",
+              "placements"
+            ],
+            "properties": {
+              "bank_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "control_type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "insertion_direction": {
+                "type": "string",
+                "enum": [
+                  "top_entry",
+                  "bottom_entry",
+                  "rotating_drum"
+                ]
+              },
+              "reference_state": {
+                "type": "string",
+                "enum": [
+                  "ARO",
+                  "ARI",
+                  "critical_search",
+                  "user_defined_position"
+                ]
+              },
+              "placements": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "placement_index",
+                    "component_id",
+                    "insertion_fraction"
+                  ],
+                  "properties": {
+                    "placement_index": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "component_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "insertion_fraction": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "drum_angle_deg": {
+                      "type": "number",
+                      "minimum": 0,
+                      "exclusiveMaximum": 360
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k_eff": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff": {
+          "type": "number",
+          "minimum": 0
+        },
+        "matches_aro_endpoint": {
+          "type": "boolean"
+        },
+        "matches_ari_endpoint": {
+          "type": "boolean"
+        },
+        "run_reused_from_sweep_endpoint": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sweep_endpoints": {
+      "type": "object",
+      "required": [
+        "aro",
+        "ari"
+      ],
+      "properties": {
+        "aro": {
+          "$ref": "#/$defs/sweep_endpoint"
+        },
+        "ari": {
+          "$ref": "#/$defs/sweep_endpoint"
+        }
+      },
+      "additionalProperties": false
+    },
+    "worth_curves": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/worth_curve"
+      }
+    },
+    "k_range_bar": {
+      "type": "object",
+      "required": [
+        "aro_run_id",
+        "ari_run_id",
+        "k_eff_aro",
+        "sigma_k_eff_aro",
+        "k_eff_ari",
+        "sigma_k_eff_ari",
+        "k_low",
+        "k_high",
+        "span_delta_k",
+        "sigma_span_delta_k",
+        "span_dk_over_k",
+        "sigma_span_dk_over_k",
+        "span_dk_over_k_pcm",
+        "sigma_span_dk_over_k_pcm",
+        "span_delta_rho",
+        "sigma_span_delta_rho",
+        "span_delta_rho_pcm",
+        "sigma_span_delta_rho_pcm",
+        "criticality_bracketed",
+        "k_eff_ari_subcritical",
+        "k_eff_aro_supercritical",
+        "formula"
+      ],
+      "properties": {
+        "aro_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ari_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k_eff_aro": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff_aro": {
+          "type": "number",
+          "minimum": 0
+        },
+        "k_eff_ari": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff_ari": {
+          "type": "number",
+          "minimum": 0
+        },
+        "k_low": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "k_high": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "span_delta_k": {
+          "type": "number"
+        },
+        "sigma_span_delta_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "span_dk_over_k": {
+          "type": "number"
+        },
+        "sigma_span_dk_over_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "span_dk_over_k_pcm": {
+          "type": "number"
+        },
+        "sigma_span_dk_over_k_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "span_delta_rho": {
+          "type": "number"
+        },
+        "sigma_span_delta_rho": {
+          "type": "number",
+          "minimum": 0
+        },
+        "span_delta_rho_pcm": {
+          "type": "number"
+        },
+        "sigma_span_delta_rho_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "criticality_bracketed": {
+          "type": "boolean"
+        },
+        "k_eff_ari_subcritical": {
+          "type": "boolean"
+        },
+        "k_eff_aro_supercritical": {
+          "type": "boolean"
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "shutdown_margin": {
+      "$ref": "#/$defs/shutdown_margin_entry"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/warning"
+      }
+    },
+    "child_run_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "execution_order": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "not": {
+        "type": "null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      }
+    },
+    "sweep_endpoint": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "insertion_fraction",
+        "k_eff",
+        "sigma_k_eff"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "insertion_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "k_eff": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "differential_worth": {
+      "type": "object",
+      "required": [
+        "from_step_index",
+        "to_step_index",
+        "position_midpoint",
+        "delta_position",
+        "differential_worth_dk_over_k_per_unit",
+        "sigma_differential_worth_dk_over_k_per_unit",
+        "differential_worth_dk_over_k_pcm_per_unit",
+        "sigma_differential_worth_dk_over_k_pcm_per_unit",
+        "differential_worth_delta_rho_per_unit",
+        "sigma_differential_worth_delta_rho_per_unit",
+        "differential_worth_delta_rho_pcm_per_unit",
+        "sigma_differential_worth_delta_rho_pcm_per_unit"
+      ],
+      "properties": {
+        "from_step_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to_step_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "position_midpoint": {
+          "type": "number"
+        },
+        "delta_position": {
+          "type": "number"
+        },
+        "differential_worth_dk_over_k_per_unit": {
+          "type": "number"
+        },
+        "sigma_differential_worth_dk_over_k_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "differential_worth_dk_over_k_pcm_per_unit": {
+          "type": "number"
+        },
+        "sigma_differential_worth_dk_over_k_pcm_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "differential_worth_delta_rho_per_unit": {
+          "type": "number"
+        },
+        "sigma_differential_worth_delta_rho_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "differential_worth_delta_rho_pcm_per_unit": {
+          "type": "number"
+        },
+        "sigma_differential_worth_delta_rho_pcm_per_unit": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "worth_curve_point": {
+      "type": "object",
+      "required": [
+        "step_index",
+        "insertion_fraction",
+        "position",
+        "run_id",
+        "k_eff",
+        "sigma_k_eff",
+        "bank_positions",
+        "integral_worth_dk_over_k",
+        "sigma_integral_worth_dk_over_k",
+        "integral_worth_dk_over_k_pcm",
+        "sigma_integral_worth_dk_over_k_pcm",
+        "integral_worth_delta_rho",
+        "sigma_integral_worth_delta_rho",
+        "integral_worth_delta_rho_pcm",
+        "sigma_integral_worth_delta_rho_pcm"
+      ],
+      "properties": {
+        "step_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "insertion_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "position": {
+          "type": "number"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k_eff": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bank_positions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "bank_id",
+              "insertion_fraction"
+            ],
+            "properties": {
+              "bank_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "insertion_fraction": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "drum_angle_deg": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 360
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "integral_worth_dk_over_k": {
+          "type": "number"
+        },
+        "sigma_integral_worth_dk_over_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "integral_worth_dk_over_k_pcm": {
+          "type": "number"
+        },
+        "sigma_integral_worth_dk_over_k_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "integral_worth_delta_rho": {
+          "type": "number"
+        },
+        "sigma_integral_worth_delta_rho": {
+          "type": "number",
+          "minimum": 0
+        },
+        "integral_worth_delta_rho_pcm": {
+          "type": "number"
+        },
+        "sigma_integral_worth_delta_rho_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "differential_worth_from_previous": {
+          "$ref": "#/$defs/differential_worth"
+        }
+      },
+      "additionalProperties": false
+    },
+    "worth_curve": {
+      "type": "object",
+      "required": [
+        "curve_id",
+        "scope",
+        "bank_ids",
+        "insertion_directions",
+        "position_axis",
+        "position_unit",
+        "aro_reference_run_id",
+        "points",
+        "integral_worth_formula",
+        "differential_worth_formula"
+      ],
+      "properties": {
+        "curve_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "ganged",
+            "per_bank"
+          ]
+        },
+        "bank_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "insertion_directions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "top_entry",
+              "bottom_entry",
+              "rotating_drum"
+            ]
+          }
+        },
+        "position_axis": {
+          "type": "string",
+          "enum": [
+            "insertion_fraction",
+            "drum_angle_deg"
+          ]
+        },
+        "position_unit": {
+          "type": "string",
+          "enum": [
+            "fraction_inserted",
+            "deg"
+          ]
+        },
+        "aro_reference_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/worth_curve_point"
+          }
+        },
+        "integral_worth_formula": {
+          "type": "string",
+          "minLength": 1
+        },
+        "differential_worth_formula": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "warning": {
+      "type": "object",
+      "required": [
+        "code",
+        "coefficient",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coefficient": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "z_score": {
+          "type": "number"
+        },
+        "threshold_sigma": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "shutdown_margin_entry": {
+      "type": "object",
+      "required": [
+        "ari_run_id",
+        "n_minus_1_run_id",
+        "k_eff_ari",
+        "sigma_k_eff_ari",
+        "k_eff_ari_n_minus_1",
+        "sigma_k_eff_ari_n_minus_1",
+        "stuck_bank_id",
+        "stuck_element_index",
+        "stuck_element_insertion_direction",
+        "shutdown_margin_dk_over_k",
+        "sigma_shutdown_margin_dk_over_k",
+        "shutdown_margin_pcm",
+        "sigma_shutdown_margin_pcm",
+        "delta_k_from_critical",
+        "sigma_delta_k_from_critical",
+        "subcritical",
+        "statistically_significant",
+        "significance_sigma_threshold",
+        "stuck_rod_worth_vs_ari",
+        "candidate_evaluations",
+        "formula",
+        "warnings"
+      ],
+      "properties": {
+        "ari_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "n_minus_1_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k_eff_ari": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff_ari": {
+          "type": "number",
+          "minimum": 0
+        },
+        "k_eff_ari_n_minus_1": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_k_eff_ari_n_minus_1": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuck_bank_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stuck_element_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stuck_element_insertion_direction": {
+          "type": "string",
+          "enum": [
+            "top_entry",
+            "bottom_entry",
+            "rotating_drum"
+          ]
+        },
+        "shutdown_margin_dk_over_k": {
+          "type": "number"
+        },
+        "sigma_shutdown_margin_dk_over_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shutdown_margin_pcm": {
+          "type": "number"
+        },
+        "sigma_shutdown_margin_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_k_from_critical": {
+          "type": "number"
+        },
+        "sigma_delta_k_from_critical": {
+          "type": "number",
+          "minimum": 0
+        },
+        "subcritical": {
+          "type": "boolean"
+        },
+        "statistically_significant": {
+          "type": "boolean"
+        },
+        "significance_sigma_threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "z_score_subcriticality": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuck_rod_worth_vs_ari": {
+          "$ref": "#/$defs/paired_coefficient_entry"
+        },
+        "candidate_evaluations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "bank_id",
+              "element_index",
+              "run_id",
+              "k_eff",
+              "sigma_k_eff",
+              "insertion_direction"
+            ],
+            "properties": {
+              "bank_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "element_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "run_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "k_eff": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "sigma_k_eff": {
+                "type": "number",
+                "minimum": 0
+              },
+              "insertion_direction": {
+                "type": "string",
+                "enum": [
+                  "top_entry",
+                  "bottom_entry",
+                  "rotating_drum"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coefficient_warning"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "paired_coefficient_entry": {
+      "type": "object",
+      "required": [
+        "coefficient",
+        "ref_run_id",
+        "pert_run_id",
+        "k_ref",
+        "sigma_ref",
+        "k_pert",
+        "sigma_pert",
+        "delta_k",
+        "sigma_delta_k",
+        "dk_over_k",
+        "sigma_dk_over_k",
+        "delta_rho",
+        "sigma_delta_rho",
+        "delta_rho_pcm",
+        "sigma_delta_rho_pcm",
+        "unit",
+        "perturbation_description",
+        "statistically_significant",
+        "significance_sigma_threshold",
+        "warnings",
+        "formula",
+        "metadata"
+      ],
+      "properties": {
+        "coefficient": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pert_run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "k_ref": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_ref": {
+          "type": "number",
+          "minimum": 0
+        },
+        "k_pert": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sigma_pert": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_k": {
+          "type": "number"
+        },
+        "sigma_delta_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "dk_over_k": {
+          "type": "number"
+        },
+        "sigma_dk_over_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_rho": {
+          "type": "number"
+        },
+        "sigma_delta_rho": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_rho_pcm": {
+          "type": "number"
+        },
+        "sigma_delta_rho_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "perturbation_description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "perturbation_magnitude": {
+          "type": "number"
+        },
+        "perturbation_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coefficient_dk_over_k_per_unit": {
+          "type": "number"
+        },
+        "sigma_coefficient_dk_over_k_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "coefficient_delta_rho_per_unit": {
+          "type": "number"
+        },
+        "sigma_coefficient_delta_rho_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "coefficient_pcm_per_unit": {
+          "type": "number"
+        },
+        "sigma_coefficient_pcm_per_unit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "statistically_significant": {
+          "type": "boolean"
+        },
+        "significance_sigma_threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "z_score_delta_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "z_score_delta_rho": {
+          "type": "number",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coefficient_warning"
+          }
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metadata": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "coefficient_warning": {
+      "type": "object",
+      "required": [
+        "code",
+        "coefficient",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coefficient": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "z_score": {
+          "type": "number",
+          "minimum": 0
+        },
+        "threshold_sigma": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
