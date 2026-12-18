@@ -1,0 +1,757 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/design.schema.json",
+  "title": "Reactor Sim v2 design file",
+  "description": "Human-readable, diff-friendly JSON design file with explicit schema version (Sections 1.4 and 3.6). Null values are rejected everywhere because undefined values and placeholders block a run (Section 0.2).",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    }
+  ],
+  "required": [
+    "schema_version",
+    "design_id",
+    "name",
+    "units",
+    "archetype",
+    "hierarchy",
+    "materials",
+    "thermal_hydraulics",
+    "power_conversion",
+    "content_hash"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Explicit semantic schema version (Section 3.6)."
+    },
+    "design_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "units": {
+      "const": "nuclear-si",
+      "description": "Single internal Nuclear-SI unit system (Section 2.1): K, cm, g/cm^3, MPa, MWt, kW/m, MW/m^2, W/cm^3, kg/s, dk/k."
+    },
+    "archetype": {
+      "type": "string",
+      "enum": [
+        "square_pin_lattice",
+        "hexagonal_pin_lattice",
+        "square_prismatic_block_core",
+        "hexagonal_prismatic_block_core",
+        "pebble_bed",
+        "concentric_rings"
+      ],
+      "description": "The six v2.0 MVP core archetypes (Section 2.3). Homogeneous cores are never allowed."
+    },
+    "hierarchy": {
+      "type": "object",
+      "description": "Bottom-up modular hierarchy of user-defined sub-parts: pellet, pin, channel, block/rod, lattice, axial/radial layers, control, reflector, vessel, shielding (Sections 1.4 and 2.3).",
+      "required": [
+        "sub_parts"
+      ],
+      "properties": {
+        "sub_parts": {
+          "type": "array",
+          "description": "Every sub-part defined by the user. Empty only for a brand-new blank design.",
+          "items": {
+            "$ref": "#/$defs/component"
+          }
+        },
+        "pellets": {
+          "type": "array",
+          "description": "component_id list of fuel pellet sub-parts.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          }
+        },
+        "pins": {
+          "type": "array",
+          "description": "component_id list of pin sub-parts.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          }
+        },
+        "channels": {
+          "type": "array",
+          "description": "component_id list of channel sub-parts.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          }
+        },
+        "blocks_rods": {
+          "type": "array",
+          "description": "component_id list of block/rod sub-parts.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          }
+        },
+        "lattices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "lattice_id",
+              "lattice_type",
+              "map"
+            ],
+            "properties": {
+              "lattice_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "lattice_type": {
+                "type": "string",
+                "enum": [
+                  "square",
+                  "hexagonal"
+                ]
+              },
+              "pitch_cm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "map": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "description": "component_id, or empty string for a blank cell that stays void until the user fills it."
+                  }
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "axial_layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "layer_id",
+              "z_bottom_cm",
+              "z_top_cm"
+            ],
+            "properties": {
+              "layer_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "z_bottom_cm": {
+                "type": "number"
+              },
+              "z_top_cm": {
+                "type": "number"
+              },
+              "lattice_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "radial_layers": {
+          "type": "array",
+          "description": "Radial layers out to the external building structure (Section 2.3).",
+          "items": {
+            "type": "object",
+            "required": [
+              "layer_id",
+              "role"
+            ],
+            "properties": {
+              "layer_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "reflector",
+                  "core_barrel",
+                  "downcomer",
+                  "pressure_vessel",
+                  "thermal_shield",
+                  "biological_shield",
+                  "building_structure",
+                  "user_defined"
+                ]
+              },
+              "inner_radius_cm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "outer_radius_cm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "material_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "control": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "control_id",
+              "control_type",
+              "component_ids"
+            ],
+            "properties": {
+              "control_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "control_type": {
+                "type": "string",
+                "enum": [
+                  "individual_rods",
+                  "rod_cluster",
+                  "rotating_drum",
+                  "cruciform_blade",
+                  "burnable_poison_pins",
+                  "burnable_poison_coating",
+                  "combination"
+                ]
+              },
+              "component_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                }
+              },
+              "reference_state": {
+                "type": "string",
+                "enum": [
+                  "ARO",
+                  "ARI",
+                  "critical_search",
+                  "user_defined_position"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "reflector": {
+          "$ref": "#/$defs/region_ref"
+        },
+        "vessel": {
+          "$ref": "#/$defs/region_ref"
+        },
+        "shielding": {
+          "$ref": "#/$defs/region_ref"
+        },
+        "pebble_bed": {
+          "type": "object",
+          "description": "Pebble bed packing inputs; the packing fraction range is computed by the software (Section 2.3).",
+          "properties": {
+            "pebble_component_id": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+            },
+            "packing_algorithm": {
+              "const": "random_packing"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "materials": {
+      "type": "object",
+      "description": "Material references used by the design, each with provenance (Section 1.4).",
+      "required": [
+        "references"
+      ],
+      "properties": {
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/material_reference"
+          }
+        },
+        "density_overrides": {
+          "type": "array",
+          "description": "Per-design manual custom density overrides, always tagged unverified_user_override or extrapolated (Section 2.4).",
+          "items": {
+            "type": "object",
+            "required": [
+              "material_id",
+              "density_g_cm3",
+              "verification_status"
+            ],
+            "properties": {
+              "material_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "density_g_cm3": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "temperature_K": {
+                "type": "number",
+                "minimum": 0
+              },
+              "pressure_MPa": {
+                "type": "number",
+                "minimum": 0
+              },
+              "verification_status": {
+                "type": "string",
+                "enum": [
+                  "unverified_user_override",
+                  "extrapolated"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "thermal_hydraulics": {
+      "type": "object",
+      "description": "Full-core 3D thermal-hydraulics inputs (Section 2.6). Correlation selections are reviewed by Nuclear engineer before M4; only cited built-in safety limits may be selected.",
+      "properties": {
+        "coolant_material_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flow_configuration": {
+          "type": "string",
+          "enum": [
+            "multiple_channels_in_blocks",
+            "flow_around_pins",
+            "pins_inside_blocks",
+            "pool_type",
+            "mixed"
+          ]
+        },
+        "regimes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "forced_convection",
+              "natural_mixed_circulation",
+              "two_phase_boiling",
+              "liquid_metal",
+              "gas",
+              "molten_salt"
+            ]
+          }
+        },
+        "inlet_temperature_K": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "system_pressure_MPa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "mass_flow_kg_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "safety_limit_selections": {
+          "type": "array",
+          "description": "Identifiers of built-in cited engineering limits; free numeric limit entry is banned (Section 2.6).",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cfd_ignore_toggle": {
+          "type": "boolean",
+          "description": "Per-run ignore toggle for the reserved 3D CFD SolverAdapter slot (Section 2.6, M1)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "power_conversion": {
+      "type": "object",
+      "description": "MWt selection and MWt-to-MWe cycle inputs (Section 2.7). MWt bounds are calculated, never user-given.",
+      "properties": {
+        "mwt_selection": {
+          "type": "string",
+          "enum": [
+            "max_operating_mwt",
+            "max_safe_mwt"
+          ]
+        },
+        "coupling_mode": {
+          "type": "string",
+          "enum": [
+            "one_way",
+            "two_way"
+          ]
+        },
+        "thermodynamic_cycle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "working_fluid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "heat_sinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "heat_sink_id",
+              "heat_sink_type"
+            ],
+            "properties": {
+              "heat_sink_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "heat_sink_type": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 hex digest of the canonical design content, used for deterministic dirty tracking (Section 3.6)."
+    },
+    "run_settings": {
+      "type": "object",
+      "description": "Optional future-ready slot for run preset and accuracy settings (Section 2.5).",
+      "properties": {
+        "preset": {
+          "type": "string",
+          "enum": [
+            "quick",
+            "standard",
+            "high",
+            "custom"
+          ]
+        },
+        "accuracy_tier": {
+          "type": "string",
+          "enum": [
+            "screening",
+            "verification"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "depletion": {
+      "type": "object",
+      "description": "Optional depletion-ready data model slot (M1, Section 2.5 Later).",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "chain": {
+          "type": "string",
+          "enum": [
+            "pwr",
+            "sfr",
+            "casl"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "solver_adapter": {
+      "type": "object",
+      "description": "Optional reserved SolverAdapter slot (M1).",
+      "properties": {
+        "adapter_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ignore": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "description": "Recursively forbids null (placeholder) values.",
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    },
+    "component": {
+      "type": "object",
+      "description": "A user-defined sub-part. Every sub-part is created by the user; no templates or pre-filled components exist (Sections 0.9 and 2.3).",
+      "required": [
+        "component_id",
+        "name",
+        "kind",
+        "shape",
+        "geometry"
+      ],
+      "properties": {
+        "component_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "fuel_pellet",
+            "pin",
+            "channel",
+            "block",
+            "rod",
+            "moderator_element",
+            "coolant_region",
+            "control_element",
+            "reflector_element",
+            "vessel_element",
+            "shield_element",
+            "structural_element",
+            "other_user_defined"
+          ]
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "circular",
+            "annular",
+            "square",
+            "plate",
+            "triso",
+            "hexagonal",
+            "user_defined"
+          ],
+          "description": "Shared modular shape interface (Section 2.3); CAD/STEP/DAGMC extension is v2.1."
+        },
+        "geometry": {
+          "type": "object",
+          "description": "User-entered dimensions in cm (Nuclear-SI).",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean",
+              "array",
+              "object"
+            ]
+          }
+        },
+        "material_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reference into materials.references. Absent means the region is undefined and stays void (blank cell rule, Section 2.3)."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          },
+          "description": "component_id values of contained user-defined sub-parts."
+        },
+        "axial_features": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "feature",
+              "z_bottom_cm",
+              "z_top_cm"
+            ],
+            "properties": {
+              "feature": {
+                "type": "string",
+                "enum": [
+                  "enrichment_zone",
+                  "axial_blanket",
+                  "gas_plenum",
+                  "spacer_grid",
+                  "end_cap",
+                  "upper_reflector",
+                  "lower_reflector"
+                ]
+              },
+              "z_bottom_cm": {
+                "type": "number"
+              },
+              "z_top_cm": {
+                "type": "number"
+              },
+              "material_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "region_ref": {
+      "type": "object",
+      "required": [
+        "component_ids"
+      ],
+      "properties": {
+        "component_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          }
+        },
+        "material_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "material_reference": {
+      "type": "object",
+      "required": [
+        "material_id",
+        "provenance"
+      ],
+      "properties": {
+        "material_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "catalog_record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hexadecimal SHA-256 digest."
+        },
+        "provenance": {
+          "type": "object",
+          "description": "Provenance of the catalog record or of the source used for this reference (Sections 0.2 and 2.4).",
+          "required": [
+            "date_added",
+            "verification_status"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_citation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "page_or_table_ref": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_page_or_table": {
+              "type": "string",
+              "minLength": 1
+            },
+            "computed_by": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date_added": {
+              "type": "string",
+              "format": "date"
+            },
+            "verification_status": {
+              "type": "string",
+              "enum": [
+                "verified",
+                "unverified_user_override",
+                "extrapolated"
+              ]
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "source"
+              ]
+            },
+            {
+              "required": [
+                "source_citation"
+              ]
+            },
+            {
+              "required": [
+                "computed_by"
+              ]
+            }
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/events.schema.json",
+  "title": "Reactor Sim v2 events.jsonl worker stream record",
+  "description": "One JSON object per line of events.jsonl (Section 1.4, M1-T06).",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    }
+  ],
+  "required": [
+    "ts_utc",
+    "run_id",
+    "event_type",
+    "stage",
+    "progress_pct",
+    "payload"
+  ],
+  "properties": {
+    "ts_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "ISO 8601 UTC timestamp ending in Z."
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Run identifier; also the job folder name jobs/<run_id>/ (matches the Rust job-folder writer rule)."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "stage_start",
+        "batch_update",
+        "entropy_update",
+        "heartbeat",
+        "warning",
+        "checkpoint",
+        "complete",
+        "error"
+      ]
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "progress_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "description": "Recursively forbids null (placeholder) values.",
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    }
+  }
+}

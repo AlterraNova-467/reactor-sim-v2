@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T07: Added formal JSON Schema Draft 2020-12 files docs/schemas/design.schema.json, job_folder.schema.json, events.schema.json, and result_summary.schema.json matching the Section 1.4 field lists, with recursive rejection of null placeholder values, and removed the docs/schemas/.gitkeep placeholder.
+- M1-T07: Added docs/schemas/README.md (schema index and review notes) and tests/test_schemas.py (64 tests: meta-schema validation, Section 1.4 field and enum checks, valid schema-test structural fixtures, and negative cases for missing or null required fields, wrong units, invalid enums, bad hashes, and missing material provenance).
 - M1-T06: Implemented Playbook P.7 immutable per-run job folders in src-tauri/src/jobs/ (folder.rs, events.rs, mod.rs) and physics/worker/ (job_folder.py, events.py), enforcing read-only input_design.json with SHA-256 provenance verification, openmc_xml/, lazy checkpoints/, and strict JSON-lines events.jsonl parsing/streaming.
 - M1-T06: Added docs/JOB_LAYOUT.md, Rust job_folder tests (2 tests), and Python physics/tests/test_events_jsonl.py (3 tests).
 - M1-T05: Implemented cross-platform SolverRunner trait in src-tauri/src/solver_runner/ (mod.rs, path_translation.rs, wsl2.rs, native.rs, supervisor.rs) with Windows-to-WSL path translation, headless CREATE_NO_WINDOW execution, and full Windows + WSL2 Linux process-tree termination.

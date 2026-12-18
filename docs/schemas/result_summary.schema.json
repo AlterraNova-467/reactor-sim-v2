@@ -1,0 +1,552 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/result_summary.schema.json",
+  "title": "Reactor Sim v2 result_summary.json",
+  "description": "Result payload of one run (Section 1.4). Interrupted runs are status failed with failure_reason; paused runs are never marked failed (Section 0.8).",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "keff",
+          "shannon_entropy",
+          "accuracy_tier",
+          "provenance"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "failure_reason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verified": {
+            "properties": {
+              "value": {
+                "const": true
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        "required": [
+          "verified"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      }
+    }
+  ],
+  "required": [
+    "schema_version",
+    "run_id",
+    "status",
+    "verified",
+    "accuracy_tier"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Run identifier; also the job folder name jobs/<run_id>/ (matches the Rust job-folder writer rule)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "paused",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "failure_reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verified": {
+      "type": "object",
+      "description": "Verification flag plus reason (Section 1.4). Unconverged source, max-batch cap, or coupling cap give value false with the reason (Section 2.5).",
+      "required": [
+        "value",
+        "reason"
+      ],
+      "properties": {
+        "value": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "accuracy_tier": {
+      "type": "string",
+      "enum": [
+        "screening",
+        "verification"
+      ],
+      "description": "Two-tier accuracy; every result states its accuracy tier (Section 2.5)."
+    },
+    "keff": {
+      "type": "object",
+      "required": [
+        "mean",
+        "std_dev",
+        "six_sigma"
+      ],
+      "properties": {
+        "mean": {
+          "type": "number"
+        },
+        "std_dev": {
+          "type": "number",
+          "minimum": 0
+        },
+        "six_sigma": {
+          "type": "number",
+          "minimum": 0,
+          "description": "6 * std_dev; verification requires six_sigma <= 0.0005 (Section 2.5)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "shannon_entropy": {
+      "type": "object",
+      "required": [
+        "per_batch",
+        "source_converged"
+      ],
+      "properties": {
+        "per_batch": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "source_converged": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "peaking_factors": {
+      "type": "object",
+      "description": "F_xy, F_dH, F_z, and true 3D F_Q, each with 1-sigma uncertainty (Section 2.5).",
+      "properties": {
+        "F_xy": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "F_dH": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "F_z": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "F_Q": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "reactivity_coefficients": {
+      "type": "object",
+      "description": "Six coefficients from exact paired OpenMC runs, in dk/k with 1-sigma uncertainty (Section 2.5).",
+      "properties": {
+        "fuel_doppler": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "moderator_temperature": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "coolant_void": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "reflector_worth": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "control_worth": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "shutdown_margin": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "coolant_void_coefficient_per_percent_void": {
+          "type": "object",
+          "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+          "required": [
+            "value",
+            "std_dev"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "std_dev": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "th_summary": {
+      "type": "object",
+      "description": "Full-core 3D thermal-hydraulics summary and margins (Section 2.6).",
+      "properties": {
+        "margins": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
+    "power_conversion": {
+      "type": "object",
+      "description": "MWt and net MWe results (Section 2.7)."
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Result provenance (Sections 1.4 and 2.9).",
+      "required": [
+        "solver",
+        "version",
+        "library",
+        "seed",
+        "batches",
+        "particles",
+        "hardware"
+      ],
+      "properties": {
+        "solver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "module_or_script": {
+          "type": "string",
+          "minLength": 1
+        },
+        "library": {
+          "description": "Nuclear data library or libraries used in the run (Section 2.4).",
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "batches": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inactive_batches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "particles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hardware": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Hardware info of the machine that executed the run (Section 2.9)."
+        },
+        "literature_citation": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "description": "Recursively forbids null (placeholder) values.",
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    },
+    "value_with_uncertainty": {
+      "type": "object",
+      "description": "Computed value with 1-sigma uncertainty, stored as full float64 (Section 2.5).",
+      "required": [
+        "value",
+        "std_dev"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "std_dev": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

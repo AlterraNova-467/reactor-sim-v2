@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/job_folder.schema.json",
+  "title": "Reactor Sim v2 immutable per-run job folder manifest",
+  "description": "Manifest describing one immutable job folder jobs/<run_id>/ as defined by Playbook P.7 and Section 1.4. The manifest is a validation view built by listing the folder; it is not written into the folder.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    }
+  ],
+  "required": [
+    "schema_version",
+    "layout_version",
+    "run_id",
+    "input_design",
+    "openmc_xml",
+    "events_jsonl",
+    "result_summary",
+    "tally_summary",
+    "provenance",
+    "worker_log"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "layout_version": {
+      "const": "p7.v1"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Run identifier; also the job folder name jobs/<run_id>/ (matches the Rust job-folder writer rule)."
+    },
+    "input_design": {
+      "type": "object",
+      "description": "Design snapshot used for this run; written once and immutable.",
+      "required": [
+        "path",
+        "sha256",
+        "read_only"
+      ],
+      "properties": {
+        "path": {
+          "const": "input_design.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of the stored input_design.json bytes, also recorded in provenance.json."
+        },
+        "read_only": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "openmc_xml": {
+      "type": "object",
+      "description": "Generated OpenMC input decks. Files appear once the geometry builder writes them (M2 onward); any file present must be one of the four named decks.",
+      "required": [
+        "path",
+        "files"
+      ],
+      "properties": {
+        "path": {
+          "const": "openmc_xml"
+        },
+        "files": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "settings.xml",
+              "materials.xml",
+              "geometry.xml",
+              "tallies.xml"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "events_jsonl": {
+      "type": "object",
+      "description": "JSON-lines worker stream; each line validates against events.schema.json.",
+      "required": [
+        "path",
+        "present"
+      ],
+      "properties": {
+        "path": {
+          "const": "events.jsonl"
+        },
+        "present": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "result_summary": {
+      "type": "object",
+      "description": "Written when the run reaches a terminal or paused state; validates against result_summary.schema.json.",
+      "required": [
+        "path",
+        "present"
+      ],
+      "properties": {
+        "path": {
+          "const": "result_summary.json"
+        },
+        "present": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "tally_summary": {
+      "type": "object",
+      "description": "Tally results with uncertainties.",
+      "required": [
+        "path",
+        "present"
+      ],
+      "properties": {
+        "path": {
+          "const": "tally_summary.json"
+        },
+        "present": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Run archive provenance; validates against provenance.schema.json.",
+      "required": [
+        "path",
+        "present"
+      ],
+      "properties": {
+        "path": {
+          "const": "provenance.json"
+        },
+        "present": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "checkpoints": {
+      "type": "object",
+      "description": "Optional; created only when a run is paused or checkpointed (Section 0.8).",
+      "required": [
+        "path",
+        "present"
+      ],
+      "properties": {
+        "path": {
+          "const": "checkpoints"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "worker_log": {
+      "type": "object",
+      "description": "Human-readable worker log; never scraped for structured state.",
+      "required": [
+        "path",
+        "present"
+      ],
+      "properties": {
+        "path": {
+          "const": "worker.log"
+        },
+        "present": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "description": "Recursively forbids null (placeholder) values.",
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    }
+  }
+}
