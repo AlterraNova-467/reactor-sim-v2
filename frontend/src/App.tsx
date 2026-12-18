@@ -5,6 +5,7 @@ import {
   type StartupProgress,
 } from "./backendClient";
 import { CloseConfirmModal } from "./components/CloseConfirmModal";
+import { CrashNotice, type CrashNoticeData } from "./components/CrashNotice";
 import { StartupOverlay } from "./components/StartupOverlay";
 import { ViewportHost } from "./components/ViewportHost";
 
@@ -21,6 +22,7 @@ export interface AppProps {
   autoProbe?: boolean;
   initialClosePromptRuns?: string[];
   initialSlowLaunch?: boolean;
+  initialCrashNotice?: CrashNoticeData | null;
   onConfirmExit?: () => void;
 }
 
@@ -29,6 +31,7 @@ export const App: React.FC<AppProps> = ({
   autoProbe = true,
   initialClosePromptRuns = [],
   initialSlowLaunch = false,
+  initialCrashNotice = null,
   onConfirmExit,
 }) => {
   const [startup, setStartup] = useState<StartupProgress>(initialStartup);
@@ -36,6 +39,9 @@ export const App: React.FC<AppProps> = ({
   const [slowLaunch, setSlowLaunch] = useState<boolean>(initialSlowLaunch);
   const [closePromptRuns, setClosePromptRuns] = useState<string[]>(
     initialClosePromptRuns
+  );
+  const [crashNotice, setCrashNotice] = useState<CrashNoticeData | null>(
+    initialCrashNotice
   );
 
   const runProbe = useCallback(() => {
@@ -161,6 +167,11 @@ export const App: React.FC<AppProps> = ({
           </span>
         </div>
       </header>
+
+      <CrashNotice
+        notice={crashNotice}
+        onDismiss={() => setCrashNotice(null)}
+      />
 
       <main className="flex min-h-0 flex-1">
         <aside className="flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60 p-3">

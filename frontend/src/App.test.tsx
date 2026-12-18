@@ -77,6 +77,43 @@ describe("Reactor Sim v2 frontend shell", () => {
     expect(html).toContain("Keep running");
   });
 
+  it("renders CrashNotice with primary failure reason and expandable diagnostic log details", () => {
+    const readyState: StartupProgress = {
+      stage: "ready",
+      progressPct: 100,
+      message: "Backend ready",
+      health: {
+        status: "ok",
+        service: "reactor-sim-v2",
+        version: "0.1.0",
+        api_bind: "127.0.0.1:18420",
+        transport: "tauri-ipc",
+      },
+      error: null,
+    };
+    const html = renderToStaticMarkup(
+      <App
+        initialStartup={readyState}
+        initialCrashNotice={{
+          runId: "run-crash-99",
+          primaryReason: "Worker exited with signal 11",
+          restartCount: 2,
+          maxRestarts: 2,
+          isTerminal: true,
+          diagnosticLog: "Traceback: SIGSEGV in transport step",
+        }}
+        autoProbe={false}
+      />
+    );
+    expect(html).toContain("crash-notice");
+    expect(html).toContain("crash-primary-reason");
+    expect(html).toContain("Worker exited with signal 11");
+    expect(html).toContain("restart limit 2/2 reached");
+    expect(html).toContain("crash-diagnostic-details");
+    expect(html).toContain("Diagnostic log");
+    expect(html).toContain("SIGSEGV in transport step");
+  });
+
   it("probes localhost HTTP health endpoint and reports progress stages", async () => {
     const stages: StartupProgress["stage"][] = [];
     const mockFetch: typeof fetch = async () =>
