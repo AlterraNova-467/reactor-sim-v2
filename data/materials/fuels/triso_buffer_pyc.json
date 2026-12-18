@@ -128,7 +128,7 @@
   "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
   "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, Buffer PyC density (1.05 g/cm^3)",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 3800.0,

@@ -170,7 +170,7 @@
   "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
   "source_page_or_table": "Tables 2 and 3 (FLiBe)",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "li7_enrichment_range_at_pct": {
       "value": [

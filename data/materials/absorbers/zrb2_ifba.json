@@ -149,7 +149,7 @@
   "source_citation": "CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
   "source_page_or_table": "Section 4 (Zirconium Diboride)",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 3518.0,

@@ -149,7 +149,7 @@
   "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
   "source_page_or_table": "Chapter 1, Tables 1.2 and 1.5",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 260.5,

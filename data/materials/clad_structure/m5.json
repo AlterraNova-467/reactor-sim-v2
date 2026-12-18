@@ -170,7 +170,7 @@
   "source_citation": "ASTM B350/B811 and Mardon et al. (2000, ASTM STP 1354:505-524, Influence of Composition and Fabrication Process on Out-of-Pile and In-Pile Properties of M5 Alloy)",
   "source_page_or_table": "ASTM STP 1354 Table 1 (M5 alloy)",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 2110.0,

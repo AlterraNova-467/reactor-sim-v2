@@ -149,7 +149,7 @@
   "source_citation": "Snead et al. (2007, J. Nucl. Mater. 371(1-3):329-377, Handbook of SiC properties for fuel performance modeling); PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
   "source_page_or_table": "Snead et al. (2007) Table 2; PNNL-15870 Rev. 2 Material #312",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 3003.0,

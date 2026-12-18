@@ -151,7 +151,7 @@
   "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling); CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
   "source_page_or_table": "Material #391 (Water, Heavy); IAPWS HeavyWater EOS",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "d2o_purity_range_wt_pct": {
       "value": [

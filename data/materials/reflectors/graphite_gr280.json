@@ -150,7 +150,7 @@
   "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
   "source_page_or_table": "IAEA-TECDOC-1154 Table 2, RBMK GR-280 bulk density 1.67 g/cm^3; ENDF/B-VIII.0 tsl-reactor-graphite-30P.endf",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "trace_boron_equiv_impurity_range_ppm": {
       "value": [

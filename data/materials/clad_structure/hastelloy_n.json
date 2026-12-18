@@ -275,7 +275,7 @@
   "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
   "source_page_or_table": "ASME SB-575 Table 1 and ORNL-4541",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 1573.0,

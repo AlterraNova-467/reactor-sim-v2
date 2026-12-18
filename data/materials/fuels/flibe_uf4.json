@@ -191,7 +191,7 @@
   "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
   "source_page_or_table": "ORNL-TM-2316 Table 2.1 and Table 2.2",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 732.0,

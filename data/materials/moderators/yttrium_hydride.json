@@ -150,7 +150,7 @@
   "source_citation": "Shivprasad et al. (2020, J. Alloys Compd. 826:153955, Thermophysical properties of yttrium hydride) and ORNL/TM-2020/1629",
   "source_page_or_table": "Shivprasad et al. (2020) Table 1 and Section 3",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "secondary_sab_table": {
       "value": "c_Y_in_YH2",

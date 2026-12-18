@@ -2,6 +2,15 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [M2-T22] - 2026-12-18
+
+### Added
+- M2-T22: Added docs/M2_T19_Nuclear_Engineer_Signoff.md recording Nuclear engineer's verbatim written Gate 1 (M2-T19) physics and provenance sign-off and M2-T20 geometry feasibility sign-off (December 18, 2026), including the non-blocking M3/M4 watch items.
+- M2-T22: Added docs/M2_Milestone_Report.md with the M2-T01 through M2-T22 branch and commit table, the full M2 exit verification results, the Gate 1 through Gate 5 status, and the M3/M4 watch items.
+
+### Changed
+- M2-T22: Updated the top-level verified_by of all 67 material catalog JSON files under data/materials/ to "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)" after the Gate 1 sign-off; no other record value changed. The 3 isotopics presets have no top-level verified_by and are unchanged.
+
 ## [M2-T20-g1] - 2026-12-18
 
 ### Fixed

@@ -170,7 +170,7 @@
   "source_citation": "NUREG/CR-6150 (SCDAP/RELAP5 MATPRO, Section 4.13, Ag-In-Cd Control Rod Alloy) and IAEA-TECDOC-1496",
   "source_page_or_table": "MATPRO Section 4.13",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 1073.0,

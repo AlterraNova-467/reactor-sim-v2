@@ -150,7 +150,7 @@
   "source_citation": "Simnad (1981, Nuclear Engineering and Design 64(3):403-422, The U-ZrHx alloy: its properties and use in TRIGA fuel)",
   "source_page_or_table": "Section 2 and Section 3 (ZrH1.8)",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "secondary_sab_table": {
       "value": "c_Zr_in_ZrH",

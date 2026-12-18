@@ -149,7 +149,7 @@
   "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
   "source_page_or_table": "Section 2, Table 1 (U-10Zr baseline properties)",
   "date_added": "2026-12-18",
-  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "verified_by": "Nuclear engineer (Gate 1 M2-T19 sign-off, 2026-12-18)",
   "thermophysical_properties": {
     "melting_point_K": {
       "value": 1405.0,
