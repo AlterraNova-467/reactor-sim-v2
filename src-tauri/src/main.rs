@@ -1,7 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use reactor_sim_v2::{api, default_api_bind, ipc, state::AppState, DEFAULT_API_PORT};
+use reactor_sim_v2::{
+    api, default_api_bind, ipc,
+    shutdown::{CloseRequestDecision, ShutdownCoordinator},
+    state::AppState,
+    DEFAULT_API_PORT,
+};
+use serde_json::json;
 use std::path::PathBuf;
+use tauri::{Emitter, Manager};
 
 fn resolve_repo_root() -> PathBuf {
     if let Ok(env_root) = std::env::var("REACTOR_SIM_V2_ROOT") {
@@ -27,7 +34,7 @@ fn main() {
     let app_state = AppState::new(default_api_bind(), repo_root, jobs_root);
     let api_state = app_state.clone();
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(app_state)
         .setup(move |_app| {
             tauri::async_runtime::spawn(async move {
@@ -48,6 +55,28 @@ fn main() {
             });
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.state::<AppState>();
+                let decision = tauri::async_runtime::block_on(
+                    ShutdownCoordinator::evaluate_close_request(&state),
+                );
+                match decision {
+                    CloseRequestDecision::PromptActiveRuns { active_run_ids } => {
+                        api.prevent_close();
+                        let _ = window.emit(
+                            "confirm_close_active_run",
+                            json!({ "active_run_ids": active_run_ids }),
+                        );
+                    }
+                    CloseRequestDecision::AllowClose => {
+                        let _ = tauri::async_runtime::block_on(
+                            ShutdownCoordinator::confirm_shutdown_and_terminate(&state),
+                        );
+                    }
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             ipc::health_check,
             ipc::backend_info,
@@ -55,8 +84,19 @@ fn main() {
             ipc::get_run_status,
             ipc::pause_run,
             ipc::resume_run,
-            ipc::cancel_run
+            ipc::cancel_run,
+            ipc::get_active_runs,
+            ipc::confirm_close_and_exit
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Reactor Sim v2");
+        .build(tauri::generate_context!())
+        .expect("error while building Reactor Sim v2");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            let state = app_handle.state::<AppState>();
+            let _ = tauri::async_runtime::block_on(
+                ShutdownCoordinator::confirm_shutdown_and_terminate(&state),
+            );
+        }
+    });
 }

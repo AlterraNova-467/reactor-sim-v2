@@ -3,6 +3,7 @@ pub mod ipc;
 pub mod jobs;
 pub mod lifecycle;
 pub mod resources;
+pub mod shutdown;
 pub mod solver_runner;
 pub mod state;
 pub mod watchdog;

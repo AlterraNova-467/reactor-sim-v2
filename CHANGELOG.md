@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T11: Added src-tauri/src/shutdown.rs (ShutdownCoordinator) and wired Tauri WindowEvent::CloseRequested (prompting via confirm_close_active_run when runs are active) and RunEvent::Exit to terminate every worker/WSL process tree and release wake-lock.
+- M1-T11: Added frontend/src/components/CloseConfirmModal.tsx and refined StartupOverlay.tsx with explicit startup stages, accessible progressbar, and slow-launch notice; added shutdown_terminates_workers Rust test and frontend Vitest tests.
 - M1-T10: Implemented three-state run lifecycle state machine (Paused, Interrupted, Cancelled) in src-tauri/src/lifecycle/ (mod.rs, state_machine.rs) and checkpoint write/restore/discard helpers in src-tauri/src/jobs/checkpoint.rs and physics/worker/checkpoint.py.
 - M1-T10: Exposed Pause/Resume/Cancel over Tauri IPC (pause_run, resume_run, cancel_run) and localhost REST API (POST /api/v1/runs/{run_id}/pause, /resume, /cancel); added lifecycle, pause_resume, and test_checkpoint.py tests.
 - M1-T09: Implemented resource rules in src-tauri/src/resources/ (memory.rs with detected-RAM minus 6 GiB configurable cap, cpu.rs with full-thread default and 50% low-priority mode, wakelock.rs with Windows SetThreadExecutionState RAII guard) and src-tauri/src/watchdog/ (memory watchdog that warns, pauses+checkpoints without cancelling healthy runs, and prompts user if RAM stays above cap while paused).
