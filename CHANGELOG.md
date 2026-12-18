@@ -73,3 +73,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 - Implemented physics/materials/isotopics.py (sum-to-100% validation, wt%/at% conversion, wt% enrichment up to 99 wt% with ASTM C996 / ORNL U-234 correlation, burned-fuel CSV/JSON import).
 - Added cited MOX Pu and fresh enriched U presets under data/materials/isotopics_presets/ and routed them through property_provenance validation in data/schema_validator.py.
 - Added physics/tests/test_isotopics.py.
+
+## [M2-T16] - 2026-12-18
+- Implemented physics/materials/sab.py (automatic S(alpha,beta) attachment with hard MissingThermalScatteringError block, zero free-gas fallback) and physics/materials/importer.py (official-library material import, blocks hand-defined materials).
+- Added data/nuclear_data/verify_manifest.py scaffold (ready for M2-T17 post-Gate 3) and physics/tests/test_sab_and_import.py.
