@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from physics.geometry.archetypes.base import GeometryIssue
+from physics.geometry.archetypes.clipping import check_lattice_radial_clipping
 from physics.geometry.axial import AxialStack
 from physics.geometry.blank_cells import check_blank_cells_before_run
 from physics.geometry.radial import RadialLayerStack
@@ -487,6 +488,14 @@ def run_prerun_geometry_checks(
         issues.extend(axial_stack.validate())
     if radial_stack is not None:
         issues.extend(radial_stack.validate())
+        issues.extend(
+            check_lattice_radial_clipping(
+                archetype_id,
+                config,
+                radial_stack,
+                available_material_ids,
+            )
+        )
 
     issues.extend(check_missing_materials(subparts, available_material_ids, radial_stack=radial_stack))
 

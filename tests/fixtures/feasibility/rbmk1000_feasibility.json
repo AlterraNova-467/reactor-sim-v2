@@ -2898,7 +2898,12 @@
         }
       ]
     },
-    "gap_material_id": "moderator.graphite_gr280"
+    "gap_material_id": "moderator.graphite_gr280",
+    "cylindrical_clip": {
+      "radial_layer_id": "rb.cylindrical_shroud",
+      "radius_cm": 724.4,
+      "surrounding_material_id": "reflector.graphite_gr280"
+    }
   },
   "axial_layers": [
     {

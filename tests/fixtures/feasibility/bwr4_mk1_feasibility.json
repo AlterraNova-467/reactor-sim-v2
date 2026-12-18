@@ -1455,7 +1455,12 @@
         }
       ]
     },
-    "gap_material_id": "coolant.h2o"
+    "gap_material_id": "coolant.h2o",
+    "cylindrical_clip": {
+      "radial_layer_id": "bw.pressure_vessel",
+      "radius_cm": 318.77,
+      "surrounding_material_id": "coolant.h2o"
+    }
   },
   "axial_layers": [
     {

@@ -137,6 +137,30 @@
                     "description": "component_id, or empty string for a blank cell that stays void until the user fills it."
                   }
                 }
+              },
+              "cylindrical_clip": {
+                "type": "object",
+                "required": [
+                  "radial_layer_id",
+                  "radius_cm",
+                  "surrounding_material_id"
+                ],
+                "properties": {
+                  "radial_layer_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "radius_cm": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "surrounding_material_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Explicit cylindrical clip boundary for a rectangular lattice referenced to a radial layer (M3-T02, G4/A2)."
               }
             },
             "additionalProperties": false

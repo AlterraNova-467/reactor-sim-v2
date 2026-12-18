@@ -16,6 +16,11 @@ from physics.geometry.archetypes.builders import (
     make_void_universe,
     resolve_material,
 )
+from physics.geometry.archetypes.clipping import (
+    cell_outside_clip,
+    parse_cylindrical_clip,
+    validate_cylindrical_clip_config,
+)
 from physics.geometry.subparts import SubPartLibrary
 
 
@@ -38,6 +43,15 @@ class SquarePinLatticeArchetype(CoreArchetype):
                 "coolant_material_id": {"type": "string", "minLength": 1},
                 "coolant_config": {"type": "string"},
                 "boundary_type": {"type": "string", "enum": ["vacuum", "reflective"]},
+                "cylindrical_clip": {
+                    "type": "object",
+                    "required": ["radial_layer_id", "radius_cm", "surrounding_material_id"],
+                    "properties": {
+                        "radial_layer_id": {"type": "string", "minLength": 1},
+                        "radius_cm": {"type": "number", "exclusiveMinimum": 0},
+                        "surrounding_material_id": {"type": "string", "minLength": 1},
+                    },
+                },
             },
         }
 
@@ -82,6 +96,7 @@ class SquarePinLatticeArchetype(CoreArchetype):
                                 suggested_fix=f"Increase pitch_cm above {2.0 * part.shape.bounding_radius_cm():.4f} cm or reduce sub-part radius",
                             )
                         )
+        issues.extend(validate_cylindrical_clip_config(config))
         return issues
 
     def build_openmc_geometry(
@@ -98,14 +113,26 @@ class SquarePinLatticeArchetype(CoreArchetype):
         bg_mat = resolve_material(config.get("coolant_material_id"), materials)
         boundary = config.get("boundary_type", "vacuum")
 
+        clip = parse_cylindrical_clip(config)
+        surrounding_univ: openmc.Universe | None = None
+        if clip is not None:
+            surr_mat = resolve_material(clip.surrounding_material_id, materials)
+            surrounding_univ = openmc.Universe(
+                name="cylindrical_clip_surrounding",
+                cells=[openmc.Cell(name="cylindrical_clip_surrounding_cell", fill=surr_mat)],
+            )
+
         univ_cache: dict[str, openmc.Universe] = {}
         void_univ = make_void_universe("square_pin_blank_void")
 
         lat_universes: list[list[openmc.Universe]] = []
-        for row in grid:
+        for r_idx, row in enumerate(grid):
             u_row: list[openmc.Universe] = []
-            for cid in row:
-                if cid == "":
+            for c_idx, cid in enumerate(row):
+                if clip is not None and cell_outside_clip(r_idx, c_idx, nrows, ncols, pitch, clip.radius_cm):
+                    assert surrounding_univ is not None
+                    u_row.append(surrounding_univ)
+                elif cid == "":
                     u_row.append(void_univ)
                 else:
                     if cid not in univ_cache:
@@ -119,20 +146,29 @@ class SquarePinLatticeArchetype(CoreArchetype):
         lattice.pitch = (pitch, pitch)
         lattice.lower_left = (-0.5 * ncols * pitch, -0.5 * nrows * pitch)
         lattice.universes = lat_universes
-        if bg_mat is not None:
+        if surrounding_univ is not None:
+            lattice.outer = surrounding_univ
+        elif bg_mat is not None:
             lattice.outer = openmc.Universe(cells=[openmc.Cell(fill=bg_mat)])
 
-        hx = 0.5 * ncols * pitch
-        hy = 0.5 * nrows * pitch
         hz = 0.5 * height
-        bound_region = (
-            +openmc.XPlane(x0=-hx, boundary_type=boundary)
-            & -openmc.XPlane(x0=hx, boundary_type=boundary)
-            & +openmc.YPlane(y0=-hy, boundary_type=boundary)
-            & -openmc.YPlane(y0=hy, boundary_type=boundary)
-            & +openmc.ZPlane(z0=-hz, boundary_type=boundary)
-            & -openmc.ZPlane(z0=hz, boundary_type=boundary)
-        )
+        if clip is not None:
+            bound_region = (
+                -openmc.ZCylinder(r=float(clip.radius_cm), boundary_type=boundary)
+                & +openmc.ZPlane(z0=-hz, boundary_type=boundary)
+                & -openmc.ZPlane(z0=hz, boundary_type=boundary)
+            )
+        else:
+            hx = 0.5 * ncols * pitch
+            hy = 0.5 * nrows * pitch
+            bound_region = (
+                +openmc.XPlane(x0=-hx, boundary_type=boundary)
+                & -openmc.XPlane(x0=hx, boundary_type=boundary)
+                & +openmc.YPlane(y0=-hy, boundary_type=boundary)
+                & -openmc.YPlane(y0=hy, boundary_type=boundary)
+                & +openmc.ZPlane(z0=-hz, boundary_type=boundary)
+                & -openmc.ZPlane(z0=hz, boundary_type=boundary)
+            )
         root_cell = openmc.Cell(name="square_pin_core", fill=lattice, region=bound_region)
         return openmc.Geometry([root_cell])
 
@@ -146,10 +182,13 @@ class SquarePinLatticeArchetype(CoreArchetype):
         grid: list[list[str]] = config["map"]
         nrows = len(grid)
         ncols = len(grid[0])
+        clip = parse_cylindrical_clip(config)
         primitives: list[ViewportPrimitive] = []
         for r_idx, row in enumerate(grid):
             y = (0.5 * (nrows - 1) - r_idx) * pitch
             for c_idx, cid in enumerate(row):
+                if clip is not None and cell_outside_clip(r_idx, c_idx, nrows, ncols, pitch, clip.radius_cm):
+                    continue
                 x = (c_idx - 0.5 * (ncols - 1)) * pitch
                 if cid == "":
                     primitives.append(

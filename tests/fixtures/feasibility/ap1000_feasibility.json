@@ -1833,7 +1833,12 @@
         }
       ]
     },
-    "gap_material_id": "coolant.h2o"
+    "gap_material_id": "coolant.h2o",
+    "cylindrical_clip": {
+      "radial_layer_id": "ap.core_barrel",
+      "radius_cm": 169.8625,
+      "surrounding_material_id": "coolant.h2o"
+    }
   },
   "axial_layers": [
     {

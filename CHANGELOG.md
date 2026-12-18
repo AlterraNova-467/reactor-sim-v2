@@ -49,6 +49,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 
 ## [Unreleased]
 
+- M3-T02: Added explicit cylindrical_clip boundary support for rectangular lattices and pre-run lattice-corner vs radial-layer overlap checks (Nuclear engineer watch items G4/A2), verified on AP1000, BWR/4 Mk1, and RBMK-1000 hidden fixtures.
+
 - M3-T01: Added explicit interior_fill support on annular channel sub-parts (Nuclear engineer watch item G2) across shapes, sub-parts, OpenMC block universe builder, pre-run material checks, design schema, and the hidden RBMK-1000 feasibility fixture.
 
 ### Added
