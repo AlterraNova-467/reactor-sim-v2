@@ -1,0 +1,180 @@
+"""Square Pin Lattice core archetype (Section 2.3)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import openmc
+
+from physics.geometry.archetypes.base import (
+    CoreArchetype,
+    GeometryIssue,
+    ViewportPrimitive,
+)
+from physics.geometry.archetypes.builders import (
+    build_subpart_universe,
+    make_void_universe,
+    resolve_material,
+)
+from physics.geometry.subparts import SubPartLibrary
+
+
+class SquarePinLatticeArchetype(CoreArchetype):
+    archetype_id = "square_pin_lattice"
+    display_name = "Square Pin Lattice"
+
+    def parameter_schema(self) -> dict[str, Any]:
+        return {
+            "type": "object",
+            "required": ["pitch_cm", "height_cm", "map"],
+            "properties": {
+                "pitch_cm": {"type": "number", "exclusiveMinimum": 0},
+                "height_cm": {"type": "number", "exclusiveMinimum": 0},
+                "map": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+                },
+                "coolant_material_id": {"type": "string", "minLength": 1},
+                "coolant_config": {"type": "string"},
+                "boundary_type": {"type": "string", "enum": ["vacuum", "reflective"]},
+            },
+        }
+
+    def validate_geometry(
+        self,
+        config: dict[str, Any],
+        subparts: SubPartLibrary,
+    ) -> list[GeometryIssue]:
+        issues: list[GeometryIssue] = []
+        pitch = config.get("pitch_cm")
+        height = config.get("height_cm")
+        grid = config.get("map")
+        if not isinstance(pitch, int | float) or isinstance(pitch, bool) or float(pitch) <= 0.0:
+            issues.append(GeometryIssue("INVALID_PITCH", "error", "pitch_cm must be > 0 cm", "pitch_cm"))
+        if not isinstance(height, int | float) or isinstance(height, bool) or float(height) <= 0.0:
+            issues.append(GeometryIssue("INVALID_HEIGHT", "error", "height_cm must be > 0 cm", "height_cm"))
+        if not isinstance(grid, list) or not grid or not all(isinstance(r, list) and r for r in grid):
+            issues.append(GeometryIssue("INVALID_MAP", "error", "map must be a non-empty 2D list", "map"))
+            return issues
+        ncols = len(grid[0])
+        for r_idx, row in enumerate(grid):
+            if len(row) != ncols:
+                issues.append(
+                    GeometryIssue("RAGGED_MAP", "error", f"Row {r_idx} has length {len(row)}, expected {ncols}", f"map[{r_idx}]")
+                )
+            for c_idx, cid in enumerate(row):
+                if cid == "":
+                    continue
+                if cid not in subparts:
+                    issues.append(
+                        GeometryIssue("UNKNOWN_SUBPART", "error", f"Unknown sub-part {cid!r}", f"map[{r_idx}][{c_idx}]")
+                    )
+                elif isinstance(pitch, int | float) and float(pitch) > 0.0:
+                    part = subparts.require(cid)
+                    if 2.0 * part.shape.bounding_radius_cm() > float(pitch):
+                        issues.append(
+                            GeometryIssue(
+                                "PIN_EXCEEDS_PITCH",
+                                "error",
+                                f"Sub-part {cid!r} diameter ({2.0 * part.shape.bounding_radius_cm():.4f} cm) exceeds pitch ({float(pitch):.4f} cm)",
+                                f"map[{r_idx}][{c_idx}]",
+                                suggested_fix=f"Increase pitch_cm above {2.0 * part.shape.bounding_radius_cm():.4f} cm or reduce sub-part radius",
+                            )
+                        )
+        return issues
+
+    def build_openmc_geometry(
+        self,
+        config: dict[str, Any],
+        subparts: SubPartLibrary,
+        materials: dict[str, openmc.Material],
+    ) -> openmc.Geometry:
+        pitch = float(config["pitch_cm"])
+        height = float(config["height_cm"])
+        grid: list[list[str]] = config["map"]
+        nrows = len(grid)
+        ncols = len(grid[0])
+        bg_mat = resolve_material(config.get("coolant_material_id"), materials)
+        boundary = config.get("boundary_type", "vacuum")
+
+        univ_cache: dict[str, openmc.Universe] = {}
+        void_univ = make_void_universe("square_pin_blank_void")
+
+        lat_universes: list[list[openmc.Universe]] = []
+        for row in grid:
+            u_row: list[openmc.Universe] = []
+            for cid in row:
+                if cid == "":
+                    u_row.append(void_univ)
+                else:
+                    if cid not in univ_cache:
+                        univ_cache[cid] = build_subpart_universe(
+                            subparts.require(cid), subparts, materials, background_material=bg_mat
+                        )
+                    u_row.append(univ_cache[cid])
+            lat_universes.append(u_row)
+
+        lattice = openmc.RectLattice(name="square_pin_lattice")
+        lattice.pitch = (pitch, pitch)
+        lattice.lower_left = (-0.5 * ncols * pitch, -0.5 * nrows * pitch)
+        lattice.universes = lat_universes
+        if bg_mat is not None:
+            lattice.outer = openmc.Universe(cells=[openmc.Cell(fill=bg_mat)])
+
+        hx = 0.5 * ncols * pitch
+        hy = 0.5 * nrows * pitch
+        hz = 0.5 * height
+        bound_region = (
+            +openmc.XPlane(x0=-hx, boundary_type=boundary)
+            & -openmc.XPlane(x0=hx, boundary_type=boundary)
+            & +openmc.YPlane(y0=-hy, boundary_type=boundary)
+            & -openmc.YPlane(y0=hy, boundary_type=boundary)
+            & +openmc.ZPlane(z0=-hz, boundary_type=boundary)
+            & -openmc.ZPlane(z0=hz, boundary_type=boundary)
+        )
+        root_cell = openmc.Cell(name="square_pin_core", fill=lattice, region=bound_region)
+        return openmc.Geometry([root_cell])
+
+    def viewport_primitives(
+        self,
+        config: dict[str, Any],
+        subparts: SubPartLibrary,
+    ) -> list[ViewportPrimitive]:
+        pitch = float(config["pitch_cm"])
+        height = float(config["height_cm"])
+        grid: list[list[str]] = config["map"]
+        nrows = len(grid)
+        ncols = len(grid[0])
+        primitives: list[ViewportPrimitive] = []
+        for r_idx, row in enumerate(grid):
+            y = (0.5 * (nrows - 1) - r_idx) * pitch
+            for c_idx, cid in enumerate(row):
+                x = (c_idx - 0.5 * (ncols - 1)) * pitch
+                if cid == "":
+                    primitives.append(
+                        ViewportPrimitive(
+                            primitive_id=f"blank_{r_idx}_{c_idx}",
+                            kind="blank_cell",
+                            center_cm=(x, y, 0.0),
+                            dimensions_cm={"width_cm": pitch, "height_cm": height},
+                            is_blank_cell=True,
+                            label="UNFILLED VOID CELL",
+                        )
+                    )
+                else:
+                    part = subparts.require(cid)
+                    primitives.append(
+                        ViewportPrimitive(
+                            primitive_id=f"{cid}_{r_idx}_{c_idx}",
+                            kind="cylinder",
+                            center_cm=(x, y, 0.0),
+                            dimensions_cm={
+                                "radius_cm": part.shape.bounding_radius_cm(),
+                                "height_cm": height,
+                            },
+                            material_id=part.material_id,
+                            label=part.name,
+                        )
+                    )
+        return primitives

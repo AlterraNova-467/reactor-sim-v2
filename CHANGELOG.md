@@ -5,6 +5,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M2-T04: Implemented heterogeneous OpenMC builders and viewport primitives for `square_pin_lattice`, `hexagonal_pin_lattice`, `square_prismatic_block_core`, and `hexagonal_prismatic_block_core` archetypes, supporting flow around pins, multiple channels in blocks, pins inside blocks, pool/mixed coolant configs, and void blank cells with zero homogenization.
 - M2-T03: Implemented the Core Archetype Registry (`physics/geometry/registry.py`) and `CoreArchetype` interface (`physics/geometry/archetypes/base.py`: parameter schema, geometric validation, OpenMC geometry builder, and viewport primitives), explicitly forbidding homogeneous cores and rejecting unregistered archetype IDs.
 - M2-T02: Implemented bottom-up modular sub-part model (`physics/geometry/subparts.py`), Nuclear-SI unit helpers (`physics/geometry/units.py`), and shared modular shape interface (`physics/geometry/shapes.py`: circular, annular, square, hexagonal, plate, TRISO, and extensible user-defined/CAD hook) with zero starter templates and positive numeric parameter enforcement.
 - M2-T01: Closed Nuclear engineer M1 watch items W1-W4: enforced numeric type on `nominal_density_g_cm3.value` and `nominal_temp_K.value` in `material.schema.json` and `data/schema_validator.py`; added calendar-aware date/timestamp validation and substring placeholder checks; added `build_job_folder_listing` unexpected-file reporting; documented deferred W4 depletion unit note in `docs/schemas/README.md`.

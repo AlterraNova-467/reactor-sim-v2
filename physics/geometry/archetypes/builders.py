@@ -1,0 +1,157 @@
+"""Shared heterogeneous OpenMC universe builders for user-defined sub-parts (M2-T04).
+
+Supports:
+- Flow around pins (concentric pellet -> gap -> clad inside coolant background)
+- Multiple channels in blocks (explicit (x_cm, y_cm) child channel positions)
+- Pins inside blocks (concentric pins placed at channel positions inside a block)
+- Pool type and mixed coolant configurations
+- Blank cells as explicit void universes (fill=None, never placeholder materials)
+Zero homogenization occurs anywhere in this module.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import openmc
+
+from physics.geometry.subparts import SubPart, SubPartLibrary
+
+
+def make_void_universe(name: str = "blank_void_cell") -> openmc.Universe:
+    """Create an explicit void OpenMC universe for an unfilled blank cell (Section 2.3)."""
+    cell = openmc.Cell(name=name, fill=None)
+    return openmc.Universe(name=name, cells=[cell])
+
+
+def resolve_material(
+    material_id: str | None,
+    materials: dict[str, openmc.Material],
+) -> openmc.Material | None:
+    if material_id is None:
+        return None
+    return materials.get(material_id)
+
+
+def build_subpart_universe(
+    subpart: SubPart,
+    subparts: SubPartLibrary,
+    materials: dict[str, openmc.Material],
+    background_material: openmc.Material | None = None,
+    channel_placements: list[dict[str, Any]] | None = None,
+) -> openmc.Universe:
+    """Build a heterogeneous OpenMC Universe for a user-defined SubPart.
+
+    If channel_placements is provided (for blocks with multiple channels or pins
+    inside blocks), each entry specifies component_id, x_cm, y_cm and is placed
+    as a distinct heterogeneous region inside the block matrix material.
+    Otherwise, if subpart.children is non-empty, children are built as nested
+    concentric regions ordered from innermost to outermost bounding radius.
+    """
+    cells: list[openmc.Cell] = []
+
+    if channel_placements:
+        outside_all_channels: openmc.Region | None = None
+        for idx, placement in enumerate(channel_placements):
+            child = subparts.require(placement["component_id"])
+            cx = float(placement.get("x_cm", 0.0))
+            cy = float(placement.get("y_cm", 0.0))
+            child_region = child.shape.build_openmc_region(center_xy=(cx, cy))
+            if child.children:
+                child_univ = build_subpart_universe(
+                    child,
+                    subparts,
+                    materials,
+                    background_material=resolve_material(child.material_id, materials),
+                )
+                child_cell = openmc.Cell(
+                    name=f"{subpart.component_id}_{child.component_id}_{idx}",
+                    fill=child_univ,
+                    region=child_region,
+                )
+                child_cell.translation = (cx, cy, 0.0)
+            else:
+                child_cell = openmc.Cell(
+                    name=f"{subpart.component_id}_{child.component_id}_{idx}",
+                    fill=resolve_material(child.material_id, materials),
+                    region=child_region,
+                )
+            cells.append(child_cell)
+            comp = ~child_region
+            outside_all_channels = comp if outside_all_channels is None else (outside_all_channels & comp)
+
+        matrix_mat = resolve_material(subpart.material_id, materials)
+        matrix_region = subpart.shape.build_openmc_region()
+        if outside_all_channels is not None:
+            matrix_region = matrix_region & outside_all_channels
+        cells.append(
+            openmc.Cell(
+                name=f"{subpart.component_id}_matrix",
+                fill=matrix_mat,
+                region=matrix_region,
+            )
+        )
+        outer_bg_region = ~subpart.shape.build_openmc_region()
+        cells.append(
+            openmc.Cell(
+                name=f"{subpart.component_id}_outer_coolant",
+                fill=background_material,
+                region=outer_bg_region,
+            )
+        )
+        return openmc.Universe(name=f"univ_{subpart.component_id}", cells=cells)
+
+    if subpart.children:
+        child_parts = [subparts.require(cid) for cid in subpart.children]
+        child_parts.sort(key=lambda p: p.shape.bounding_radius_cm())
+        prev_region: openmc.Region | None = None
+        for child in child_parts:
+            cur_region = child.shape.build_openmc_region()
+            shell_region = cur_region if prev_region is None else (cur_region & ~prev_region)
+            cells.append(
+                openmc.Cell(
+                    name=f"{subpart.component_id}_{child.component_id}",
+                    fill=resolve_material(child.material_id, materials),
+                    region=shell_region,
+                )
+            )
+            prev_region = cur_region
+
+        parent_region = subpart.shape.build_openmc_region()
+        if prev_region is not None and subpart.shape.bounding_radius_cm() > child_parts[-1].shape.bounding_radius_cm():
+            cells.append(
+                openmc.Cell(
+                    name=f"{subpart.component_id}_body",
+                    fill=resolve_material(subpart.material_id, materials),
+                    region=parent_region & ~prev_region,
+                )
+            )
+            outer_region = ~parent_region
+        else:
+            outer_region = ~prev_region if prev_region is not None else ~parent_region
+
+        cells.append(
+            openmc.Cell(
+                name=f"{subpart.component_id}_coolant",
+                fill=background_material,
+                region=outer_region,
+            )
+        )
+        return openmc.Universe(name=f"univ_{subpart.component_id}", cells=cells)
+
+    part_region = subpart.shape.build_openmc_region()
+    cells.append(
+        openmc.Cell(
+            name=f"{subpart.component_id}_body",
+            fill=resolve_material(subpart.material_id, materials),
+            region=part_region,
+        )
+    )
+    cells.append(
+        openmc.Cell(
+            name=f"{subpart.component_id}_background",
+            fill=background_material,
+            region=~part_region,
+        )
+    )
+    return openmc.Universe(name=f"univ_{subpart.component_id}", cells=cells)
