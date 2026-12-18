@@ -116,3 +116,45 @@ fn job_folder_events_jsonl_parses_all_eight_event_types_and_rejects_invalid() {
 
     cleanup_job_root(&temp_jobs);
 }
+
+#[test]
+fn job_folder_exports_provenance_for_schema_validation() {
+    let temp_jobs = std::env::temp_dir().join(format!(
+        "reactor-sim-v2-job-provenance-{}",
+        uuid::Uuid::new_v4().simple()
+    ));
+    let folder = JobFolder::initialize(
+        &temp_jobs,
+        "job-provenance-01",
+        &json!({"schema_version": "1.0.0", "fixture": "schema-test structural fixture"}),
+    )
+    .expect("initialize job folder");
+
+    let raw = fs::read_to_string(&folder.provenance_path).expect("read provenance.json");
+    let prov: serde_json::Value = serde_json::from_str(&raw).expect("parse provenance.json");
+    assert_eq!(prov["run_id"], "job-provenance-01");
+    assert_eq!(prov["execution_state"], "initialized");
+    assert_eq!(prov["input_design_sha256"], folder.input_design_sha256.as_str());
+    assert!(prov["created_utc"].as_str().expect("created_utc string").ends_with('Z'));
+    assert!(prov["hardware"].as_object().expect("hardware object").len() > 0);
+    assert!(prov["toolchain_versions"]
+        .as_object()
+        .expect("toolchain_versions object")
+        .len()
+        > 0);
+    // Solver execution fields are absent until a solver run exists; never placeholders.
+    for key in ["solver", "version", "library", "seed", "batches", "particles"] {
+        assert!(prov.get(key).is_none(), "{} must be absent before execution", key);
+    }
+    folder
+        .verify_input_design_integrity()
+        .expect("integrity check with renamed provenance fields");
+
+    if let Ok(export_dir) = std::env::var("RSV2_PROVENANCE_EXPORT_DIR") {
+        let export_dir = std::path::PathBuf::from(export_dir);
+        fs::create_dir_all(&export_dir).expect("create export dir");
+        fs::write(export_dir.join("provenance.json"), raw.as_bytes()).expect("export provenance");
+    }
+
+    cleanup_job_root(&temp_jobs);
+}

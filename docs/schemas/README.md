@@ -10,6 +10,8 @@ Formal JSON Schema files, Draft 2020-12, for the design file, the immutable per-
 | `job_folder.schema.json` | Manifest view of `jobs/<run_id>/`: `input_design.json` (read-only, SHA-256), `openmc_xml/`, `events.jsonl`, `result_summary.json`, `tally_summary.json`, `provenance.json`, optional `checkpoints/`, `worker.log` | 1.4, P.7 |
 | `events.schema.json` | One `events.jsonl` record: `ts_utc`, `run_id`, `event_type` (8 values), `stage`, `progress_pct`, `payload` | 1.4 |
 | `result_summary.schema.json` | `result_summary.json`: `schema_version`, `run_id`, `status`, `verified`, `accuracy_tier`, `keff`, `shannon_entropy`, `peaking_factors`, `reactivity_coefficients`, `th_summary`, `power_conversion`, `provenance` | 1.4, 2.5, 0.8, 2.9 |
+| `provenance.schema.json` | Run-archive `provenance.json` (`schema_version`, `run_id`, `execution_state`, `solver`, `version`, `library`, `seed`, `batches`, `particles`, `hardware`, `input_design_sha256`, `created_utc`, `toolchain_versions`) and, under `#/$defs/property_provenance`, the property-level record (`value`, `unit`, `valid_temp_range_K`, `valid_pressure_range_MPa`, `source`, `page_or_table_ref`, `date_added`, `computed_by`, `verification_status`) | 0.2, 2.4, 2.9 |
+| `material.schema.json` | Material catalog record: `material_id`, `name`, `category`, `rank`, `ranking_basis`, `isotopics_or_composition`, `nominal_density_g_cm3`, `nominal_temp_K`, `density_correlation`, `valid_temp_range_K`, `valid_pressure_range_MPa`, `s_alpha_beta_table`, `source_citation`, `source_page_or_table`, `date_added`, `verified_by`, with provenance on every property | 0.2, 2.4 |
 
 ## Rules applied to every schema
 
@@ -36,6 +38,19 @@ Run from the repository root inside the `reactor_sim_v2` environment:
 
 ```
 python -m pytest tests -k schemas
+python -m pytest tests -k provenance
+python data/schema_validator.py
 ```
 
 The tests check every schema against the Draft 2020-12 meta-schema, validate schema-test structural fixtures (clearly marked as fixtures, with no physics or material claims), and confirm that missing or null required fields, wrong units, invalid enums, and missing provenance fail validation.
+
+## Provenance decisions for review (M1-T08)
+
+1. A run archive is written when the job folder is created, before any solver execution. At that point `execution_state` is `initialized`, and `solver`, `version`, `library`, `seed`, `batches`, and `particles` are absent rather than filled with placeholder values. When `execution_state` is `executed`, all six are required. `hardware`, `input_design_sha256`, `created_utc`, and `toolchain_versions` are required from creation and are filled with real detected values.
+2. The Python worker and the Rust backend both write this initialized record. The Python writer records `created_utc` (previously `created_at_utc`) and adds `schema_version`, `execution_state`, `hardware`, and `toolchain_versions`. Timestamps end in `Z`.
+3. Every numeric or structured material property is stored as a property-level provenance record, so provenance is attached to each property rather than only to the record. A property record must carry `source`, `source_citation`, or `computed_by`.
+4. `verification_status` allows `verified`, `unverified_user_override`, and `extrapolated` as required by Sections 0.2 and 2.4, plus `pending_review` for catalog entries that have a citation but have not yet been signed off by Nuclear engineer. Reviewers may ask to drop `pending_review`.
+5. `s_alpha_beta_table` is an object with `applies`, an optional `table` name required when `applies` is true, and its own provenance, so materials without a bound-scattering table carry a cited statement instead of null.
+6. `category` includes `constant` so shipped constants can be scanned with the same provenance rules.
+7. The automated scan lives in `data/schema_validator.py` and is exercised by `tests/test_provenance.py`. No material values are shipped in M1.
+8. `.gitignore` previously ignored every directory named `jobs/`, which kept `src-tauri/src/jobs/` (the M1-T06 Rust job-folder module) out of version control. The rule is now `/jobs/`, and the Rust module is committed with the M1-T08 provenance changes.

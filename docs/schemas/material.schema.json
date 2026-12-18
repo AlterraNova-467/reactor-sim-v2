@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/material.schema.json",
+  "title": "Reactor Sim v2 material catalog record",
+  "description": "Binding material catalog record (Sections 0.2 and 2.4). Every numeric property is a property-level provenance record. No material values are shipped in M1; catalog records arrive in M2 after Nuclear engineer sign-off.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    }
+  ],
+  "required": [
+    "schema_version",
+    "material_id",
+    "name",
+    "category",
+    "rank",
+    "ranking_basis",
+    "isotopics_or_composition",
+    "nominal_density_g_cm3",
+    "nominal_temp_K",
+    "density_correlation",
+    "valid_temp_range_K",
+    "valid_pressure_range_MPa",
+    "s_alpha_beta_table",
+    "source_citation",
+    "source_page_or_table",
+    "date_added",
+    "verified_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "material_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "fuel",
+        "clad_structure",
+        "moderator",
+        "coolant",
+        "absorber_burnable_poison",
+        "reflector",
+        "constant"
+      ]
+    },
+    "rank": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Rank within its catalog category (Section 2.4)."
+    },
+    "ranking_basis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "isotopics_or_composition": {
+      "type": "object",
+      "description": "wt% or at% vector summing to 100% (checked by data/schema_validator.py).",
+      "required": [
+        "basis",
+        "entries"
+      ],
+      "properties": {
+        "basis": {
+          "type": "string",
+          "enum": [
+            "wt%",
+            "at%"
+          ]
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "fraction",
+              "basis",
+              "provenance"
+            ],
+            "properties": {
+              "constituent": {
+                "type": "string",
+                "minLength": 1
+              },
+              "nuclide": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fraction": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "wt%",
+                  "at%"
+                ]
+              },
+              "provenance": {
+                "$ref": "provenance.schema.json#/$defs/property_provenance"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "constituent"
+                ]
+              },
+              {
+                "required": [
+                  "nuclide"
+                ]
+              }
+            ],
+            "additionalProperties": false
+          }
+        },
+        "provenance": {
+          "$ref": "provenance.schema.json#/$defs/property_provenance"
+        }
+      },
+      "additionalProperties": false
+    },
+    "nominal_density_g_cm3": {
+      "$ref": "provenance.schema.json#/$defs/property_provenance"
+    },
+    "nominal_temp_K": {
+      "$ref": "provenance.schema.json#/$defs/property_provenance"
+    },
+    "density_correlation": {
+      "type": "object",
+      "description": "Cited temperature- and pressure-dependent density correlation with true physical validity bounds (Section 2.4).",
+      "required": [
+        "correlation_id",
+        "provenance"
+      ],
+      "properties": {
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plugin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "$ref": "provenance.schema.json#/$defs/property_provenance"
+        }
+      },
+      "additionalProperties": false
+    },
+    "valid_temp_range_K": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      },
+      "description": "[minimum, maximum] in K; the minimum must not exceed the maximum (checked by data/schema_validator.py)."
+    },
+    "valid_pressure_range_MPa": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      },
+      "description": "[minimum, maximum] in MPa; the minimum must not exceed the maximum (checked by data/schema_validator.py)."
+    },
+    "s_alpha_beta_table": {
+      "type": "object",
+      "description": "Matching S(alpha,beta) table for bound moderators and reflectors, or an explicit cited statement that none applies (Section 2.4).",
+      "required": [
+        "applies",
+        "provenance"
+      ],
+      "properties": {
+        "applies": {
+          "type": "boolean"
+        },
+        "table": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "$ref": "provenance.schema.json#/$defs/property_provenance"
+        }
+      },
+      "if": {
+        "properties": {
+          "applies": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "table"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "table"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "source_citation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_page_or_table": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date_added": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "verified_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reviewer who verified every value against its cited table or page, or 'pending_nuclear_engineer_review' before sign-off."
+    },
+    "thermophysical_properties": {
+      "type": "object",
+      "description": "Cited temperature-dependent properties (k, cp, thermal expansion, melting point, viscosity, enthalpy, saturation properties).",
+      "additionalProperties": {
+        "$ref": "provenance.schema.json#/$defs/property_provenance"
+      }
+    },
+    "thermal_limits": {
+      "type": "object",
+      "description": "Built-in cited 3-tier thermal limits (Section 2.6).",
+      "additionalProperties": {
+        "$ref": "provenance.schema.json#/$defs/property_provenance"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "description": "Recursively forbids null (placeholder) values.",
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    }
+  }
+}

@@ -20,7 +20,7 @@ __pycache__/
 *.egg-info/
 
 # Runtime / Simulation outputs
-jobs/
+/jobs/
 *.h5
 *.out
 *.log

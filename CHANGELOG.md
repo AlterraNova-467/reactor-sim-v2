@@ -5,6 +5,10 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T08: Added docs/schemas/provenance.schema.json (run-archive provenance.json plus property-level provenance records) and docs/schemas/material.schema.json (all Section 0.2 and Section 2.4 material catalog fields, provenance on every property).
+- M1-T08: Added data/schema_validator.py and data/README.md with the automated provenance scan (fails on missing source/computed_by metadata, missing Section 2.4 fields, null placeholders, composition sums other than 100%, and inverted validity ranges), plus data/__init__.py. No material values are shipped in M1.
+- M1-T08: Updated physics/worker/job_folder.py and src-tauri/src/jobs/folder.rs so provenance.json written at job creation carries schema_version, execution_state, created_utc, hardware, and toolchain_versions and validates against provenance.schema.json; added tests/test_provenance.py and a Rust provenance export test.
+- M1-T08: Changed .gitignore rule jobs/ to /jobs/ and committed src-tauri/src/jobs/ (events.rs, folder.rs, mod.rs), which the rule had excluded from version control since M1-T06.
 - M1-T07: Added formal JSON Schema Draft 2020-12 files docs/schemas/design.schema.json, job_folder.schema.json, events.schema.json, and result_summary.schema.json matching the Section 1.4 field lists, with recursive rejection of null placeholder values, and removed the docs/schemas/.gitkeep placeholder.
 - M1-T07: Added docs/schemas/README.md (schema index and review notes) and tests/test_schemas.py (64 tests: meta-schema validation, Section 1.4 field and enum checks, valid schema-test structural fixtures, and negative cases for missing or null required fields, wrong units, invalid enums, bad hashes, and missing material provenance).
 - M1-T06: Implemented Playbook P.7 immutable per-run job folders in src-tauri/src/jobs/ (folder.rs, events.rs, mod.rs) and physics/worker/ (job_folder.py, events.py), enforcing read-only input_design.json with SHA-256 provenance verification, openmc_xml/, lazy checkpoints/, and strict JSON-lines events.jsonl parsing/streaming.

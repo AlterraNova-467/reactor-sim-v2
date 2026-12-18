@@ -7,6 +7,6 @@ Each simulation or probe run owns an immutable directory at `jobs/<run_id>/`:
 - `events.jsonl`: Append-only JSON-lines stream of structured worker events (`ts_utc`, `run_id`, `event_type`, `stage`, `progress_pct`, `payload`). Allowed `event_type` values: `stage_start`, `batch_update`, `entropy_update`, `heartbeat`, `warning`, `checkpoint`, `complete`, `error`.
 - `result_summary.json`: Structured run result summary.
 - `tally_summary.json`: Structured tally summary.
-- `provenance.json`: Run metadata, layout version, application version, and `input_design_sha256`.
+- `provenance.json`: Run archive provenance validated by `docs/schemas/provenance.schema.json`: `schema_version`, `run_id`, `execution_state` (`initialized` at creation, `executed` once solver, version, library, seed, batches, and particles are recorded), `layout_version`, `created_utc`, `input_design_sha256`, `hardware`, and `toolchain_versions`. Solver fields are absent until execution and are never placeholders.
 - `checkpoints/`: Created lazily only when a run is paused or checkpointed.
 - `worker.log`: Human-readable diagnostic log (never scraped by the backend for structured state; all UI/API telemetry comes strictly from `events.jsonl`).
