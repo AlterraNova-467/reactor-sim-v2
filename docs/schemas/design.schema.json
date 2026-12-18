@@ -671,6 +671,12 @@
               "material_id": {
                 "type": "string",
                 "minLength": 1
+              },
+              "enrichment_wt_pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Fuel enrichment in wt% only (Section 2.1)."
               }
             },
             "additionalProperties": false
