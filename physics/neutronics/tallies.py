@@ -21,6 +21,13 @@ from typing import Any
 import numpy as np
 import openmc
 
+from physics.neutronics.spectrum import (
+    ResolvedGroupStructure,
+    build_flux_spectrum_tally,
+    extract_flux_spectrum,
+    resolve_group_structure,
+)
+
 # Exact 2019 SI definition of 1 eV in Joules (NIST CODATA 2018 / 2022)
 EV_TO_JOULES: float = 1.602176634e-19
 
@@ -57,6 +64,10 @@ class TallyConfig:
     radial_rings: int = DEFAULT_RADIAL_RINGS
     thermal_power_W: float | None = None
     include_pin_cell_tally: bool = True
+    enable_spectrum: bool = True
+    spectrum_group_structure: str | None = None
+    spectrum_custom_edges_eV: tuple[float, ...] | None = None
+    preset: str = "standard"
 
     def validate(self) -> None:
         if not (AXIAL_ZONES_MIN <= int(self.axial_zones) <= AXIAL_ZONES_MAX):
@@ -76,6 +87,12 @@ class TallyConfig:
             p = float(self.thermal_power_W)
             if not math.isfinite(p) or p <= 0.0:
                 raise ValueError(f"thermal_power_W must be finite and > 0, got {self.thermal_power_W}")
+        if self.enable_spectrum:
+            resolve_group_structure(
+                self.spectrum_group_structure,
+                preset=self.preset,
+                custom_edges_eV=self.spectrum_custom_edges_eV,
+            )
 
 
 @dataclass(frozen=True)
@@ -91,6 +108,7 @@ class TallyMetadata:
     fuel_cell_ids: tuple[int, ...]
     fuel_cell_names: dict[int, str]
     thermal_power_W: float | None
+    spectrum_structure: ResolvedGroupStructure | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -103,6 +121,11 @@ class TallyMetadata:
             "fuel_cell_ids": list(self.fuel_cell_ids),
             "fuel_cell_names": {str(k): v for k, v in self.fuel_cell_names.items()},
             "thermal_power_W": float(self.thermal_power_W) if self.thermal_power_W is not None else None,
+            "spectrum_structure": (
+                self.spectrum_structure.to_metadata_dict()
+                if self.spectrum_structure is not None
+                else None
+            ),
         }
 
     @classmethod
@@ -122,6 +145,11 @@ class TallyMetadata:
             fuel_cell_names={int(k): str(v) for k, v in raw.get("fuel_cell_names", {}).items()},
             thermal_power_W=(
                 float(raw["thermal_power_W"]) if raw.get("thermal_power_W") is not None else None
+            ),
+            spectrum_structure=(
+                ResolvedGroupStructure.from_metadata_dict(raw["spectrum_structure"])
+                if isinstance(raw.get("spectrum_structure"), dict)
+                else None
             ),
         )
 
@@ -231,6 +259,15 @@ def build_neutronics_tallies(
     t_axial.scores = ["kappa-fission", "fission"]
     tallies.append(t_axial)
 
+    resolved_spec: ResolvedGroupStructure | None = None
+    if config.enable_spectrum:
+        resolved_spec = resolve_group_structure(
+            config.spectrum_group_structure,
+            preset=config.preset,
+            custom_edges_eV=config.spectrum_custom_edges_eV,
+        )
+        tallies.append(build_flux_spectrum_tally(resolved_spec))
+
     meta = TallyMetadata(
         core_lower_left_cm=ll,
         core_upper_right_cm=ur,
@@ -241,6 +278,7 @@ def build_neutronics_tallies(
         fuel_cell_ids=fuel_cell_ids,
         fuel_cell_names=fuel_cell_names,
         thermal_power_W=float(config.thermal_power_W) if config.thermal_power_W is not None else None,
+        spectrum_structure=resolved_spec,
     )
     return tallies, meta
 
@@ -587,5 +625,19 @@ def extract_tally_summary(
             "relative_power": [float(v) for v in ax_rel.tolist()],
             "relative_std_dev": [float(v) for v in ax_rel_std.tolist()],
         }
+
+    # 5. Core flux energy spectrum (M3-T12)
+    if "core_flux_spectrum" in by_name and metadata.spectrum_structure is not None:
+        core_vol = (
+            (ur[0] - ll[0]) * (ur[1] - ll[1]) * (ur[2] - ll[2])
+        )
+        summary["flux_spectrum"] = extract_flux_spectrum(
+            by_name["core_flux_spectrum"],
+            metadata.spectrum_structure,
+            source_rate_n_per_s=src_rate,
+            source_rate_std_dev_n_per_s=src_rate_std,
+            core_volume_cm3=core_vol,
+            flux_unit=f_unit,
+        )
 
     return summary

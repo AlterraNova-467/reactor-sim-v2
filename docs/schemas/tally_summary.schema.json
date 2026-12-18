@@ -531,7 +531,126 @@
       "additionalProperties": false
     },
     "flux_spectrum": {
-      "type": "object"
+      "type": "object",
+      "required": [
+        "group_structure_name",
+        "group_count",
+        "source",
+        "energy_unit",
+        "flux_unit",
+        "lethargy_flux_unit",
+        "lethargy_lower_clamp_eV",
+        "core_volume_cm3",
+        "energy_edges_eV",
+        "energy_midpoints_eV",
+        "lethargy_widths",
+        "flux",
+        "flux_std_dev",
+        "flux_per_unit_lethargy",
+        "flux_per_unit_lethargy_std_dev",
+        "total_flux"
+      ],
+      "properties": {
+        "group_structure_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "openmc.mgxs.GROUP_STRUCTURES",
+            "user_defined"
+          ]
+        },
+        "openmc_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "energy_unit": {
+          "const": "eV"
+        },
+        "flux_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lethargy_flux_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lethargy_lower_clamp_eV": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "core_volume_cm3": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "energy_edges_eV": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "energy_midpoints_eV": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "lethargy_widths": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "flux": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "flux_std_dev": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "flux_per_unit_lethargy": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "flux_per_unit_lethargy_std_dev": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "total_flux": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
     },
     "peaking_and_hot_pin": {
       "type": "object"
