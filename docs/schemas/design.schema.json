@@ -325,7 +325,7 @@
               },
               "temperature_K": {
                 "type": "number",
-                "minimum": 0
+                "exclusiveMinimum": 0
               },
               "pressure_MPa": {
                 "type": "number",
@@ -726,27 +726,53 @@
           "properties": {
             "source": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "allOf": [
+                {
+                  "$ref": "#/$defs/placeholder_token"
+                }
+              ]
             },
             "source_citation": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "allOf": [
+                {
+                  "$ref": "#/$defs/placeholder_token"
+                }
+              ]
             },
             "page_or_table_ref": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "allOf": [
+                {
+                  "$ref": "#/$defs/placeholder_token"
+                }
+              ]
             },
             "source_page_or_table": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "allOf": [
+                {
+                  "$ref": "#/$defs/placeholder_token"
+                }
+              ]
             },
             "computed_by": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "allOf": [
+                {
+                  "$ref": "#/$defs/placeholder_token"
+                }
+              ]
             },
             "date_added": {
               "type": "string",
-              "format": "date"
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
             },
             "verification_status": {
               "type": "string",
@@ -774,10 +800,42 @@
               ]
             }
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "source"
+                ]
+              },
+              "then": {
+                "required": [
+                  "page_or_table_ref"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "source_citation"
+                ]
+              },
+              "then": {
+                "required": [
+                  "source_page_or_table"
+                ]
+              }
+            }
+          ]
         }
       },
       "additionalProperties": false
+    },
+    "placeholder_token": {
+      "not": {
+        "pattern": "^\\s*([Tt][Bb][Dd]|[Pp][Ll][Aa][Cc][Ee][Hh][Oo][Ll][Dd][Ee][Rr]|[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Nn]/[Aa]|[Pp][Ee][Nn][Dd][Ii][Nn][Gg]_[Nn][Uu][Cc][Ll][Ee][Aa][Rr]_[Ee][Nn][Gg][Ii][Nn][Ee][Ee][Rr]_[Rr][Ee][Vv][Ii][Ee][Ww])\\s*$"
+      },
+      "description": "Rejects placeholder tokens (TBD, placeholder, TODO, FIXME, N/A, pending_nuclear_engineer_review), ignoring case and surrounding whitespace (Section 0.2)."
     }
   }
 }

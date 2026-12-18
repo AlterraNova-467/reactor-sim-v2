@@ -12,6 +12,7 @@ Command line (from the repository root):
 from __future__ import annotations
 
 import json
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,7 +26,62 @@ SCHEMA_DIR = REPO_ROOT / "docs" / "schemas"
 DATA_DIR = REPO_ROOT / "data"
 
 SUM_TOLERANCE_PERCENT = 1e-6
+SIX_SIGMA_TOLERANCE = 1e-9
+VERIFICATION_SIX_SIGMA_LIMIT = 0.0005
 PROVENANCE_KEYS = ("source", "source_citation", "computed_by")
+
+# Section 0.2 verification statuses. "pending_review" is not a shipped status and always fails.
+SPEC_VERIFICATION_STATUSES = frozenset({"verified", "unverified_user_override", "extrapolated"})
+FORBIDDEN_VERIFICATION_STATUS = "pending_review"
+FORBIDDEN_VERIFIED_BY = "pending_nuclear_engineer_review"
+
+# Placeholder tokens (Section 0.2). A string fails when, after trimming and lower-casing,
+# it equals one of these tokens, or when it contains "placeholder".
+PLACEHOLDER_TOKENS = frozenset(
+    {"tbd", "placeholder", "todo", "fixme", "n/a", FORBIDDEN_VERIFIED_BY}
+)
+
+# Fields whose string values are citations, sources, solver identifiers, or reviewer names.
+TEXT_PROVENANCE_FIELDS = frozenset(
+    {
+        "source",
+        "source_citation",
+        "page_or_table_ref",
+        "source_page_or_table",
+        "computed_by",
+        "verified_by",
+        "solver",
+        "version",
+        "module_or_script",
+        "library",
+        "literature_citation",
+        "literature_citations",
+        "ranking_basis",
+        "failure_reason",
+    }
+)
+
+# Job folder layout (Playbook P.7, Section 1.4).
+JOB_FOLDER_FILES = frozenset(
+    {
+        "input_design.json",
+        "events.jsonl",
+        "result_summary.json",
+        "tally_summary.json",
+        "provenance.json",
+        "worker.log",
+    }
+)
+JOB_FOLDER_DIRS = frozenset({"openmc_xml", "checkpoints"})
+# Transient control file written by the backend while a pause is pending (M1-T10).
+JOB_FOLDER_TRANSIENT_FILES = frozenset({
+    ".pause_request",
+    # Written by the WSL2 solver runner (src-tauri/src/solver_runner/wsl2.rs) to launch and track the worker.
+    ".worker_launch.sh",
+    ".worker_wsl.pid",
+})
+OPENMC_XML_FILES = frozenset({"settings.xml", "materials.xml", "geometry.xml", "tallies.xml"})
+CHECKPOINT_FILE_PATTERN = re.compile(r"^checkpoint\.json(\.tmp)?$")
 
 
 def load_schema(name: str) -> dict[str, Any]:
@@ -69,6 +125,53 @@ def find_null_paths(node: Any, path: str = "") -> list[str]:
         for index, value in enumerate(node):
             found.extend(find_null_paths(value, f"{path}/{index}" if path else str(index)))
     return found
+
+
+def is_placeholder_string(value: str) -> bool:
+    token = value.strip().lower()
+    return token in PLACEHOLDER_TOKENS or "placeholder" in token
+
+
+def placeholder_and_status_errors(record: Any) -> list[str]:
+    """Hard-fail on non-spec verification statuses, the pre-sign-off reviewer marker,
+    and placeholder strings in citation, source, solver, and reviewer fields."""
+    errors: list[str] = []
+
+    def check_text(value: Any, path: str) -> None:
+        if isinstance(value, str) and is_placeholder_string(value):
+            errors.append(f"{path}: placeholder string {value!r} is not allowed (Section 0.2)")
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                check_text(item, f"{path}/{index}")
+
+    def walk(node: Any, path: str) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                child = f"{path}/{key}" if path else str(key)
+                if key == "verification_status":
+                    if value == FORBIDDEN_VERIFICATION_STATUS:
+                        errors.append(
+                            f"{child}: 'pending_review' is not a shipped verification status; "
+                            "use verified, unverified_user_override, or extrapolated (Section 0.2)"
+                        )
+                    elif isinstance(value, str) and value not in SPEC_VERIFICATION_STATUSES:
+                        errors.append(f"{child}: unknown verification status {value!r} (Section 0.2)")
+                if key == "verified_by" and isinstance(value, str) and (
+                    value.strip().lower() == FORBIDDEN_VERIFIED_BY
+                ):
+                    errors.append(
+                        f"{child}: 'pending_nuclear_engineer_review' is a pre-sign-off marker "
+                        "and is not allowed in shipped data (Section 0.2)"
+                    )
+                elif key in TEXT_PROVENANCE_FIELDS:
+                    check_text(value, child)
+                walk(value, child)
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, f"{path}/{index}" if path else str(index))
+
+    walk(record, "")
+    return errors
 
 
 def is_property_provenance(node: Any) -> bool:
@@ -146,23 +249,105 @@ def material_semantic_errors(record: dict[str, Any]) -> list[str]:
         if numeric and abs(total - 100.0) > SUM_TOLERANCE_PERCENT:
             errors.append(f"isotopics_or_composition: fractions sum to {total!r}, not 100%")
 
-    if record.get("category") != "constant":
-        for key in ("source_citation", "source_page_or_table"):
-            value = record.get(key)
-            if not (isinstance(value, str) and value.strip()):
-                errors.append(f"{key}: material record lacks citation metadata")
+    for key in ("source_citation", "source_page_or_table"):
+        value = record.get(key)
+        if not (isinstance(value, str) and value.strip()):
+            errors.append(f"{key}: material record lacks citation metadata")
+    return errors
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def result_summary_semantic_errors(record: Any) -> list[str]:
+    """Cross-field checks for result_summary.json that JSON Schema cannot express."""
+    errors: list[str] = []
+    if not isinstance(record, dict):
+        return ["<root>: result summary is not a JSON object"]
+    keff = record.get("keff")
+    if isinstance(keff, dict):
+        std_dev = keff.get("std_dev")
+        six_sigma = keff.get("six_sigma")
+        if (
+            _is_number(std_dev)
+            and _is_number(six_sigma)
+            and abs(float(six_sigma) - 6.0 * float(std_dev)) > SIX_SIGMA_TOLERANCE
+        ):
+                errors.append(
+                    f"keff/six_sigma: {six_sigma!r} is not 6 * std_dev ({std_dev!r}); "
+                    f"difference exceeds {SIX_SIGMA_TOLERANCE}"
+                )
+    verified = record.get("verified")
+    if isinstance(verified, dict) and verified.get("value") is True:
+        if record.get("status") != "completed":
+            errors.append("verified/value: true requires status 'completed'")
+        if not isinstance(keff, dict):
+            errors.append("verified/value: true requires keff")
+        else:
+            six_sigma = keff.get("six_sigma")
+            if not (_is_number(six_sigma) and float(six_sigma) <= VERIFICATION_SIX_SIGMA_LIMIT):
+                errors.append("verified/value: true requires keff.six_sigma <= 0.0005 (Section 2.5)")
+        entropy = record.get("shannon_entropy")
+        if not (isinstance(entropy, dict) and entropy.get("source_converged") is True):
+            errors.append("verified/value: true requires shannon_entropy.source_converged true (Section 2.5)")
+    if record.get("accuracy_tier") == "verification" and not (
+        isinstance(verified, dict) and verified.get("value") is True
+    ):
+        errors.append("accuracy_tier: 'verification' requires verified.value true (Section 2.5)")
+    if record.get("status") == "cancelled" and "keff" in record:
+        errors.append("keff: cancelled runs discard partial results, so keff must be absent (Section 0.8)")
+    return errors
+
+
+def validate_result_summary(record: Any) -> list[str]:
+    errors = [f"{p}: null placeholder value" for p in find_null_paths(record)]
+    errors.extend(schema_errors("result_summary.schema.json", record))
+    errors.extend(result_summary_semantic_errors(record))
+    errors.extend(placeholder_and_status_errors(record))
+    return errors
+
+
+def job_folder_listing_errors(job_dir: Path) -> list[str]:
+    """Flag entries in a job folder listing that are not part of the P.7 layout.
+
+    Checks the folder root, openmc_xml/, and checkpoints/. Returns one message per
+    unexpected entry; an empty list means the listing matches the layout.
+    """
+    errors: list[str] = []
+    if not job_dir.is_dir():
+        return [f"{job_dir}: not a directory"]
+    for entry in sorted(job_dir.iterdir(), key=lambda p: p.name):
+        name = entry.name
+        if entry.is_dir():
+            if name not in JOB_FOLDER_DIRS:
+                errors.append(f"{name}/: unexpected extra directory in job folder listing")
+        elif name not in JOB_FOLDER_FILES and name not in JOB_FOLDER_TRANSIENT_FILES:
+            errors.append(f"{name}: unexpected extra file in job folder listing")
+    xml_dir = job_dir / "openmc_xml"
+    if xml_dir.is_dir():
+        for entry in sorted(xml_dir.iterdir(), key=lambda p: p.name):
+            if entry.name not in OPENMC_XML_FILES or not entry.is_file():
+                errors.append(f"openmc_xml/{entry.name}: unexpected extra entry in job folder listing")
+    checkpoints = job_dir / "checkpoints"
+    if checkpoints.is_dir():
+        for entry in sorted(checkpoints.iterdir(), key=lambda p: p.name):
+            if not (entry.is_file() and CHECKPOINT_FILE_PATTERN.match(entry.name)):
+                errors.append(f"checkpoints/{entry.name}: unexpected extra entry in job folder listing")
     return errors
 
 
 def record_kind(path: Path, record: Any) -> str:
     parts = {p.lower() for p in path.parts}
+    if path.name == "result_summary.json":
+        return "result_summary"
+    if "constants" in parts or (isinstance(record, dict) and "constant_id" in record):
+        return "constant"
     if isinstance(record, dict):
         if "material_id" in record or "materials" in parts:
             return "material"
         if path.name == "provenance.json":
             return "run_provenance"
-    if "constants" in parts or (isinstance(record, dict) and "constant_id" in record):
-        return "constant"
     return "generic"
 
 
@@ -177,8 +362,11 @@ class ScanReport:
 
 
 def validate_record(path: Path, record: Any) -> list[str]:
-    errors = [f"{p}: null placeholder value" for p in find_null_paths(record)]
     kind = record_kind(path, record)
+    if kind == "result_summary":
+        return validate_result_summary(record)
+    errors = [f"{p}: null placeholder value" for p in find_null_paths(record)]
+    errors.extend(placeholder_and_status_errors(record))
     if kind == "material":
         records = record if isinstance(record, list) else [record]
         for index, item in enumerate(records):
@@ -191,15 +379,23 @@ def validate_record(path: Path, record: Any) -> list[str]:
             errors.extend(prefix + e for e in provenance_scan_errors(item))
     elif kind == "run_provenance":
         errors.extend(schema_errors("provenance.schema.json", record))
+    elif kind == "constant":
+        # Shipped constants are property-level provenance records (material.schema.json covers materials only).
+        items = record if isinstance(record, list) else [record]
+        for index, item in enumerate(items):
+            prefix = f"[{index}] " if isinstance(record, list) else ""
+            if not (isinstance(item, dict) and is_property_provenance(item)):
+                errors.append(
+                    f"{prefix}constant record is not a property-level provenance record "
+                    "(value, unit, verification_status, and source or computed_by are required)"
+                )
+                continue
+            if not has_provenance_metadata(item):
+                errors.append(f"{prefix}constant record lacks provenance metadata (source or computed_by)")
+            errors.extend(prefix + e for e in schema_errors_for_property(item))
+            errors.extend(prefix + e for e in provenance_scan_errors(item))
     else:
         errors.extend(provenance_scan_errors(record))
-        if kind == "constant":
-            items = record if isinstance(record, list) else [record]
-            for item in items:
-                if not (isinstance(item, dict) and (is_property_provenance(item) or has_provenance_metadata(item))):
-                    errors.append("constant record lacks provenance metadata (source or computed_by)")
-                elif is_property_provenance(item):
-                    errors.extend(schema_errors_for_property(item))
     return errors
 
 

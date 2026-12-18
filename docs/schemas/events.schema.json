@@ -21,8 +21,8 @@
     "ts_utc": {
       "type": "string",
       "format": "date-time",
-      "pattern": "Z$",
-      "description": "ISO 8601 UTC timestamp ending in Z."
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "RFC 3339 timestamp. The Python worker writes UTC ending in Z; the Rust backend writes chrono RFC 3339 with a numeric +00:00 UTC offset. Both forms are accepted."
     },
     "run_id": {
       "type": "string",

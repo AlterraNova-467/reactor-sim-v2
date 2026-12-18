@@ -29,6 +29,28 @@
           "particles"
         ]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "execution_state": {
+            "const": "initialized"
+          }
+        },
+        "required": [
+          "execution_state"
+        ]
+      },
+      "then": {
+        "properties": {
+          "solver": false,
+          "version": false,
+          "library": false,
+          "seed": false,
+          "batches": false,
+          "particles": false
+        }
+      }
     }
   ],
   "required": [
@@ -56,34 +78,59 @@
         "initialized",
         "executed"
       ],
-      "description": "initialized: the job folder exists and no solver execution has been recorded yet; executed: solver, version, library, seed, batches, and particles are recorded."
+      "description": "initialized: the job folder exists and no solver execution has been recorded yet, so solver, version, library, seed, batches, and particles are absent (never null or placeholder); executed: all six are recorded."
     },
     "solver": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "version": {
       "type": "string",
       "minLength": 1,
-      "description": "Solver version."
+      "description": "Solver version.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "module_or_script": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "library": {
       "description": "Nuclear data library or libraries used (Section 2.4).",
       "oneOf": [
         {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "allOf": [
+            {
+              "$ref": "#/$defs/placeholder_token"
+            }
+          ]
         },
         {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "allOf": [
+              {
+                "$ref": "#/$defs/placeholder_token"
+              }
+            ]
           }
         }
       ]
@@ -127,7 +174,8 @@
     "created_utc": {
       "type": "string",
       "format": "date-time",
-      "pattern": "Z$"
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "RFC 3339 UTC timestamp ending in Z."
     },
     "toolchain_versions": {
       "type": "object",
@@ -145,7 +193,12 @@
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "allOf": [
+          {
+            "$ref": "#/$defs/placeholder_token"
+          }
+        ]
       }
     }
   },
@@ -196,7 +249,8 @@
           "minItems": 2,
           "maxItems": 2,
           "items": {
-            "type": "number"
+            "type": "number",
+            "exclusiveMinimum": 0
           },
           "description": "[minimum, maximum] in K; the minimum must not exceed the maximum (checked by data/schema_validator.py)."
         },
@@ -205,48 +259,78 @@
           "minItems": 2,
           "maxItems": 2,
           "items": {
-            "type": "number"
+            "type": "number",
+            "minimum": 0
           },
           "description": "[minimum, maximum] in MPa; the minimum must not exceed the maximum (checked by data/schema_validator.py)."
         },
         "source": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "allOf": [
+            {
+              "$ref": "#/$defs/placeholder_token"
+            }
+          ]
         },
         "source_citation": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "allOf": [
+            {
+              "$ref": "#/$defs/placeholder_token"
+            }
+          ]
         },
         "page_or_table_ref": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "allOf": [
+            {
+              "$ref": "#/$defs/placeholder_token"
+            }
+          ]
         },
         "source_page_or_table": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "allOf": [
+            {
+              "$ref": "#/$defs/placeholder_token"
+            }
+          ]
         },
         "date_added": {
           "type": "string",
           "format": "date",
-          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
         "computed_by": {
           "type": "string",
           "minLength": 1,
-          "description": "Module, script, or method that computed the value locally."
+          "description": "Module, script, or method that computed the value locally.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/placeholder_token"
+            }
+          ]
         },
         "verification_status": {
           "type": "string",
           "enum": [
             "verified",
             "unverified_user_override",
-            "extrapolated",
-            "pending_review"
+            "extrapolated"
           ]
         },
         "verified_by": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "allOf": [
+            {
+              "$ref": "#/$defs/placeholder_token"
+            }
+          ]
         },
         "uncertainty": {
           "type": "number",
@@ -274,7 +358,39 @@
           ]
         }
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "required": [
+              "page_or_table_ref"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "source_citation"
+            ]
+          },
+          "then": {
+            "required": [
+              "source_page_or_table"
+            ]
+          }
+        }
+      ]
+    },
+    "placeholder_token": {
+      "not": {
+        "pattern": "^\\s*([Tt][Bb][Dd]|[Pp][Ll][Aa][Cc][Ee][Hh][Oo][Ll][Dd][Ee][Rr]|[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Nn]/[Aa]|[Pp][Ee][Nn][Dd][Ii][Nn][Gg]_[Nn][Uu][Cc][Ll][Ee][Aa][Rr]_[Ee][Nn][Gg][Ii][Nn][Ee][Ee][Rr]_[Rr][Ee][Vv][Ii][Ee][Ww])\\s*$"
+      },
+      "description": "Rejects placeholder tokens (TBD, placeholder, TODO, FIXME, N/A, pending_nuclear_engineer_review), ignoring case and surrounding whitespace (Section 0.2)."
     }
   }
 }

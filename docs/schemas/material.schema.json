@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://reactor-sim-v2.local/schemas/material.schema.json",
   "title": "Reactor Sim v2 material catalog record",
-  "description": "Binding material catalog record (Sections 0.2 and 2.4). Every numeric property is a property-level provenance record. No material values are shipped in M1; catalog records arrive in M2 after Nuclear engineer sign-off.",
+  "description": "Binding material catalog record (Sections 0.2 and 2.4). Every numeric property is a property-level provenance record. This schema covers materials only; shipped constants are property-level provenance records validated against provenance.schema.json#/$defs/property_provenance. No material values are shipped in M1; catalog records arrive in M2 after Nuclear engineer sign-off.",
   "type": "object",
   "allOf": [
     {
@@ -40,7 +40,12 @@
     },
     "name": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "category": {
       "type": "string",
@@ -50,8 +55,7 @@
         "moderator",
         "coolant",
         "absorber_burnable_poison",
-        "reflector",
-        "constant"
+        "reflector"
       ]
     },
     "rank": {
@@ -61,7 +65,12 @@
     },
     "ranking_basis": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "isotopics_or_composition": {
       "type": "object",
@@ -135,10 +144,32 @@
       "additionalProperties": false
     },
     "nominal_density_g_cm3": {
-      "$ref": "provenance.schema.json#/$defs/property_provenance"
+      "allOf": [
+        {
+          "$ref": "provenance.schema.json#/$defs/property_provenance"
+        },
+        {
+          "properties": {
+            "value": {
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
     },
     "nominal_temp_K": {
-      "$ref": "provenance.schema.json#/$defs/property_provenance"
+      "allOf": [
+        {
+          "$ref": "provenance.schema.json#/$defs/property_provenance"
+        },
+        {
+          "properties": {
+            "value": {
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
     },
     "density_correlation": {
       "type": "object",
@@ -167,7 +198,8 @@
       "minItems": 2,
       "maxItems": 2,
       "items": {
-        "type": "number"
+        "type": "number",
+        "exclusiveMinimum": 0
       },
       "description": "[minimum, maximum] in K; the minimum must not exceed the maximum (checked by data/schema_validator.py)."
     },
@@ -176,7 +208,8 @@
       "minItems": 2,
       "maxItems": 2,
       "items": {
-        "type": "number"
+        "type": "number",
+        "minimum": 0
       },
       "description": "[minimum, maximum] in MPa; the minimum must not exceed the maximum (checked by data/schema_validator.py)."
     },
@@ -222,21 +255,36 @@
     },
     "source_citation": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "source_page_or_table": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "date_added": {
       "type": "string",
       "format": "date",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
     },
     "verified_by": {
       "type": "string",
       "minLength": 1,
-      "description": "Reviewer who verified every value against its cited table or page, or 'pending_nuclear_engineer_review' before sign-off."
+      "description": "Reviewer who verified every value against its cited table or page (Section 0.2).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/placeholder_token"
+        }
+      ]
     },
     "thermophysical_properties": {
       "type": "object",
@@ -266,6 +314,12 @@
       "additionalProperties": {
         "$ref": "#/$defs/no_null"
       }
+    },
+    "placeholder_token": {
+      "not": {
+        "pattern": "^\\s*([Tt][Bb][Dd]|[Pp][Ll][Aa][Cc][Ee][Hh][Oo][Ll][Dd][Ee][Rr]|[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Nn]/[Aa]|[Pp][Ee][Nn][Dd][Ii][Nn][Gg]_[Nn][Uu][Cc][Ll][Ee][Aa][Rr]_[Ee][Nn][Gg][Ii][Nn][Ee][Ee][Rr]_[Rr][Ee][Vv][Ii][Ee][Ww])\\s*$"
+      },
+      "description": "Rejects placeholder tokens (TBD, placeholder, TODO, FIXME, N/A, pending_nuclear_engineer_review), ignoring case and surrounding whitespace (Section 0.2)."
     }
   }
 }

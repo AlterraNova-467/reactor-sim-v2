@@ -58,7 +58,7 @@ def property_fixture(unit: str) -> dict[str, Any]:
         "source": FIXTURE,
         "page_or_table_ref": FIXTURE,
         "date_added": "2026-12-17",
-        "verification_status": "pending_review",
+        "verification_status": "verified",
     }
 
 
@@ -100,7 +100,7 @@ def material_fixture() -> dict[str, Any]:
         "source_citation": FIXTURE,
         "source_page_or_table": FIXTURE,
         "date_added": "2026-12-17",
-        "verified_by": "pending_nuclear_engineer_review",
+        "verified_by": "schema-test structural fixture reviewer",
     }
 
 
@@ -146,7 +146,7 @@ def test_provenance_property_record_requires_section_0_2_fields() -> None:
     alternatives = {tuple(option["required"]) for option in prop["anyOf"]}
     assert ("source",) in alternatives
     assert ("computed_by",) in alternatives
-    assert prop["properties"]["verification_status"]["enum"][:3] == [
+    assert prop["properties"]["verification_status"]["enum"] == [
         "verified",
         "unverified_user_override",
         "extrapolated",
@@ -318,3 +318,325 @@ def test_provenance_initialized_archive_rejects_placeholder_solver_fields() -> N
         "solver": None,
     }
     assert sv.schema_errors("provenance.schema.json", record)
+
+
+EXECUTION_FIELDS = ["solver", "version", "library", "seed", "batches", "particles"]
+SPEC_STATUSES = ["verified", "unverified_user_override", "extrapolated"]
+
+
+def initialized_archive_fixture() -> dict[str, Any]:
+    """SCHEMA-TEST STRUCTURAL FIXTURE for an initialized run-archive provenance.json."""
+    return {
+        "schema_version": "1.0.0",
+        "run_id": "schema-test-structural-fixture-run",
+        "execution_state": "initialized",
+        "hardware": {"fixture": FIXTURE},
+        "input_design_sha256": "0" * 64,
+        "created_utc": "2026-12-17T23:00:00Z",
+        "toolchain_versions": {"fixture": "schema-test"},
+    }
+
+
+def executed_archive_fixture() -> dict[str, Any]:
+    """SCHEMA-TEST STRUCTURAL FIXTURE for an executed run-archive provenance.json."""
+    record = initialized_archive_fixture()
+    record.update(
+        {
+            "execution_state": "executed",
+            "solver": "schema-test-structural-fixture-solver",
+            "version": "schema-test-structural-fixture-version",
+            "library": "schema-test-structural-fixture-library",
+            "seed": 1,
+            "batches": 1,
+            "particles": 1,
+        }
+    )
+    return record
+
+
+def walk_dicts(node: Any):
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from walk_dicts(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from walk_dicts(value)
+
+
+# B2: pending_review removed from every shipped schema; scan hard-fails on pre-sign-off markers.
+
+
+def test_provenance_no_shipped_schema_allows_pending_review() -> None:
+    for path in sorted(SCHEMA_DIR.glob("*.schema.json")):
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        for node in walk_dicts(schema):
+            enum = node.get("enum")
+            if isinstance(enum, list):
+                assert "pending_review" not in enum, f"{path.name} still allows pending_review"
+            assert node.get("const") != "pending_review", f"{path.name} still allows pending_review"
+    design_status = sv.load_schema("design.schema.json")["$defs"]["material_reference"]["properties"][
+        "provenance"
+    ]["properties"]["verification_status"]["enum"]
+    assert design_status == SPEC_STATUSES
+
+
+def test_provenance_material_verified_by_description_has_no_pending_marker() -> None:
+    text = (SCHEMA_DIR / "material.schema.json").read_text(encoding="utf-8")
+    schema = json.loads(text)
+    assert "pending_nuclear_engineer_review" not in schema["properties"]["verified_by"]["description"]
+
+
+@pytest.mark.parametrize("status", ["pending_review", "approved"])
+def test_provenance_property_record_rejects_non_spec_verification_status(status: str) -> None:
+    record = property_fixture("g/cm^3")
+    record["verification_status"] = status
+    assert sv.schema_errors_for_property(record)
+
+
+@pytest.mark.parametrize("status", SPEC_STATUSES)
+def test_provenance_property_record_accepts_spec_verification_statuses(status: str) -> None:
+    record = property_fixture("g/cm^3")
+    record["verification_status"] = status
+    assert sv.schema_errors_for_property(record) == []
+
+
+def test_provenance_scan_hard_fails_on_pending_review_status(tmp_path: Path) -> None:
+    record = material_fixture()
+    record["nominal_density_g_cm3"]["verification_status"] = "pending_review"
+    write_json(tmp_path / "materials" / "fixture.json", record)
+    report = sv.scan_data_tree(tmp_path)
+    assert not report.ok
+    assert any("pending_review" in m for m in next(iter(report.failures.values())))
+
+
+def test_provenance_scan_hard_fails_on_pending_reviewer_marker(tmp_path: Path) -> None:
+    record = material_fixture()
+    record["verified_by"] = "pending_nuclear_engineer_review"
+    errors = sv.validate_record(MATERIAL_PATH, record)
+    assert any("pending_nuclear_engineer_review" in m for m in errors), errors
+    write_json(tmp_path / "materials" / "fixture.json", record)
+    assert not sv.scan_data_tree(tmp_path).ok
+
+
+def test_provenance_scan_hard_fails_on_pending_marker_in_generic_record(tmp_path: Path) -> None:
+    write_json(tmp_path / "benchmarks" / "fixture.json", {"verification_status": "pending_review"})
+    assert not sv.scan_data_tree(tmp_path).ok
+
+
+# B3: page or table reference required whenever a source citation is present.
+
+
+def test_provenance_property_source_requires_page_or_table_ref() -> None:
+    record = property_fixture("g/cm^3")
+    del record["page_or_table_ref"]
+    assert sv.schema_errors_for_property(record)
+
+
+def test_provenance_property_source_citation_requires_source_page_or_table() -> None:
+    record = property_fixture("g/cm^3")
+    del record["source"]
+    del record["page_or_table_ref"]
+    record["source_citation"] = FIXTURE
+    assert sv.schema_errors_for_property(record)
+    record["source_page_or_table"] = FIXTURE
+    assert sv.schema_errors_for_property(record) == []
+
+
+def test_provenance_property_computed_by_only_is_exempt_from_page_reference() -> None:
+    record = property_fixture("g/cm^3")
+    del record["source"]
+    del record["page_or_table_ref"]
+    record["computed_by"] = "schema-test structural fixture module"
+    assert sv.schema_errors_for_property(record) == []
+
+
+def test_provenance_material_nested_property_source_requires_page_or_table_ref() -> None:
+    record = material_fixture()
+    del record["isotopics_or_composition"]["entries"][0]["provenance"]["page_or_table_ref"]
+    assert sv.schema_errors("material.schema.json", record)
+
+
+# B4: material.schema.json covers materials only; constants use property_provenance.
+
+
+def test_provenance_material_category_excludes_constant() -> None:
+    enum = sv.load_schema("material.schema.json")["properties"]["category"]["enum"]
+    assert "constant" not in enum
+    assert enum == [
+        "fuel",
+        "clad_structure",
+        "moderator",
+        "coolant",
+        "absorber_burnable_poison",
+        "reflector",
+    ]
+    record = material_fixture()
+    record["category"] = "constant"
+    assert sv.schema_errors("material.schema.json", record)
+
+
+def test_provenance_constant_validated_as_property_provenance(tmp_path: Path) -> None:
+    incomplete = property_fixture("dimensionless")
+    del incomplete["date_added"]
+    write_json(tmp_path / "constants" / "fixture.json", incomplete)
+    report = sv.scan_data_tree(tmp_path)
+    assert not report.ok
+    assert any("date_added" in m for m in next(iter(report.failures.values())))
+    partial = {"constant_id": "schema-test-structural-fixture", "source": FIXTURE}
+    write_json(tmp_path / "constants" / "fixture.json", partial)
+    assert not sv.scan_data_tree(tmp_path).ok
+    write_json(tmp_path / "constants" / "fixture.json", property_fixture("dimensionless"))
+    assert sv.scan_data_tree(tmp_path).ok
+
+
+# B5: initialized archives forbid the six execution fields; placeholder strings fail.
+
+
+def test_provenance_initialized_and_executed_archive_fixtures_validate() -> None:
+    assert sv.schema_errors("provenance.schema.json", initialized_archive_fixture()) == []
+    assert sv.schema_errors("provenance.schema.json", executed_archive_fixture()) == []
+
+
+@pytest.mark.parametrize("field", EXECUTION_FIELDS)
+@pytest.mark.parametrize("value", [None, "TBD", "placeholder"])
+def test_provenance_initialized_archive_forbids_execution_fields(field: str, value: Any) -> None:
+    record = initialized_archive_fixture()
+    record[field] = value
+    assert sv.schema_errors("provenance.schema.json", record), f"{field}={value!r} accepted"
+
+
+@pytest.mark.parametrize("field", EXECUTION_FIELDS)
+def test_provenance_initialized_archive_forbids_real_execution_values(field: str) -> None:
+    record = initialized_archive_fixture()
+    record[field] = executed_archive_fixture()[field]
+    assert sv.schema_errors("provenance.schema.json", record)
+
+
+def test_provenance_python_writer_omits_execution_fields_when_initialized(tmp_path: Path) -> None:
+    folder = JobFolder.initialize(
+        tmp_path,
+        run_id="provenance-py-02",
+        input_design={"schema_version": "1.0.0", "fixture": "schema-test structural fixture"},
+    )
+    try:
+        record = json.loads(folder.provenance_path.read_text(encoding="utf-8"))
+        assert record["execution_state"] == "initialized"
+        for field in EXECUTION_FIELDS:
+            assert field not in record, f"initialized provenance.json contains {field}"
+    finally:
+        restore_writable(tmp_path)
+
+
+PLACEHOLDERS = ["TBD", "tbd", "Placeholder", "placeholder", "TODO", "FIXME", "N/A", " TBD "]
+
+
+@pytest.mark.parametrize("text", PLACEHOLDERS)
+@pytest.mark.parametrize("field", ["source", "source_citation", "computed_by", "verified_by"])
+def test_provenance_property_record_rejects_placeholder_strings(field: str, text: str) -> None:
+    record = property_fixture("g/cm^3")
+    if field == "source_citation":
+        record["source_page_or_table"] = FIXTURE
+    record[field] = text
+    assert sv.schema_errors_for_property(record), f"{field}={text!r} accepted by schema"
+
+
+@pytest.mark.parametrize("text", ["TBD", "placeholder"])
+def test_provenance_executed_archive_rejects_placeholder_solver_and_library(text: str) -> None:
+    record = executed_archive_fixture()
+    record["solver"] = text
+    assert sv.schema_errors("provenance.schema.json", record)
+    record = executed_archive_fixture()
+    record["library"] = [text]
+    assert sv.schema_errors("provenance.schema.json", record)
+
+
+@pytest.mark.parametrize("text", ["TBD", "placeholder"])
+def test_provenance_material_rejects_placeholder_citation_and_reviewer(text: str) -> None:
+    for field in ("source_citation", "verified_by", "ranking_basis"):
+        record = material_fixture()
+        record[field] = text
+        assert sv.schema_errors("material.schema.json", record), f"{field}={text!r} accepted"
+
+
+@pytest.mark.parametrize("text", ["TBD", "placeholder", "see placeholder table"])
+def test_provenance_scan_rejects_placeholder_strings(tmp_path: Path, text: str) -> None:
+    record = material_fixture()
+    record["nominal_temp_K"]["source"] = text
+    write_json(tmp_path / "materials" / "fixture.json", record)
+    report = sv.scan_data_tree(tmp_path)
+    assert not report.ok
+    messages = next(iter(report.failures.values()))
+    assert any("placeholder" in m for m in messages), messages
+
+
+# Non-blocking hardening: physical bounds and date patterns.
+
+
+def test_provenance_material_nominal_density_and_temperature_must_be_positive() -> None:
+    for key in ("nominal_density_g_cm3", "nominal_temp_K"):
+        for bad in (0, -1):
+            record = material_fixture()
+            record[key]["value"] = bad
+            assert sv.schema_errors("material.schema.json", record), f"{key}={bad} accepted"
+
+
+def test_provenance_validity_ranges_reject_non_physical_bounds() -> None:
+    record = property_fixture("g/cm^3")
+    record["valid_temp_range_K"] = [0, 2]
+    assert sv.schema_errors_for_property(record)
+    record = property_fixture("g/cm^3")
+    record["valid_pressure_range_MPa"] = [-1, 2]
+    assert sv.schema_errors_for_property(record)
+    record = material_fixture()
+    record["valid_temp_range_K"] = [-1, 2]
+    assert sv.schema_errors("material.schema.json", record)
+
+
+def test_provenance_date_added_requires_iso_calendar_date() -> None:
+    for bad in ("2026-12-17T00:00:00Z", "17-12-2026", "2026/12/17"):
+        record = property_fixture("g/cm^3")
+        record["date_added"] = bad
+        assert sv.schema_errors_for_property(record), bad
+    record = material_fixture()
+    record["date_added"] = "2026-12-17T00:00:00Z"
+    assert sv.schema_errors("material.schema.json", record)
+
+
+def test_provenance_created_utc_requires_rfc3339_ending_in_z() -> None:
+    for good in ("2026-12-17T23:00:00Z", "2026-12-17T23:00:00.123456Z"):
+        record = initialized_archive_fixture()
+        record["created_utc"] = good
+        assert sv.schema_errors("provenance.schema.json", record) == [], good
+    for bad in ("2026-12-17 23:00:00Z", "2026-12-17T23:00:00+00:00", "2026-12-17T23:00Z", "yesterday"):
+        record = initialized_archive_fixture()
+        record["created_utc"] = bad
+        assert sv.schema_errors("provenance.schema.json", record), bad
+
+
+# Job folder listing helper flags unexpected extra files (Nuclear engineer Q4 suggestion).
+
+
+def test_provenance_job_folder_listing_flags_unexpected_extra_files(tmp_path: Path) -> None:
+    folder = JobFolder.initialize(
+        tmp_path,
+        run_id="listing-py-01",
+        input_design={"schema_version": "1.0.0", "fixture": "schema-test structural fixture"},
+    )
+    try:
+        assert sv.job_folder_listing_errors(folder.root) == []
+        (folder.root / "checkpoints").mkdir()
+        (folder.root / "checkpoints" / "checkpoint.json").write_text("{}", encoding="utf-8")
+        (folder.root / ".pause_request").write_text("pause", encoding="utf-8")
+        (folder.root / ".worker_launch.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+        (folder.root / ".worker_wsl.pid").write_text("1\n", encoding="utf-8")
+        assert sv.job_folder_listing_errors(folder.root) == []
+        (folder.root / "statepoint.unexpected.h5").write_text("x", encoding="utf-8")
+        (folder.openmc_xml_dir / "plots.xml").write_text("x", encoding="utf-8")
+        (folder.root / "scratch").mkdir()
+        errors = sv.job_folder_listing_errors(folder.root)
+        assert any(m.startswith("statepoint.unexpected.h5:") for m in errors), errors
+        assert any(m.startswith("openmc_xml/plots.xml:") for m in errors), errors
+        assert any(m.startswith("scratch/:") for m in errors), errors
+    finally:
+        restore_writable(tmp_path)

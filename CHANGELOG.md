@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T08 schema fixes: Added result_summary verification rules (verified results require completed status, keff.six_sigma <= 0.0005, keff.std_dev <= 0.0005 / 6, and converged Shannon entropy; verification tier requires verified true), cancelled-result keff rejection, Section 2.5 reactivity coefficient unit enums, and a six_sigma = 6 * std_dev consistency check plus job_folder_listing_errors helper in data/schema_validator.py.
+- M1-T08 schema fixes: Added page-or-table reference requirements for cited provenance records, placeholder-string rejection in schemas and the provenance scan, physical lower bounds, and RFC 3339 / YYYY-MM-DD date patterns.
 - M1-T13: Added src-tauri/src/solver_adapter/mod.rs defining the reserved SolverAdapter trait, SolverAdapterSlotConfig (with per-run ignore_for_run toggle), and empty SolverAdapterRegistry (zero fake future solver stubs).
 - M1-T13: Added physics/models/depletion_ready.py (optional BurnupStep, DepletionConfig, and SolverAdapterSlot dataclasses and validators) and extended docs/schemas/design.schema.json depletion slot with optional burnup_steps and track_nuclide_inventory; added solver_adapter Rust test and tests/test_depletion_ready.py.
 - M1-T12: Added src-tauri/src/worker_supervisor/mod.rs (WorkerSupervisor) enforcing an exact 2-restart automatic recovery cap, logging every crash/restart to worker.log and events.jsonl (warning on restarts 1/2 and 2/2, terminal error + Interrupted/failed result_summary.json on 3rd crash).
@@ -35,3 +37,6 @@ All notable changes to Reactor Sim v2 are documented in this file.
 - M1-T02: Documented all verified toolchain versions in `docs/ENVIRONMENT_LOCK.md` and updated `SOURCES.md` and `LICENSES.md`.
 - M1-T01: Initialized isolated Reactor Sim v2 monorepo directory layout (`frontend/`, `src-tauri/`, `physics/`, `data/`, `tests/`, `installer/`, `docs/`, `docs/schemas/`).
 - M1-T01: Added MIT `LICENSE`, `.gitignore`, `README.md`, `CHANGELOG.md`, `SOURCES.md`, and `LICENSES.md`.
+
+### Fixed
+- M1-T08 schema fixes: Removed pending_review from shipped verification_status enums and made the provenance scan hard-fail on pending_review and verified_by pending_nuclear_engineer_review; removed constant from material.schema.json categories so constants validate as property-level provenance records; forbade solver, version, library, seed, batches, and particles in initialized provenance.json; relaxed events.schema.json ts_utc from Z-only to RFC 3339 so Rust backend events with a +00:00 offset validate; updated schema-test fixtures, docs/schemas/README.md, and tests.

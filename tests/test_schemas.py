@@ -95,6 +95,7 @@ def design_fixture() -> dict[str, Any]:
                     "material_id": "schema-test-structural-fixture-material-ref",
                     "provenance": {
                         "source": "schema-test structural fixture (no material claim)",
+                        "page_or_table_ref": "schema-test structural fixture (no material claim)",
                         "date_added": "2026-12-17",
                         "verification_status": "verified",
                     },
@@ -392,7 +393,7 @@ def test_schemas_events_all_eight_types_pass_and_invalid_values_fail() -> None:
         doc["progress_pct"] = pct
         assert_invalid("events.schema.json", doc)
     doc = event_fixture()
-    doc["ts_utc"] = "2026-12-17T18:00:00-05:00"
+    doc["ts_utc"] = "2026-12-17 18:00:00Z"
     assert_invalid("events.schema.json", doc)
     doc = event_fixture()
     doc["payload"] = ["not", "an", "object"]
@@ -479,3 +480,183 @@ def test_schemas_result_lifecycle_states() -> None:
     verified_paused = copy.deepcopy(paused)
     verified_paused["verified"]["value"] = True
     assert_invalid("result_summary.schema.json", verified_paused)
+
+
+def verified_result_fixture() -> dict[str, Any]:
+    """SCHEMA-TEST STRUCTURAL FIXTURE for a verified completed result (structure only)."""
+    doc = result_fixture()
+    doc["verified"] = {"value": True, "reason": "schema-test structural fixture"}
+    doc["keff"] = {"mean": 1, "std_dev": 0.00005, "six_sigma": 0.0003}
+    doc["shannon_entropy"] = {"per_batch": [1], "source_converged": True}
+    return doc
+
+
+# B1: verified results must be completed, converged, and within six_sigma <= 0.0005.
+
+
+def test_schemas_result_verified_fixture_passes() -> None:
+    assert_valid("result_summary.schema.json", verified_result_fixture())
+    doc = verified_result_fixture()
+    doc["accuracy_tier"] = "verification"
+    assert_valid("result_summary.schema.json", doc)
+
+
+def test_schemas_result_verified_rejects_large_six_sigma_or_unconverged_source() -> None:
+    doc = verified_result_fixture()
+    doc["keff"] = {"mean": 1, "std_dev": 0.01, "six_sigma": 0.06}
+    assert_invalid("result_summary.schema.json", doc)
+    doc = verified_result_fixture()
+    doc["keff"] = {"mean": 1, "std_dev": 0.00009, "six_sigma": 0.00054}
+    assert_invalid("result_summary.schema.json", doc)
+    doc = verified_result_fixture()
+    doc["shannon_entropy"]["source_converged"] = False
+    assert_invalid("result_summary.schema.json", doc)
+    for missing in ("keff", "shannon_entropy"):
+        doc = verified_result_fixture()
+        del doc[missing]
+        doc["status"] = "paused"
+        assert_invalid("result_summary.schema.json", doc)
+
+
+def test_schemas_result_verification_tier_requires_verified_true() -> None:
+    doc = result_fixture()
+    doc["accuracy_tier"] = "verification"
+    assert doc["verified"]["value"] is False
+    assert_invalid("result_summary.schema.json", doc)
+
+
+def test_schemas_result_cancelled_rejects_keff() -> None:
+    doc = result_fixture()
+    doc["status"] = "cancelled"
+    assert_invalid("result_summary.schema.json", doc)
+    del doc["keff"]
+    assert_valid("result_summary.schema.json", doc)
+
+
+def test_schemas_result_reactivity_coefficient_units_restricted_to_section_2_5() -> None:
+    allowed = ["(dk/k)/K", "(dk/k)/% void", "dk/k"]
+    coefficients = load_schema("result_summary.schema.json")["properties"]["reactivity_coefficients"]
+    for name, coef in coefficients["properties"].items():
+        assert coef["properties"]["unit"]["enum"] == allowed, name
+    for unit in allowed:
+        doc = result_fixture()
+        doc["reactivity_coefficients"] = {"fuel_doppler": {"value": -1, "std_dev": 0, "unit": unit}}
+        assert_valid("result_summary.schema.json", doc)
+    doc = result_fixture()
+    doc["reactivity_coefficients"] = {"fuel_doppler": {"value": -1, "std_dev": 0, "unit": "pcm/K"}}
+    assert_invalid("result_summary.schema.json", doc)
+
+
+def test_schemas_result_physical_bounds() -> None:
+    doc = result_fixture()
+    doc["keff"]["mean"] = 0
+    assert_invalid("result_summary.schema.json", doc)
+    doc = result_fixture()
+    doc["keff"]["six_sigma"] = -1
+    assert_invalid("result_summary.schema.json", doc)
+    doc = result_fixture()
+    doc["peaking_factors"] = {"F_Q": {"value": 0, "std_dev": 0}}
+    assert_invalid("result_summary.schema.json", doc)
+    doc["peaking_factors"] = {"F_Q": {"value": 1, "std_dev": 0}}
+    assert_valid("result_summary.schema.json", doc)
+
+
+def test_schemas_result_six_sigma_consistency_checked_by_validator() -> None:
+    import sys
+
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from data import schema_validator as sv
+
+    doc = result_fixture()
+    assert sv.validate_result_summary(doc) == []
+    doc["keff"] = {"mean": 1, "std_dev": 0.01, "six_sigma": 0.05}
+    errors = sv.validate_result_summary(doc)
+    assert any("6 * std_dev" in m for m in errors), errors
+    doc["keff"] = {"mean": 1, "std_dev": 0.01, "six_sigma": 0.06 + 5e-10}
+    assert sv.validate_result_summary(doc) == []
+    verified = verified_result_fixture()
+    assert sv.validate_result_summary(verified) == []
+    verified["shannon_entropy"]["source_converged"] = False
+    assert sv.validate_result_summary(verified)
+
+
+# B3: design material reference provenance requires the page or table reference.
+
+
+def test_schemas_design_material_reference_source_requires_page_or_table_ref() -> None:
+    doc = design_fixture()
+    del doc["materials"]["references"][0]["provenance"]["page_or_table_ref"]
+    assert_invalid("design.schema.json", doc)
+    doc = design_fixture()
+    prov = doc["materials"]["references"][0]["provenance"]
+    del prov["source"]
+    del prov["page_or_table_ref"]
+    prov["source_citation"] = "schema-test structural fixture (no material claim)"
+    assert_invalid("design.schema.json", doc)
+    prov["source_page_or_table"] = "schema-test structural fixture (no material claim)"
+    assert_valid("design.schema.json", doc)
+    prov = doc["materials"]["references"][0]["provenance"]
+    del prov["source_citation"]
+    del prov["source_page_or_table"]
+    prov["computed_by"] = "schema-test structural fixture module"
+    assert_valid("design.schema.json", doc)
+
+
+def test_schemas_design_date_added_pattern_and_positive_override_temperature() -> None:
+    doc = design_fixture()
+    doc["materials"]["references"][0]["provenance"]["date_added"] = "2026-12-17T00:00:00Z"
+    assert_invalid("design.schema.json", doc)
+    doc = design_fixture()
+    doc["materials"]["density_overrides"] = [
+        {
+            "material_id": "schema-test-structural-fixture-material-ref",
+            "density_g_cm3": 1,
+            "temperature_K": 0,
+            "verification_status": "unverified_user_override",
+        }
+    ]
+    assert_invalid("design.schema.json", doc)
+    doc["materials"]["density_overrides"][0]["temperature_K"] = 1
+    assert_valid("design.schema.json", doc)
+
+
+def test_schemas_design_preserves_depletion_ready_fields() -> None:
+    depletion = load_schema("design.schema.json")["properties"]["depletion"]["properties"]
+    assert "burnup_steps" in depletion
+    assert "track_nuclide_inventory" in depletion
+    doc = design_fixture()
+    doc["depletion"] = {
+        "enabled": False,
+        "burnup_steps": [{"duration_days": 1, "power_w": 0}],
+        "track_nuclide_inventory": True,
+    }
+    assert_valid("design.schema.json", doc)
+
+
+# B5 and date-time hardening.
+
+
+def test_schemas_placeholder_strings_rejected_in_design_and_result_provenance() -> None:
+    for text in ("TBD", "placeholder"):
+        doc = design_fixture()
+        doc["materials"]["references"][0]["provenance"]["source"] = text
+        assert_invalid("design.schema.json", doc)
+        doc = result_fixture()
+        doc["provenance"]["solver"] = text
+        assert_invalid("result_summary.schema.json", doc)
+
+
+def test_schemas_events_timestamp_accepts_python_and_rust_rfc3339_forms() -> None:
+    for good in (
+        "2026-12-17T23:00:00Z",
+        "2026-12-17T23:00:00.123456Z",
+        "2026-12-17T23:00:00.123456789+00:00",
+    ):
+        doc = event_fixture()
+        doc["ts_utc"] = good
+        assert_valid("events.schema.json", doc)
+    for bad in ("2026-12-17 23:00:00Z", "2026-12-17T23:00Z", "yesterday"):
+        doc = event_fixture()
+        doc["ts_utc"] = bad
+        assert_invalid("events.schema.json", doc)
