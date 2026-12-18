@@ -77,3 +77,6 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [M2-T16] - 2026-12-18
 - Implemented physics/materials/sab.py (automatic S(alpha,beta) attachment with hard MissingThermalScatteringError block, zero free-gas fallback) and physics/materials/importer.py (official-library material import, blocks hand-defined materials).
 - Added data/nuclear_data/verify_manifest.py scaffold (ready for M2-T17 post-Gate 3) and physics/tests/test_sab_and_import.py.
+
+## [M2-T18] - 2026-12-18
+- Added tests/test_no_templates.py covering full shipped data/ provenance scan (70 files) and Section 0.9/2.4 no-template and no-hand-defined-material UI checks.
