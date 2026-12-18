@@ -1,0 +1,166 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "reflector.zirconium",
+  "name": "Zirconium (Zr) Reflector",
+  "category": "reflector",
+  "rank": 6,
+  "ranking_basis": "Section 2.4 binding ranked reflector list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Zr",
+        "fraction": 100.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 100.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2128.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #407 (Zirconium)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        2128.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #407 (Zirconium)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 6.52,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      2128.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #407 (Zirconium)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      2128.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #407 (Zirconium)"
+  },
+  "density_correlation": {
+    "correlation_id": "zirconium_tprc_solid",
+    "provenance": {
+      "value": "zirconium_tprc_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2128.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 12, Thermal expansion of metallic elements"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    2128.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2128.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #407 (Zirconium)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 2128.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        2128.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+      "source_page_or_table": "Section 4, Element melting point"
+    },
+    "thermal_conductivity_model": {
+      "value": "zirconium_tprc_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2128.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 1"
+    }
+  }
+}

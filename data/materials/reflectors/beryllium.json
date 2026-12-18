@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "reflector.beryllium",
+  "name": "Beryllium (Be) Reflector",
+  "category": "reflector",
+  "rank": 5,
+  "ranking_basis": "Section 2.4 binding ranked reflector list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Be",
+        "fraction": 100.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 100.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1560.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #25 (Beryllium)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        1560.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #25 (Beryllium)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 1.848,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      1560.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #25 (Beryllium)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      1560.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #25 (Beryllium)"
+  },
+  "density_correlation": {
+    "correlation_id": "be_tprc_solid",
+    "provenance": {
+      "value": "be_tprc_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1560.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 12, Thermal expansion of Be metal"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    1560.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": true,
+    "table": "c_Be",
+    "provenance": {
+      "value": "c_Be",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        296.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "ENDF/B-VIII.0 tsl-Be-metal.endf (c_Be)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #25 (Beryllium)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 1560.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        1560.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 1, Melting point of Be (1560 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "be_tprc_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1560.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 1"
+    },
+    "specific_heat_model": {
+      "value": "be_tprc_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1560.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 4"
+    }
+  }
+}

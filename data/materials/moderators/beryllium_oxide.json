@@ -1,0 +1,220 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "moderator.beryllium_oxide",
+  "name": "Beryllium Oxide (BeO)",
+  "category": "moderator",
+  "rank": 6,
+  "ranking_basis": "Section 2.4 binding ranked moderator list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Be",
+        "fraction": 36.032,
+        "basis": "wt%",
+        "provenance": {
+          "value": 36.032,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2800.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #27 (Beryllium Oxide)"
+        }
+      },
+      {
+        "constituent": "O",
+        "fraction": 63.968,
+        "basis": "wt%",
+        "provenance": {
+          "value": 63.968,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2800.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #27 (Beryllium Oxide)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        2800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #27 (Beryllium Oxide)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 3.01,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      2800.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #27 (Beryllium Oxide)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      2800.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #27 (Beryllium Oxide)"
+  },
+  "density_correlation": {
+    "correlation_id": "beo_tprc_solid",
+    "provenance": {
+      "value": "beo_tprc_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 13, Thermal expansion of BeO"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    2800.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": true,
+    "table": "c_Be_in_BeO",
+    "provenance": {
+      "value": "c_Be_in_BeO",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        296.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "ENDF/B-VIII.0 tsl-BeinBeO.endf + tsl-OinBeO.endf (c_Be_in_BeO, c_O_in_BeO)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #27 (Beryllium Oxide)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "secondary_sab_table": {
+      "value": "c_O_in_BeO",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        296.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "ENDF/B-VIII.0 tsl-OinBeO.endf (paired with c_Be_in_BeO)"
+    },
+    "melting_point_K": {
+      "value": 2843.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        2843.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 2, Melting point of BeO (2843 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "beo_tprc_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2300.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 2"
+    },
+    "specific_heat_model": {
+      "value": "beo_tprc_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2300.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Touloukian et al. (1970, Thermophysical Properties of Matter, TPRC Data Series) and PNNL-15870 Rev. 2",
+      "source_page_or_table": "TPRC Vol. 5"
+    }
+  }
+}

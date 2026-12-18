@@ -1,0 +1,329 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "reflector.ss304",
+  "name": "Stainless Steel 304 Reflector",
+  "category": "reflector",
+  "rank": 3,
+  "ranking_basis": "Section 2.4 binding ranked reflector list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "C",
+        "fraction": 0.08,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.08,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      },
+      {
+        "constituent": "Mn",
+        "fraction": 2.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 2.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      },
+      {
+        "constituent": "P",
+        "fraction": 0.045,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.045,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      },
+      {
+        "constituent": "S",
+        "fraction": 0.03,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.03,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      },
+      {
+        "constituent": "Si",
+        "fraction": 1.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      },
+      {
+        "constituent": "Cr",
+        "fraction": 19.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 19.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      },
+      {
+        "constituent": "Ni",
+        "fraction": 9.5,
+        "basis": "wt%",
+        "provenance": {
+          "value": 9.5,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      },
+      {
+        "constituent": "Fe",
+        "fraction": 68.345,
+        "basis": "wt%",
+        "provenance": {
+          "value": 68.345,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1673.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        1673.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 8.03,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      1673.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      1673.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #331 (Steel, Stainless 304)"
+  },
+  "density_correlation": {
+    "correlation_id": "ss304_asme_solid",
+    "provenance": {
+      "value": "ss304_asme_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1673.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD Group J (18Cr-8Ni) and IAEA-TECDOC-1496 Sec. 6.4"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    1673.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1673.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling); ASTM A240/A312 (Chromium and Chromium-Nickel Stainless Steel Plate and Pipe)",
+  "source_page_or_table": "Material #331 (Steel, Stainless 304)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 1673.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        1673.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD Group J (18Cr-8Ni) and IAEA-TECDOC-1496 Sec. 6.4"
+    },
+    "thermal_conductivity_model": {
+      "value": "ss304_asme_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1673.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD Group J (18Cr-8Ni) and IAEA-TECDOC-1496 Sec. 6.4"
+    },
+    "specific_heat_model": {
+      "value": "ss304_asme_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1673.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD Group J (18Cr-8Ni) and IAEA-TECDOC-1496 Sec. 6.4"
+    }
+  }
+}

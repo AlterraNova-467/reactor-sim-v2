@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "absorber.hafnium",
+  "name": "Hafnium Metal (Hf)",
+  "category": "absorber_burnable_poison",
+  "rank": 4,
+  "ranking_basis": "Section 2.4 binding ranked absorber and burnable poison list (PNNL-15870 Rev. 2 cited)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Hf",
+        "fraction": 100.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 100.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2506.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+          "source_page_or_table": "Section 6.3.1, Pure Hafnium absorber (p. 296)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        2506.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3.1, Pure Hafnium absorber (p. 296)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 13.31,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      2506.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+    "source_page_or_table": "Section 6.3.1, Room-temperature density of Hf (13.31 g/cm^3, p. 296)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      2506.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+    "source_page_or_table": "Section 6.3.1"
+  },
+  "density_correlation": {
+    "correlation_id": "hafnium_iaea_1496_solid",
+    "provenance": {
+      "value": "hafnium_iaea_1496_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2506.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3.1, Density and thermal expansion of Hf (p. 296)"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    2506.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2506.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+  "source_page_or_table": "Section 6.3.1 (Hafnium, p. 296-306)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 2506.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        2506.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3.1, Melting point of Hf (2506 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "hafnium_iaea_1496_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3.1"
+    },
+    "specific_heat_model": {
+      "value": "hafnium_iaea_1496_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3.1"
+    }
+  }
+}

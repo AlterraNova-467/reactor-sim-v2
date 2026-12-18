@@ -1,0 +1,223 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "reflector.graphite_gr280",
+  "name": "Nuclear Graphite GR-280 Reflector",
+  "category": "reflector",
+  "rank": 2,
+  "ranking_basis": "Section 2.4 binding ranked reflector list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "B",
+        "fraction": 0.0001,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.0001,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            3000.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            15.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #69 (Carbon, Graphite (reactor grade))"
+        }
+      },
+      {
+        "constituent": "C",
+        "fraction": 99.9999,
+        "basis": "wt%",
+        "provenance": {
+          "value": 99.9999,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            3000.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            15.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #69 (Carbon, Graphite (reactor grade))"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        15.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #69 (Carbon, Graphite (reactor grade))"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 1.67,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      3000.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      15.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+    "source_page_or_table": "IAEA-TECDOC-1154 Table 2, RBMK GR-280 bulk density 1.67 g/cm^3; ENDF/B-VIII.0 tsl-reactor-graphite-30P.endf"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      3000.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      15.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+    "source_page_or_table": "IAEA-TECDOC-1154 Table 2, RBMK GR-280 bulk density 1.67 g/cm^3; ENDF/B-VIII.0 tsl-reactor-graphite-30P.endf"
+  },
+  "density_correlation": {
+    "correlation_id": "graphite_iaea_1154_solid",
+    "provenance": {
+      "value": "graphite_iaea_1154_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        15.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+      "source_page_or_table": "IAEA-TECDOC-1154 Section 3, Thermal expansion of nuclear graphite"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    3000.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    15.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": true,
+    "table": "c_Graphite_30P",
+    "provenance": {
+      "value": "c_Graphite_30P",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        296.0,
+        2000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        15.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "IAEA-TECDOC-1154 Table 2, RBMK GR-280 bulk density 1.67 g/cm^3; ENDF/B-VIII.0 tsl-reactor-graphite-30P.endf"
+    }
+  },
+  "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+  "source_page_or_table": "IAEA-TECDOC-1154 Table 2, RBMK GR-280 bulk density 1.67 g/cm^3; ENDF/B-VIII.0 tsl-reactor-graphite-30P.endf",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "trace_boron_equiv_impurity_range_ppm": {
+      "value": [
+        0.0,
+        5.0
+      ],
+      "unit": "ppm_wt",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        15.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+      "source_page_or_table": "ASTM D7219 / IAEA-TECDOC-1154 nuclear-grade EBC trace impurity range (0-5 ppm)"
+    },
+    "melting_point_K": {
+      "value": 3900.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        3900.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        15.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+      "source_page_or_table": "Sublimation temperature of graphite (~3900 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "graphite_iaea_1154_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        15.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+      "source_page_or_table": "IAEA-TECDOC-1154 Section 3"
+    },
+    "specific_heat_model": {
+      "value": "graphite_iaea_1154_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        3000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        15.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1154 (2000, Irradiation Damage in Graphite due to Fast Neutrons in Fission and Fusion Systems) and PNNL-15870 Rev. 2 Material #69",
+      "source_page_or_table": "IAEA-TECDOC-1154 Section 3"
+    }
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "reflector.h2o",
+  "name": "Light Water (H2O) Reflector",
+  "category": "reflector",
+  "rank": 1,
+  "ranking_basis": "Section 2.4 binding ranked reflector list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "H",
+        "fraction": 11.1902,
+        "basis": "wt%",
+        "provenance": {
+          "value": 11.1902,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            273.16,
+            647.096
+          ],
+          "valid_pressure_range_MPa": [
+            0.000612,
+            50.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #392 (Water, Liquid)"
+        }
+      },
+      {
+        "constituent": "O",
+        "fraction": 88.8098,
+        "basis": "wt%",
+        "provenance": {
+          "value": 88.8098,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            273.16,
+            647.096
+          ],
+          "valid_pressure_range_MPa": [
+            0.000612,
+            50.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #392 (Water, Liquid)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        273.16,
+        647.096
+      ],
+      "valid_pressure_range_MPa": [
+        0.000612,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #392 (Water, Liquid)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 0.997,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      273.16,
+      647.096
+    ],
+    "valid_pressure_range_MPa": [
+      0.000612,
+      50.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #392 (Water, Liquid)"
+  },
+  "nominal_temp_K": {
+    "value": 293.15,
+    "unit": "K",
+    "valid_temp_range_K": [
+      273.16,
+      647.096
+    ],
+    "valid_pressure_range_MPa": [
+      0.000612,
+      50.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #392 (Water, Liquid)"
+  },
+  "density_correlation": {
+    "correlation_id": "coolprop_h2o",
+    "provenance": {
+      "value": "coolprop_h2o",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        273.16,
+        1073.15
+      ],
+      "valid_pressure_range_MPa": [
+        0.000612,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "IAPWS-95 / IAPWS-IF97 Water EOS"
+    }
+  },
+  "valid_temp_range_K": [
+    273.16,
+    1073.15
+  ],
+  "valid_pressure_range_MPa": [
+    0.000612,
+    50.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": true,
+    "table": "c_H_in_H2O",
+    "provenance": {
+      "value": "c_H_in_H2O",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.6,
+        800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "ENDF/B-VIII.0 tsl-HinH2O.endf (c_H_in_H2O)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling); CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+  "source_page_or_table": "Material #392 (Water, Liquid); IAPWS-IF97",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "dissolved_boron_range_ppm": {
+      "value": [
+        0.0,
+        4000.0
+      ],
+      "unit": "ppm_wt",
+      "valid_temp_range_K": [
+        273.16,
+        647.096
+      ],
+      "valid_pressure_range_MPa": [
+        0.1,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "PWR soluble boron operating envelope (0-4000 ppm wt, user-configurable range, no hidden default)"
+    },
+    "thermal_conductivity_model": {
+      "value": "coolprop_h2o_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        273.16,
+        1073.15
+      ],
+      "valid_pressure_range_MPa": [
+        0.000612,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp Water conductivity"
+    },
+    "specific_heat_model": {
+      "value": "coolprop_h2o_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        273.16,
+        1073.15
+      ],
+      "valid_pressure_range_MPa": [
+        0.000612,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp Water Cp"
+    },
+    "viscosity_model": {
+      "value": "coolprop_h2o_mu",
+      "unit": "Pa*s",
+      "valid_temp_range_K": [
+        273.16,
+        1073.15
+      ],
+      "valid_pressure_range_MPa": [
+        0.000612,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp Water viscosity"
+    }
+  }
+}

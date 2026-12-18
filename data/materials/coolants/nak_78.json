@@ -1,0 +1,219 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "coolant.nak_78",
+  "name": "Sodium-Potassium Eutectic (NaK-78, 22.2Na-77.8K wt%)",
+  "category": "coolant",
+  "rank": 8,
+  "ranking_basis": "Section 2.4 binding ranked coolant list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Na",
+        "fraction": 22.2,
+        "basis": "wt%",
+        "provenance": {
+          "value": 22.2,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            260.5,
+            1058.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+          "source_page_or_table": "Chapter 1, Table 1.2, Eutectic NaK-78 composition (22.2 wt% Na, 77.8 wt% K)"
+        }
+      },
+      {
+        "constituent": "K",
+        "fraction": 77.8,
+        "basis": "wt%",
+        "provenance": {
+          "value": 77.8,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            260.5,
+            1058.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+          "source_page_or_table": "Chapter 1, Table 1.2, Eutectic NaK-78 composition (22.2 wt% Na, 77.8 wt% K)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        260.5,
+        1058.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+      "source_page_or_table": "Chapter 1, Table 1.2, Eutectic NaK-78 composition (22.2 wt% Na, 77.8 wt% K)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 0.868,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      260.5,
+      1058.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+    "source_page_or_table": "Chapter 1, Table 1.5, Liquid density at 293 K (868 kg/m^3)"
+  },
+  "nominal_temp_K": {
+    "value": 293.15,
+    "unit": "K",
+    "valid_temp_range_K": [
+      260.5,
+      1058.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+    "source_page_or_table": "Chapter 1, Table 1.5"
+  },
+  "density_correlation": {
+    "correlation_id": "nak78_foust_1972_liquid",
+    "provenance": {
+      "value": "nak78_foust_1972_liquid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        260.5,
+        1058.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+      "source_page_or_table": "Chapter 1, Section 1-3, rho(T) = 937.3 - 0.2365*T [kg/m^3]"
+    }
+  },
+  "valid_temp_range_K": [
+    260.5,
+    1058.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.05,
+    5.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        260.5,
+        1058.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+  "source_page_or_table": "Chapter 1, Tables 1.2 and 1.5",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 260.5,
+      "unit": "K",
+      "valid_temp_range_K": [
+        260.5,
+        1058.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+      "source_page_or_table": "Chapter 1, Melting point of NaK-78 (260.5 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "nak78_foust_1972_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        260.5,
+        1058.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+      "source_page_or_table": "Chapter 1, Section 1-5"
+    },
+    "specific_heat_model": {
+      "value": "nak78_foust_1972_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        260.5,
+        1058.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+      "source_page_or_table": "Chapter 1, Section 1-4"
+    },
+    "viscosity_model": {
+      "value": "nak78_foust_1972_mu",
+      "unit": "Pa*s",
+      "valid_temp_range_K": [
+        260.5,
+        1058.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+      "source_page_or_table": "Chapter 1, Section 1-6"
+    }
+  }
+}

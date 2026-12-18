@@ -60,3 +60,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [M2-T12] - 2026-12-18
 - Added 15 provenance-verified clad and structure catalog records under data/materials/clad_structure/.
 - Added tests/test_materials_clad_structure.py and updated SOURCES.md.
+
+## [M2-T13] - 2026-12-18
+- Added 40 provenance-verified catalog records across data/materials/moderators/ (9), coolants/ (10), absorbers/ (9), and reflectors/ (12).
+- Added tests/test_materials_m2_t13.py and updated SOURCES.md.

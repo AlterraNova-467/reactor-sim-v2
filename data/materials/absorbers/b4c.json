@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "absorber.b4c",
+  "name": "Boron Carbide (B4C)",
+  "category": "absorber_burnable_poison",
+  "rank": 1,
+  "ranking_basis": "Section 2.4 binding ranked absorber and burnable poison list (PNNL-15870 Rev. 2 cited)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "B",
+        "fraction": 78.2671,
+        "basis": "wt%",
+        "provenance": {
+          "value": 78.2671,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2600.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #42 (Boron Carbide)"
+        }
+      },
+      {
+        "constituent": "C",
+        "fraction": 21.7329,
+        "basis": "wt%",
+        "provenance": {
+          "value": 21.7329,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2600.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #42 (Boron Carbide)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #42 (Boron Carbide)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 2.52,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      2600.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #42 (Boron Carbide)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      2600.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #42 (Boron Carbide)"
+  },
+  "density_correlation": {
+    "correlation_id": "b4c_iaea_1496_solid",
+    "provenance": {
+      "value": "b4c_iaea_1496_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3, Thermal expansion of B4C"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    2600.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #42 (Boron Carbide)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "b10_enrichment_range_at_pct": {
+      "value": [
+        19.9,
+        99.0
+      ],
+      "unit": "at%",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Natural B-10 (19.9 at%) to enriched B-10 (99.0 at%) configurable range"
+    },
+    "melting_point_K": {
+      "value": 2720.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        2720.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "B4C melting temperature (2720 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "b4c_iaea_1496_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3"
+    },
+    "specific_heat_model": {
+      "value": "b4c_iaea_1496_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.3"
+    }
+  }
+}

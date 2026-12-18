@@ -1,0 +1,455 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "reflector.ht9",
+  "name": "HT-9 Steel Reflector",
+  "category": "reflector",
+  "rank": 3,
+  "ranking_basis": "Section 2.4 binding ranked reflector list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "C",
+        "fraction": 0.21,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.21,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "N",
+        "fraction": 0.006,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.006,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Al",
+        "fraction": 0.03,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.03,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Si",
+        "fraction": 0.21,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.21,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "P",
+        "fraction": 0.008,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.008,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "S",
+        "fraction": 0.003,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.003,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Ti",
+        "fraction": 0.01,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.01,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "V",
+        "fraction": 0.33,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.33,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Cr",
+        "fraction": 11.8,
+        "basis": "wt%",
+        "provenance": {
+          "value": 11.8,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Mn",
+        "fraction": 0.5,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.5,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Fe",
+        "fraction": 85.113,
+        "basis": "wt%",
+        "provenance": {
+          "value": 85.113,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Ni",
+        "fraction": 0.51,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.51,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "Mo",
+        "fraction": 1.03,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.03,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      },
+      {
+        "constituent": "W",
+        "fraction": 0.24,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.24,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 7.874,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      1100.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      1100.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #325 (Steel, HT9 Stainless)"
+  },
+  "density_correlation": {
+    "correlation_id": "ht9_leibowitz_1988_solid",
+    "provenance": {
+      "value": "ht9_leibowitz_1988_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Leibowitz and Blomquist (1988, Int. J. Thermophys. 9(5):873-883, Thermal conductivity and thermal expansion of stainless steels D9 and HT9)",
+      "source_page_or_table": "Table II, Thermal expansion and density of HT9"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    1100.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #325 (Steel, HT9 Stainless)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 1700.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Leibowitz and Blomquist (1988, Int. J. Thermophys. 9(5):873-883, Thermal conductivity and thermal expansion of stainless steels D9 and HT9)",
+      "source_page_or_table": "Table II, Thermal expansion and density of HT9"
+    },
+    "thermal_conductivity_model": {
+      "value": "ht9_leibowitz_1988_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Leibowitz and Blomquist (1988, Int. J. Thermophys. 9(5):873-883, Thermal conductivity and thermal expansion of stainless steels D9 and HT9)",
+      "source_page_or_table": "Table II, Thermal expansion and density of HT9"
+    },
+    "specific_heat_model": {
+      "value": "ht9_leibowitz_1988_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Leibowitz and Blomquist (1988, Int. J. Thermophys. 9(5):873-883, Thermal conductivity and thermal expansion of stainless steels D9 and HT9)",
+      "source_page_or_table": "Table II, Thermal expansion and density of HT9"
+    }
+  }
+}

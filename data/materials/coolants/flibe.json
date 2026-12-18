@@ -1,0 +1,259 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "coolant.flibe",
+  "name": "FLiBe Molten Salt Coolant (2LiF-BeF2)",
+  "category": "coolant",
+  "rank": 9,
+  "ranking_basis": "Section 2.4 binding ranked coolant list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "at%",
+    "entries": [
+      {
+        "constituent": "Li",
+        "fraction": 28.571429,
+        "basis": "at%",
+        "provenance": {
+          "value": 28.571429,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            732.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+          "source_page_or_table": "Table 2, 2LiF-BeF2 (66.7-33.3 mol%) stoichiometry"
+        }
+      },
+      {
+        "constituent": "Be",
+        "fraction": 14.285714,
+        "basis": "at%",
+        "provenance": {
+          "value": 14.285714,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            732.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+          "source_page_or_table": "Table 2, 2LiF-BeF2 (66.7-33.3 mol%) stoichiometry"
+        }
+      },
+      {
+        "constituent": "F",
+        "fraction": 57.142857,
+        "basis": "at%",
+        "provenance": {
+          "value": 57.142857,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            732.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+          "source_page_or_table": "Table 2, 2LiF-BeF2 (66.7-33.3 mol%) stoichiometry"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "at%",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+      "source_page_or_table": "Table 2, 2LiF-BeF2 (66.7-33.3 mol%) stoichiometry"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 1.94,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      732.0,
+      1273.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+    "source_page_or_table": "Table 3, rho(T) = 2413 - 0.488*T [kg/m^3] evaluated at 973 K (1.938 g/cm^3; 1.94 g/cm^3 nominal)"
+  },
+  "nominal_temp_K": {
+    "value": 973.0,
+    "unit": "K",
+    "valid_temp_range_K": [
+      732.0,
+      1273.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+    "source_page_or_table": "Table 3"
+  },
+  "density_correlation": {
+    "correlation_id": "flibe_ornl_2006_liquid",
+    "provenance": {
+      "value": "flibe_ornl_2006_liquid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+      "source_page_or_table": "Table 3, rho(T) = 2413 - 0.488*T [kg/m^3]"
+    }
+  },
+  "valid_temp_range_K": [
+    732.0,
+    1273.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.05,
+    5.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+  "source_page_or_table": "Tables 2 and 3 (FLiBe)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "li7_enrichment_range_at_pct": {
+      "value": [
+        92.41,
+        99.995
+      ],
+      "unit": "at%",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+      "source_page_or_table": "Natural Li-7 (92.41 at%) to nuclear-grade enriched Li-7 (99.995 at%) configurable range"
+    },
+    "melting_point_K": {
+      "value": 732.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+      "source_page_or_table": "Table 3, Melting point of FLiBe (732 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "flibe_ornl_2006_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+      "source_page_or_table": "Table 3"
+    },
+    "specific_heat_model": {
+      "value": "flibe_ornl_2006_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+      "source_page_or_table": "Table 3"
+    },
+    "viscosity_model": {
+      "value": "flibe_ornl_2006_mu",
+      "unit": "Pa*s",
+      "valid_temp_range_K": [
+        732.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+      "source_page_or_table": "Table 3"
+    }
+  }
+}

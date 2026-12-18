@@ -40,3 +40,17 @@ Pending M2 (materials) and M4 (thermal-hydraulics) Nuclear engineer sign-off.
 - ASTM A240/A312 and ASME BPVC Section II Parts A, B, and D: SS304/304L, SS316/316L, SA-508 Gr. 3 Cl. 1, SA-533 Type B Cl. 1, Inconel 718/600, Hastelloy-N (SB-575 UNS N10003).
 - Leibowitz and Blomquist (1988, Int. J. Thermophys. 9:873-883): HT-9 thermophysical properties.
 - Snead et al. (2007, J. Nucl. Mater. 371:329-377): CVI SiC/SiC composite.
+
+## M2-T13 Moderators, Coolants, Absorbers, and Reflectors Catalog Sources
+- PNNL-15870 Rev. 2 (Detwiler et al., 2021): Material #392 (H2O), #391 (D2O), #69 (Graphite), #408 (Zr5H8), #25 (Be), #27 (BeO), #317 (Na), #165 (He), #65 (CO2), #189 (Pb), #42 (B4C), #156 (Pyrex), #55 (Cd), #369 (W), #407 (Zr).
+- CoolProp 8.1.0 (Bell et al., 2014): IAPWS-IF97/IAPWS-95 Water, HeavyWater, Helium, and Span-Wagner CO2 equations of state.
+- IAEA-TECDOC-1154 (2000): IG-110 (1.77 g/cm^3) and GR-280 (1.67 g/cm^3) nuclear graphite.
+- Simnad (1981, Nucl. Eng. Des. 64:403-422): ZrH1.6 and ZrH1.8 properties.
+- Shivprasad et al. (2020, J. Alloys Compd. 826:153955) and ORNL/TM-2020/1629: YH2 moderator.
+- Fink and Leibowitz (1995, ANL-RE-95/2): Liquid sodium properties.
+- OECD-NEA (2015, NEA No. 7268): Liquid Pb and LBE (44.5Pb-55.5Bi wt%) properties.
+- Foust (1972, Sodium-NaK Engineering Handbook, Vol. 1): NaK-78 eutectic properties.
+- Williams, Toth, and Clarno (2006, ORNL/TM-2006/12): FLiBe and FLiNaK molten salts.
+- NUREG/CR-6150 (MATPRO Section 4.13): Ag-In-Cd (80-15-5 wt%).
+- IAEA-TECDOC-1496 (2006): Section 6.1.3 (Gd2O3/(U,Gd)O2) and Section 6.3.1 (Hafnium, p. 296-306).
+- CRC Handbook of Chemistry and Physics (102nd Ed., Section 4): Gd2O3, ZrB2, Er2O3, Eu2O3.

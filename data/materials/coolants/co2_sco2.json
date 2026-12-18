@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "coolant.co2_sco2",
+  "name": "Carbon Dioxide (CO2 / sCO2) Coolant",
+  "category": "coolant",
+  "rank": 5,
+  "ranking_basis": "Section 2.4 binding ranked coolant list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "C",
+        "fraction": 27.291,
+        "basis": "wt%",
+        "provenance": {
+          "value": 27.291,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            220.0,
+            1500.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.01,
+            50.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #65 (Carbon Dioxide)"
+        }
+      },
+      {
+        "constituent": "O",
+        "fraction": 72.709,
+        "basis": "wt%",
+        "provenance": {
+          "value": 72.709,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            220.0,
+            1500.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.01,
+            50.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #65 (Carbon Dioxide)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        220.0,
+        1500.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.01,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #65 (Carbon Dioxide)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 0.00184212,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      220.0,
+      1500.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.01,
+      50.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #65 (Carbon Dioxide)"
+  },
+  "nominal_temp_K": {
+    "value": 293.15,
+    "unit": "K",
+    "valid_temp_range_K": [
+      220.0,
+      1500.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.01,
+      50.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #65 (Carbon Dioxide)"
+  },
+  "density_correlation": {
+    "correlation_id": "coolprop_co2",
+    "provenance": {
+      "value": "coolprop_co2",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        220.0,
+        1500.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.01,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "Span-Wagner CO2 EOS"
+    }
+  },
+  "valid_temp_range_K": [
+    220.0,
+    1500.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.01,
+    50.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        220.0,
+        1500.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.01,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling); CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+  "source_page_or_table": "Material #65 (Carbon Dioxide); Span-Wagner CO2 EOS",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "thermal_conductivity_model": {
+      "value": "coolprop_co2_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        220.0,
+        1500.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.01,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp CO2"
+    },
+    "specific_heat_model": {
+      "value": "coolprop_co2_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        220.0,
+        1500.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.01,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp CO2"
+    },
+    "viscosity_model": {
+      "value": "coolprop_co2_mu",
+      "unit": "Pa*s",
+      "valid_temp_range_K": [
+        220.0,
+        1500.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.01,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp CO2"
+    }
+  }
+}

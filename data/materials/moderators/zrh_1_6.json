@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "moderator.zrh_1_6",
+  "name": "Zirconium Hydride (ZrH1.6 / Zr5H8)",
+  "category": "moderator",
+  "rank": 4,
+  "ranking_basis": "Section 2.4 binding ranked moderator list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "H",
+        "fraction": 1.7372,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.7372,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #408 (Zirconium Hydride (Zr5H8))"
+        }
+      },
+      {
+        "constituent": "Zr",
+        "fraction": 98.2628,
+        "basis": "wt%",
+        "provenance": {
+          "value": 98.2628,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1100.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #408 (Zirconium Hydride (Zr5H8))"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #408 (Zirconium Hydride (Zr5H8))"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 5.61,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      1100.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      10.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #408 (Zirconium Hydride (Zr5H8))"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      1100.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      10.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #408 (Zirconium Hydride (Zr5H8))"
+  },
+  "density_correlation": {
+    "correlation_id": "zrh_simnad_1981_solid",
+    "provenance": {
+      "value": "zrh_simnad_1981_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Simnad (1981, Nuclear Engineering and Design 64(3):403-422, The U-ZrHx alloy: its properties and use in TRIGA fuel)",
+      "source_page_or_table": "Section 3, Thermal expansion of delta-phase ZrH1.6"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    1100.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    10.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": true,
+    "table": "c_H_in_ZrH",
+    "provenance": {
+      "value": "c_H_in_ZrH",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        296.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "ENDF/B-VIII.0 tsl-HinZrH.endf + tsl-ZrinZrH.endf (c_H_in_ZrH, c_Zr_in_ZrH)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling); Simnad (1981, Nuclear Engineering and Design 64(3):403-422, The U-ZrHx alloy: its properties and use in TRIGA fuel)",
+  "source_page_or_table": "Material #408 (Zirconium Hydride (Zr5H8)); Simnad (1981) Section 3",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "secondary_sab_table": {
+      "value": "c_Zr_in_ZrH",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        296.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "ENDF/B-VIII.0 tsl-ZrinZrH.endf (paired with c_H_in_ZrH)"
+    },
+    "thermal_conductivity_model": {
+      "value": "zrh_simnad_1981_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Simnad (1981, Nuclear Engineering and Design 64(3):403-422, The U-ZrHx alloy: its properties and use in TRIGA fuel)",
+      "source_page_or_table": "Section 3.3"
+    },
+    "specific_heat_model": {
+      "value": "zrh_simnad_1981_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "Simnad (1981, Nuclear Engineering and Design 64(3):403-422, The U-ZrHx alloy: its properties and use in TRIGA fuel)",
+      "source_page_or_table": "Section 3.2"
+    }
+  }
+}

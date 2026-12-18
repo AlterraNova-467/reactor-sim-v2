@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "moderator.d2o",
+  "name": "Heavy Water (D2O) Moderator",
+  "category": "moderator",
+  "rank": 3,
+  "ranking_basis": "Section 2.4 binding ranked moderator list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "H",
+        "fraction": 20.1133,
+        "basis": "wt%",
+        "provenance": {
+          "value": 20.1133,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            276.97,
+            643.847
+          ],
+          "valid_pressure_range_MPa": [
+            0.00066,
+            50.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #391 (Water, Heavy)"
+        }
+      },
+      {
+        "constituent": "O",
+        "fraction": 79.8867,
+        "basis": "wt%",
+        "provenance": {
+          "value": 79.8867,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            276.97,
+            643.847
+          ],
+          "valid_pressure_range_MPa": [
+            0.00066,
+            50.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #391 (Water, Heavy)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        276.97,
+        643.847
+      ],
+      "valid_pressure_range_MPa": [
+        0.00066,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #391 (Water, Heavy)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 1.1044,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      276.97,
+      643.847
+    ],
+    "valid_pressure_range_MPa": [
+      0.00066,
+      50.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #391 (Water, Heavy)"
+  },
+  "nominal_temp_K": {
+    "value": 293.15,
+    "unit": "K",
+    "valid_temp_range_K": [
+      276.97,
+      643.847
+    ],
+    "valid_pressure_range_MPa": [
+      0.00066,
+      50.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #391 (Water, Heavy)"
+  },
+  "density_correlation": {
+    "correlation_id": "coolprop_d2o",
+    "provenance": {
+      "value": "coolprop_d2o",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        276.97,
+        800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.00066,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "IAPWS HeavyWater EOS"
+    }
+  },
+  "valid_temp_range_K": [
+    276.97,
+    800.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.00066,
+    50.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": true,
+    "table": "c_D_in_D2O",
+    "provenance": {
+      "value": "c_D_in_D2O",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.6,
+        800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "ENDF/B-VIII.0 tsl-DinD2O.endf (c_D_in_D2O)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling); CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+  "source_page_or_table": "Material #391 (Water, Heavy); IAPWS HeavyWater EOS",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "d2o_purity_range_wt_pct": {
+      "value": [
+        99.0,
+        99.95
+      ],
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        276.97,
+        643.847
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "HWR/CANDU configurable D2O isotopic purity range (99.0-99.95 wt%)"
+    },
+    "thermal_conductivity_model": {
+      "value": "coolprop_d2o_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        276.97,
+        800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.00066,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp HeavyWater conductivity"
+    },
+    "specific_heat_model": {
+      "value": "coolprop_d2o_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        276.97,
+        800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.00066,
+        50.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "computed_by": "CoolProp 8.1.0",
+      "source_citation": "CoolProp 8.1.0 (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS-IF97/Span-Wagner EOS)",
+      "source_page_or_table": "CoolProp HeavyWater Cp"
+    }
+  }
+}

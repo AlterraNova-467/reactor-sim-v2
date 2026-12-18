@@ -1,0 +1,219 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "coolant.lbe",
+  "name": "Lead-Bismuth Eutectic (LBE, 44.5Pb-55.5Bi wt%)",
+  "category": "coolant",
+  "rank": 7,
+  "ranking_basis": "Section 2.4 binding ranked coolant list (Nuclear engineer engineering judgment)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Pb",
+        "fraction": 44.5,
+        "basis": "wt%",
+        "provenance": {
+          "value": 44.5,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            398.0,
+            1300.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+          "source_page_or_table": "Chapter 2, Table 2.1, LBE eutectic composition (44.5 wt% Pb, 55.5 wt% Bi)"
+        }
+      },
+      {
+        "constituent": "Bi",
+        "fraction": 55.5,
+        "basis": "wt%",
+        "provenance": {
+          "value": 55.5,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            398.0,
+            1300.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.05,
+            5.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+          "source_page_or_table": "Chapter 2, Table 2.1, LBE eutectic composition (44.5 wt% Pb, 55.5 wt% Bi)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        398.0,
+        1300.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+      "source_page_or_table": "Chapter 2, Table 2.1, LBE eutectic composition (44.5 wt% Pb, 55.5 wt% Bi)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 10.271,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      398.0,
+      1300.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+    "source_page_or_table": "Chapter 2, Eq. 2.30, rho(T) = 11096 - 1.3236*T [kg/m^3] evaluated at 623 K"
+  },
+  "nominal_temp_K": {
+    "value": 623.0,
+    "unit": "K",
+    "valid_temp_range_K": [
+      398.0,
+      1300.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.05,
+      5.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+    "source_page_or_table": "Chapter 2, Eq. 2.30"
+  },
+  "density_correlation": {
+    "correlation_id": "lbe_oecd_nea_2015_liquid",
+    "provenance": {
+      "value": "lbe_oecd_nea_2015_liquid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        400.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+      "source_page_or_table": "Chapter 2, Eq. 2.30, rho(T) = 11096 - 1.3236*T [kg/m^3]"
+    }
+  },
+  "valid_temp_range_K": [
+    400.0,
+    1100.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.05,
+    5.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        400.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+  "source_page_or_table": "Chapter 2, Table 2.19.3 and Eq. 2.30",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 398.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        398.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+      "source_page_or_table": "Chapter 2, Eq. 2.1 (398 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "lbe_oecd_nea_2015_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        400.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+      "source_page_or_table": "Chapter 2, Eq. 2.91"
+    },
+    "specific_heat_model": {
+      "value": "lbe_oecd_nea_2015_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        400.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+      "source_page_or_table": "Chapter 2, Table 2.19.3"
+    },
+    "viscosity_model": {
+      "value": "lbe_oecd_nea_2015_mu",
+      "unit": "Pa*s",
+      "valid_temp_range_K": [
+        400.0,
+        1100.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.05,
+        5.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+      "source_page_or_table": "Chapter 2, Eq. 2.83"
+    }
+  }
+}

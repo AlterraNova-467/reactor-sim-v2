@@ -1,0 +1,206 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "absorber.gd2o3",
+  "name": "Gadolinia (Gd2O3, Fuel-Blendable Burnable Poison)",
+  "category": "absorber_burnable_poison",
+  "rank": 3,
+  "ranking_basis": "Section 2.4 binding ranked absorber and burnable poison list (PNNL-15870 Rev. 2 cited)",
+  "isotopics_or_composition": {
+    "basis": "at%",
+    "entries": [
+      {
+        "constituent": "Gd",
+        "fraction": 40.0,
+        "basis": "at%",
+        "provenance": {
+          "value": 40.0,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            293.0,
+            2600.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+          "source_page_or_table": "IAEA-TECDOC-1496 Section 6.1.3 ((U,Gd)O2) and CRC Handbook Table 4 (Gd2O3 stoichiometry)"
+        }
+      },
+      {
+        "constituent": "O",
+        "fraction": 60.0,
+        "basis": "at%",
+        "provenance": {
+          "value": 60.0,
+          "unit": "at%",
+          "valid_temp_range_K": [
+            293.0,
+            2600.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+          "source_page_or_table": "IAEA-TECDOC-1496 Section 6.1.3 ((U,Gd)O2) and CRC Handbook Table 4 (Gd2O3 stoichiometry)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "at%",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+      "source_page_or_table": "IAEA-TECDOC-1496 Section 6.1.3 ((U,Gd)O2) and CRC Handbook Table 4 (Gd2O3 stoichiometry)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 7.407,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      2600.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+    "source_page_or_table": "Section 4, Cubic Gd2O3 density (7.407 g/cm^3 at 298 K)"
+  },
+  "nominal_temp_K": {
+    "value": 298.0,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      2600.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+    "source_page_or_table": "Section 4"
+  },
+  "density_correlation": {
+    "correlation_id": "gd2o3_iaea_1496_solid",
+    "provenance": {
+      "value": "gd2o3_iaea_1496_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.1.3.3, Thermal expansion of Gd2O3/(U,Gd)O2"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    2600.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+  "source_page_or_table": "IAEA-TECDOC-1496 Section 6.1.3; CRC Handbook Section 4",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "fuel_blend_range_wt_pct": {
+      "value": [
+        0.0,
+        12.0
+      ],
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        2600.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.1.3, Commercial LWR Gd2O3-in-UO2 blend range (0-12 wt%)"
+    },
+    "melting_point_K": {
+      "value": 2693.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        2693.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+      "source_page_or_table": "Section 4, Melting point of Gd2O3 (2693 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "gd2o3_iaea_1496_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2000.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.1.3.2"
+    }
+  }
+}

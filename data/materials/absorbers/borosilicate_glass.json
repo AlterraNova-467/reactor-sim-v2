@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "absorber.borosilicate_glass",
+  "name": "Borosilicate Glass (Pyrex Burnable Poison)",
+  "category": "absorber_burnable_poison",
+  "rank": 5,
+  "ranking_basis": "Section 2.4 binding ranked absorber and burnable poison list (PNNL-15870 Rev. 2 cited)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "B",
+        "fraction": 4.0064,
+        "basis": "wt%",
+        "provenance": {
+          "value": 4.0064,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1093.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+        }
+      },
+      {
+        "constituent": "O",
+        "fraction": 53.9561,
+        "basis": "wt%",
+        "provenance": {
+          "value": 53.9561,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1093.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+        }
+      },
+      {
+        "constituent": "Na",
+        "fraction": 2.8191,
+        "basis": "wt%",
+        "provenance": {
+          "value": 2.8191,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1093.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+        }
+      },
+      {
+        "constituent": "Al",
+        "fraction": 1.1644,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.1644,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1093.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+        }
+      },
+      {
+        "constituent": "Si",
+        "fraction": 37.7219,
+        "basis": "wt%",
+        "provenance": {
+          "value": 37.7219,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1093.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+        }
+      },
+      {
+        "constituent": "K",
+        "fraction": 0.3321,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.3321,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1093.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        1093.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 2.23,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      1093.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      1093.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+  },
+  "density_correlation": {
+    "correlation_id": "pyrex_corning_solid",
+    "provenance": {
+      "value": "pyrex_corning_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1093.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    1093.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1093.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #156 (Glass, Borosilicate (Pyrex Glass))",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "softening_point_K": {
+      "value": 1093.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        1093.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+      "source_page_or_table": "Borosilicate glass softening point (1093 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "pyrex_corning_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        800.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "CRC Handbook of Chemistry and Physics (102nd Ed., Section 4, Properties of the Elements and Inorganic Compounds)",
+      "source_page_or_table": "Borosilicate glass thermal conductivity"
+    }
+  }
+}
