@@ -176,10 +176,10 @@ def build_subpart_universe(
     if subpart.children:
         child_parts = [subparts.require(cid) for cid in subpart.children]
         child_parts.sort(key=lambda p: p.shape.bounding_radius_cm())
-        prev_region: openmc.Region | None = None
+        outside_prior: openmc.Region | None = None
         for child in child_parts:
             cur_region = child.shape.build_openmc_region()
-            shell_region = cur_region if prev_region is None else (cur_region & ~prev_region)
+            shell_region = cur_region if outside_prior is None else (cur_region & outside_prior)
             cells.append(
                 openmc.Cell(
                     name=f"{subpart.component_id}_{child.component_id}",
@@ -187,20 +187,21 @@ def build_subpart_universe(
                     region=shell_region,
                 )
             )
-            prev_region = cur_region
+            comp = ~cur_region
+            outside_prior = comp if outside_prior is None else (outside_prior & comp)
 
         parent_region = subpart.shape.build_openmc_region()
-        if prev_region is not None and subpart.shape.bounding_radius_cm() > child_parts[-1].shape.bounding_radius_cm():
+        if outside_prior is not None and subpart.shape.bounding_radius_cm() > child_parts[-1].shape.bounding_radius_cm():
             cells.append(
                 openmc.Cell(
                     name=f"{subpart.component_id}_body",
                     fill=resolve_material(subpart.material_id, materials),
-                    region=parent_region & ~prev_region,
+                    region=parent_region & outside_prior,
                 )
             )
             outer_region = ~parent_region
         else:
-            outer_region = ~prev_region if prev_region is not None else ~parent_region
+            outer_region = outside_prior if outside_prior is not None else ~parent_region
 
         cells.append(
             openmc.Cell(

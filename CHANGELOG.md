@@ -49,6 +49,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 
 ## [Unreleased]
 
+- M3-T04: Added full-core 3D OpenMC model builder (physics/neutronics/) that reloads catalog materials and nuclear_data_manifest.json fresh per run, evaluates M2 density correlations, enforces mandatory S(alpha,beta) attachment, preserves blank cells as void, and writes materials.xml, geometry.xml, settings.xml, and tallies.xml into jobs/<run_id>/openmc_xml/.
+
 - M3-T03: Added explicit square-annulus block wall support (B1, Zircaloy-4 BWR channel box wall) and explicit top_entry/bottom_entry control insertion direction (B4) with zero defaults, verified on the BWR/4 Mk1 hidden fixture.
 
 - M3-T02: Added explicit cylindrical_clip boundary support for rectangular lattices and pre-run lattice-corner vs radial-layer overlap checks (Nuclear engineer watch items G4/A2), verified on AP1000, BWR/4 Mk1, and RBMK-1000 hidden fixtures.
