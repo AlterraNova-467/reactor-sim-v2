@@ -5,5 +5,9 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T02: Created isolated WSL `reactor_sim_v2` environment (OpenMC 0.16.0, Python 3.13.18, CoolProp 8.1.0, pytest 9.2.0, jsonschema 4.26.0, ruff 0.17.7) and exported `physics/conda-lock-linux-64.txt`, `physics/requirements.lock`, and `physics/pyproject.toml`.
+- M1-T02: Installed Windows MSVC C++ Build Tools 17.14.47 (cl.exe 14.44.35207, Windows SDK 10.0.26100.0) and Rust 1.100.1 (stable-x86_64-pc-windows-msvc).
+- M1-T02: Authored minimal `frontend/package.json` and `src-tauri/Cargo.toml` (zero starter templates), generated and locked `frontend/package-lock.json` and `src-tauri/Cargo.lock`.
+- M1-T02: Documented all verified toolchain versions in `docs/ENVIRONMENT_LOCK.md` and updated `SOURCES.md` and `LICENSES.md`.
 - M1-T01: Initialized isolated Reactor Sim v2 monorepo directory layout (`frontend/`, `src-tauri/`, `physics/`, `data/`, `tests/`, `installer/`, `docs/`, `docs/schemas/`).
 - M1-T01: Added MIT `LICENSE`, `.gitignore`, `README.md`, `CHANGELOG.md`, `SOURCES.md`, and `LICENSES.md`.
