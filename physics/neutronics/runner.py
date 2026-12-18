@@ -33,6 +33,11 @@ from physics.neutronics.model_builder import (
     MATERIALS_DIR,
     build_full_core_openmc_model,
 )
+from physics.neutronics.verification import (
+    ONE_SIGMA_KEFF_THRESHOLD,
+    PresetName,
+    evaluate_verification,
+)
 from physics.prerun import PreRunBlockedError, PreRunGateRegistry, run_prerun_gate
 from physics.worker.checkpoint import (
     discard_partial_outputs,
@@ -51,8 +56,6 @@ from physics.worker.job_folder import (
 AccuracyTier = Literal["screening", "verification"]
 RunStatus = Literal["completed", "paused", "cancelled", "failed"]
 
-SIX_SIGMA_THRESHOLD = 0.0005
-ONE_SIGMA_THRESHOLD = SIX_SIGMA_THRESHOLD / 6.0
 
 _BATCH_LINE_RE = re.compile(
     r"^\s*(\d+)/1\s+([0-9]+\.[0-9]+)(?:\s+([0-9]+\.[0-9]+))?(?:\s+([0-9]+\.[0-9]+)\s*\+/-\s*([0-9]+\.[0-9]+))?"
@@ -88,6 +91,7 @@ class EigenvalueRunConfig:
     seed: int = 1
     library_name: str | None = None
     accuracy_tier: AccuracyTier = "screening"
+    preset: PresetName = "custom"
     threads: int | None = None
     entropy_mesh_dimension: tuple[int, int, int] = (10, 10, 10)
     keff_trigger_std_dev: float | None = None
@@ -117,6 +121,8 @@ class EigenvalueRunResult:
     source_converged: bool | None = None
     unconverged_source: bool = False
     blocked_from_final_margins: bool = False
+    max_batch_cap_reached: bool = False
+    trigger_satisfied: bool = False
     failure_reason: str | None = None
     statepoint_path: Path | None = None
 
@@ -685,21 +691,38 @@ def run_openmc_eigenvalue(
                 },
             )
 
-        meets_six_sigma = keff_six_sigma <= SIX_SIGMA_THRESHOLD
-        if source_converged and meets_six_sigma:
-            verified_val = True
-            verified_reason = (
-                f"Source converged and 6-sigma criterion met "
-                f"(6*sigma={keff_six_sigma:.6e} <= {SIX_SIGMA_THRESHOLD})"
-            )
-        elif not source_converged:
-            verified_val = False
-            verified_reason = entropy_assessment.reason
-        else:
-            verified_val = False
-            verified_reason = (
-                f"Unverified: 6-sigma criterion not met "
-                f"(6*sigma={keff_six_sigma:.6e} > {SIX_SIGMA_THRESHOLD})"
+        trigger_active = config.keff_trigger_std_dev is not None
+        verification = evaluate_verification(
+            keff_mean=keff_mean,
+            keff_std_dev=keff_std,
+            source_converged=source_converged,
+            source_reason=entropy_assessment.reason,
+            completed_batches=completed_batches,
+            requested_tier=config.accuracy_tier,
+            preset=config.preset,
+            trigger_active=trigger_active,
+            trigger_threshold=(
+                float(config.keff_trigger_std_dev)
+                if config.keff_trigger_std_dev is not None
+                else ONE_SIGMA_KEFF_THRESHOLD
+            ),
+            trigger_max_batches=config.trigger_max_batches,
+        )
+        verified_val = verification.verified
+        verified_reason = verification.reason
+        effective_tier = verification.accuracy_tier
+        if verification.max_batch_cap_reached:
+            writer.emit(
+                "warning",
+                stage="six_sigma_trigger",
+                progress_pct=100.0,
+                payload={
+                    "warning_code": "max_batch_cap_reached",
+                    "completed_batches": completed_batches,
+                    "trigger_max_batches": int(config.trigger_max_batches or completed_batches),
+                    "keff_six_sigma": keff_six_sigma,
+                    "reason": verified_reason,
+                },
             )
 
         prov = _write_executed_provenance(
@@ -719,7 +742,7 @@ def run_openmc_eigenvalue(
                 "value": verified_val,
                 "reason": verified_reason,
             },
-            "accuracy_tier": config.accuracy_tier,
+            "accuracy_tier": effective_tier,
             "keff": {
                 "mean": keff_mean,
                 "std_dev": keff_std,
@@ -750,7 +773,7 @@ def run_openmc_eigenvalue(
                 "keff_std_dev": keff_std,
                 "keff_six_sigma": keff_six_sigma,
                 "verified": verified_val,
-                "accuracy_tier": config.accuracy_tier,
+                "accuracy_tier": effective_tier,
             },
         )
 
@@ -758,7 +781,7 @@ def run_openmc_eigenvalue(
         run_id=run_id,
         status="completed",
         job_dir=job_folder.root,
-        accuracy_tier=config.accuracy_tier,
+        accuracy_tier=effective_tier,
         verified=verified_val,
         verified_reason=verified_reason,
         wake_lock_released=not wake_lock.active and wake_lock.released_utc is not None,
@@ -771,5 +794,7 @@ def run_openmc_eigenvalue(
         source_converged=source_converged,
         unconverged_source=entropy_assessment.unconverged_source,
         blocked_from_final_margins=entropy_assessment.blocked_from_final_margins,
+        max_batch_cap_reached=verification.max_batch_cap_reached,
+        trigger_satisfied=verification.trigger_satisfied,
         statepoint_path=final_sp,
     )
