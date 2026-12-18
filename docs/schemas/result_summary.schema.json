@@ -640,6 +640,36 @@
         }
       },
       "additionalProperties": false
+    },
+    "child_accuracy_tiers": {
+      "type": "array",
+      "description": "Per-child accuracy tiers for multi-run jobs (coefficients, sweeps, searches, two-library comparisons; M3-T14).",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "accuracy_tier",
+          "verified"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accuracy_tier": {
+            "type": "string",
+            "enum": [
+              "screening",
+              "verification"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "additionalProperties": false,

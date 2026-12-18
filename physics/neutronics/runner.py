@@ -23,6 +23,10 @@ from typing import Any, Literal, Self
 
 import openmc
 
+from physics.neutronics.accuracy_tier import (
+    assert_result_has_accuracy_tier,
+    resolve_accuracy_tier,
+)
 from physics.neutronics.entropy import (
     PROPOSED_SHANNON_ENTROPY_CRITERION,
     ShannonEntropyCriterion,
@@ -726,7 +730,13 @@ def run_openmc_eigenvalue(
         )
         verified_val = verification.verified
         verified_reason = verification.reason
-        effective_tier = verification.accuracy_tier
+        tier_assessment = resolve_accuracy_tier(
+            preset=config.preset,
+            verified=verified_val,
+            source_converged=source_converged,
+            keff_six_sigma=keff_six_sigma,
+        )
+        effective_tier = tier_assessment.accuracy_tier
         if verification.max_batch_cap_reached:
             writer.emit(
                 "warning",
@@ -788,6 +798,8 @@ def run_openmc_eigenvalue(
         }
         if peaking_summary_for_result is not None:
             result_summary["peaking_factors"] = peaking_summary_for_result
+        assert_result_has_accuracy_tier(result_summary)
+        assert_result_has_accuracy_tier(tally_summary)
         job_folder.result_summary_path.write_text(
             json.dumps(result_summary, indent=2) + "\n",
             encoding="utf-8",
