@@ -1,0 +1,329 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "clad.hastelloy_n",
+  "name": "Hastelloy-N (UNS N10003)",
+  "category": "clad_structure",
+  "rank": 8,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, and Gen-IV reactor prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Ni",
+        "fraction": 71.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 71.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      },
+      {
+        "constituent": "Mo",
+        "fraction": 16.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 16.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      },
+      {
+        "constituent": "Cr",
+        "fraction": 7.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 7.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      },
+      {
+        "constituent": "Fe",
+        "fraction": 4.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 4.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      },
+      {
+        "constituent": "Si",
+        "fraction": 1.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      },
+      {
+        "constituent": "Mn",
+        "fraction": 0.8,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.8,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      },
+      {
+        "constituent": "C",
+        "fraction": 0.06,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.06,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      },
+      {
+        "constituent": "Co",
+        "fraction": 0.14,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.14,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1200.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            10.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+          "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+      "source_page_or_table": "ASME SB-575 Table 1 (UNS N10003 nominal composition)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 8.86,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      1200.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      10.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+    "source_page_or_table": "ORNL-4541 / Haynes Hastelloy-N datasheet (8.86 g/cm^3 at 293 K)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      1200.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      10.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+    "source_page_or_table": "ORNL-4541"
+  },
+  "density_correlation": {
+    "correlation_id": "hastelloy_n_ornl_solid",
+    "provenance": {
+      "value": "hastelloy_n_ornl_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+      "source_page_or_table": "ORNL-4541 thermal expansion of Hastelloy-N"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    1200.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    10.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+  "source_page_or_table": "ASME SB-575 Table 1 and ORNL-4541",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 1573.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        1573.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+      "source_page_or_table": "ORNL-4541 solidus temperature (1573 K)"
+    },
+    "thermal_conductivity_model": {
+      "value": "hastelloy_n_ornl_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+      "source_page_or_table": "ORNL-4541 / ASME Part D"
+    },
+    "specific_heat_model": {
+      "value": "hastelloy_n_ornl_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1200.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        10.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+      "source_page_or_table": "ORNL-4541 / ASME Part D"
+    }
+  }
+}

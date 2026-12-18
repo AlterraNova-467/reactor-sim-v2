@@ -1,0 +1,350 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "clad.sa508_gr3",
+  "name": "SA-508 Grade 3 Class 1 RPV Forging Steel",
+  "category": "clad_structure",
+  "rank": 5,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, and Gen-IV reactor prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Fe",
+        "fraction": 96.73,
+        "basis": "wt%",
+        "provenance": {
+          "value": 96.73,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "Mn",
+        "fraction": 1.35,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.35,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "Ni",
+        "fraction": 0.7,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.7,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "Mo",
+        "fraction": 0.52,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.52,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "Si",
+        "fraction": 0.27,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.27,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "C",
+        "fraction": 0.2,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.2,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "Cr",
+        "fraction": 0.2,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.2,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "P",
+        "fraction": 0.015,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.015,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      },
+      {
+        "constituent": "S",
+        "fraction": 0.015,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.015,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            973.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+          "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        973.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+      "source_page_or_table": "SA-508 Table 2, Grade 3 Class 1 midpoint chemical requirements"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 7.85,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      973.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+    "source_page_or_table": "Part D Table PRD, Carbon and low-alloy steel nominal density (7.85 g/cm^3)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      973.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+    "source_page_or_table": "Part D Table PRD"
+  },
+  "density_correlation": {
+    "correlation_id": "rpv_steel_asme_solid",
+    "provenance": {
+      "value": "rpv_steel_asme_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        973.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+      "source_page_or_table": "Part D Table TE-1 Group 1, Thermal expansion of low-alloy RPV steels"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    973.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        973.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+  "source_page_or_table": "SA-508 Table 2 and Part D Table PRD / TCD Group B",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 1783.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        1783.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+      "source_page_or_table": "Low-alloy Mn-Mo-Ni steel solidus"
+    },
+    "thermal_conductivity_model": {
+      "value": "rpv_steel_asme_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        973.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+      "source_page_or_table": "Part D Table TCD Group B"
+    },
+    "specific_heat_model": {
+      "value": "rpv_steel_asme_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        973.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+      "source_page_or_table": "Part D Table TCD Group B"
+    }
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "clad.zirlo",
+  "name": "ZIRLO Zirconium-Niobium Alloy",
+  "category": "clad_structure",
+  "rank": 2,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, and Gen-IV reactor prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "Zr",
+        "fraction": 97.9,
+        "basis": "wt%",
+        "provenance": {
+          "value": 97.9,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2098.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+          "source_page_or_table": "NUREG/CR-7024 Section 2, nominal ZIRLO composition (Zr-1.0Nb-1.0Sn-0.1Fe)"
+        }
+      },
+      {
+        "constituent": "Nb",
+        "fraction": 1.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2098.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+          "source_page_or_table": "NUREG/CR-7024 Section 2, nominal ZIRLO composition (Zr-1.0Nb-1.0Sn-0.1Fe)"
+        }
+      },
+      {
+        "constituent": "Sn",
+        "fraction": 1.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 1.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2098.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+          "source_page_or_table": "NUREG/CR-7024 Section 2, nominal ZIRLO composition (Zr-1.0Nb-1.0Sn-0.1Fe)"
+        }
+      },
+      {
+        "constituent": "Fe",
+        "fraction": 0.1,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.1,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            2098.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+          "source_page_or_table": "NUREG/CR-7024 Section 2, nominal ZIRLO composition (Zr-1.0Nb-1.0Sn-0.1Fe)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        2098.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+      "source_page_or_table": "NUREG/CR-7024 Section 2, nominal ZIRLO composition (Zr-1.0Nb-1.0Sn-0.1Fe)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 6.55,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      2098.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+    "source_page_or_table": "NUREG/CR-7024 Section 2, Room-temperature density (6.55 g/cm^3)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      2098.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+    "source_page_or_table": "NUREG/CR-7024 Section 2"
+  },
+  "density_correlation": {
+    "correlation_id": "zircaloy_iaea_1496_solid",
+    "provenance": {
+      "value": "zircaloy_iaea_1496_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2098.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.2.1"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    2098.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        2098.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+  "source_page_or_table": "NUREG/CR-7024 Section 2 (ZIRLO properties)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 2098.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        2098.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+      "source_page_or_table": "NUREG/CR-7024 Section 2"
+    },
+    "thermal_conductivity_model": {
+      "value": "zircaloy_iaea_1496_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2098.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.2.1.4"
+    },
+    "specific_heat_model": {
+      "value": "zircaloy_iaea_1496_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        2098.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+      "source_page_or_table": "Section 6.2.1"
+    }
+  }
+}

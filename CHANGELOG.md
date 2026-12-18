@@ -56,3 +56,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [M2-T11] - 2026-12-18
 - Added 12 provenance-verified baseline fuel catalog records under data/materials/fuels/.
 - Added tests/test_materials_fuels.py and updated SOURCES.md.
+
+## [M2-T12] - 2026-12-18
+- Added 15 provenance-verified clad and structure catalog records under data/materials/clad_structure/.
+- Added tests/test_materials_clad_structure.py and updated SOURCES.md.

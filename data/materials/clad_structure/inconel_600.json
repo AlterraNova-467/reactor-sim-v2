@@ -1,0 +1,329 @@
+{
+  "schema_version": "1.0.0",
+  "material_id": "clad.inconel_600",
+  "name": "Inconel Alloy 600 (UNS N06600)",
+  "category": "clad_structure",
+  "rank": 7,
+  "ranking_basis": "Nuclear engineer engineering judgment based on commercial LWR, fast, and Gen-IV reactor prevalence (Section 2.4)",
+  "isotopics_or_composition": {
+    "basis": "wt%",
+    "entries": [
+      {
+        "constituent": "C",
+        "fraction": 0.0975,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.0975,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      },
+      {
+        "constituent": "Si",
+        "fraction": 0.325,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.325,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      },
+      {
+        "constituent": "S",
+        "fraction": 0.0097,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.0097,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      },
+      {
+        "constituent": "Cr",
+        "fraction": 15.5,
+        "basis": "wt%",
+        "provenance": {
+          "value": 15.5,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      },
+      {
+        "constituent": "Mn",
+        "fraction": 0.65,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.65,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      },
+      {
+        "constituent": "Fe",
+        "fraction": 8.0,
+        "basis": "wt%",
+        "provenance": {
+          "value": 8.0,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      },
+      {
+        "constituent": "Ni",
+        "fraction": 75.0928,
+        "basis": "wt%",
+        "provenance": {
+          "value": 75.0928,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      },
+      {
+        "constituent": "Cu",
+        "fraction": 0.325,
+        "basis": "wt%",
+        "provenance": {
+          "value": 0.325,
+          "unit": "wt%",
+          "valid_temp_range_K": [
+            293.0,
+            1273.0
+          ],
+          "valid_pressure_range_MPa": [
+            0.0,
+            25.0
+          ],
+          "date_added": "2026-12-18",
+          "verification_status": "verified",
+          "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+          "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+        }
+      }
+    ],
+    "provenance": {
+      "value": 100.0,
+      "unit": "wt%",
+      "valid_temp_range_K": [
+        293.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+      "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+    }
+  },
+  "nominal_density_g_cm3": {
+    "value": 8.47,
+    "unit": "g/cm^3",
+    "valid_temp_range_K": [
+      293.0,
+      1273.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+  },
+  "nominal_temp_K": {
+    "value": 293.6,
+    "unit": "K",
+    "valid_temp_range_K": [
+      293.0,
+      1273.0
+    ],
+    "valid_pressure_range_MPa": [
+      0.0,
+      25.0
+    ],
+    "date_added": "2026-12-18",
+    "verification_status": "verified",
+    "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+    "source_page_or_table": "Material #168 (Inconel Alloy 600)"
+  },
+  "density_correlation": {
+    "correlation_id": "inconel_600_asme_solid",
+    "provenance": {
+      "value": "inconel_600_asme_solid",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD / TE-4 (UNS N06600)"
+    }
+  },
+  "valid_temp_range_K": [
+    293.0,
+    1273.0
+  ],
+  "valid_pressure_range_MPa": [
+    0.0,
+    25.0
+  ],
+  "s_alpha_beta_table": {
+    "applies": false,
+    "provenance": {
+      "value": "none",
+      "unit": "dimensionless",
+      "valid_temp_range_K": [
+        293.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ENDF/B-VIII.0 Thermal Scattering Sublibrary (Brown et al., 2018, Nuclear Data Sheets 148:1-142)",
+      "source_page_or_table": "No bound thermal scattering table required for this material category (Section 2.4)"
+    }
+  },
+  "source_citation": "PNNL-15870 Rev. 2 (Detwiler et al., 2021, Compendium of Material Composition Data for Radiation Transport Modeling)",
+  "source_page_or_table": "Material #168 (Inconel Alloy 600)",
+  "date_added": "2026-12-18",
+  "verified_by": "Reactor Sim v2 Builder (source-verified against cited table; staged for Nuclear engineer M2-T19 sign-off)",
+  "thermophysical_properties": {
+    "melting_point_K": {
+      "value": 1627.0,
+      "unit": "K",
+      "valid_temp_range_K": [
+        293.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD / TE-4 (UNS N06600)"
+    },
+    "thermal_conductivity_model": {
+      "value": "inconel_600_asme_k",
+      "unit": "W/(m*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD / TE-4 (UNS N06600)"
+    },
+    "specific_heat_model": {
+      "value": "inconel_600_asme_cp",
+      "unit": "J/(kg*K)",
+      "valid_temp_range_K": [
+        293.0,
+        1273.0
+      ],
+      "valid_pressure_range_MPa": [
+        0.0,
+        25.0
+      ],
+      "date_added": "2026-12-18",
+      "verification_status": "verified",
+      "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+      "source_page_or_table": "Table TCD / TE-4 (UNS N06600)"
+    }
+  }
+}
