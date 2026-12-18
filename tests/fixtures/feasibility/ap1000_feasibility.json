@@ -1,0 +1,1917 @@
+{
+  "fixture_class": "hidden_automated_test_fixture",
+  "test_only": true,
+  "user_visible": false,
+  "design_library_entry": false,
+  "starter_template": false,
+  "notice": "Hidden automated verification test fixture for M2-T20 (Sections 0.8 NN-35 and 0.9). Never loaded by any user-facing catalog, start menu, or Design Library. Not a template.",
+  "units": "nuclear-si",
+  "fixture_id": "ap1000_feasibility",
+  "benchmark": "AP1000 PWR core",
+  "sources": [
+    "Westinghouse AP1000 Design Control Document, Tier 2, Chapter 4, Rev. 14 (NRC ADAMS ML063060046): Table 4.1-1, Table 4.3-1, Figure 4.2-1",
+    "VEGP 3&4 UFSAR Chapter 4 (NRC ADAMS ML17172A268): Figure 4.2-1 (8.466 in typical assembly pitch), Figure 4.3-1 (first core loading arrangement, 157 assemblies)",
+    "AP1000 DCD Tier 2 Section 2 figures (NRC ADAMS ML11221A079): Figure 2-2 reactor vessel dimensions (ID 159.00 in, OD 176.24 in)"
+  ],
+  "archetype": "square_prismatic_block_core",
+  "sub_parts": [
+    {
+      "component_id": "ap.pellet",
+      "name": "User UO2 fuel pellet",
+      "kind": "fuel_pellet",
+      "shape": "circular",
+      "geometry": {
+        "outer_radius_cm": 0.409575
+      },
+      "origin": "user_defined",
+      "material_id": "fuel.uo2"
+    },
+    {
+      "component_id": "ap.gap",
+      "name": "User fuel-clad gap (helium fill)",
+      "kind": "other_user_defined",
+      "shape": "annular",
+      "geometry": {
+        "inner_radius_cm": 0.409575,
+        "outer_radius_cm": 0.41783
+      },
+      "origin": "user_defined",
+      "material_id": "coolant.helium"
+    },
+    {
+      "component_id": "ap.clad",
+      "name": "User ZIRLO fuel rod cladding",
+      "kind": "pin",
+      "shape": "annular",
+      "geometry": {
+        "inner_radius_cm": 0.41783,
+        "outer_radius_cm": 0.47498
+      },
+      "origin": "user_defined",
+      "material_id": "clad.zirlo"
+    },
+    {
+      "component_id": "ap.fuel_rod",
+      "name": "User AP1000 fuel rod (pellet, gap, clad)",
+      "kind": "pin",
+      "shape": "circular",
+      "geometry": {
+        "outer_radius_cm": 0.47498
+      },
+      "origin": "user_defined",
+      "material_id": "coolant.h2o",
+      "children": [
+        "ap.pellet",
+        "ap.gap",
+        "ap.clad"
+      ]
+    },
+    {
+      "component_id": "ap.guide_thimble",
+      "name": "User guide thimble tube (upper section)",
+      "kind": "channel",
+      "shape": "annular",
+      "geometry": {
+        "inner_radius_cm": 0.56134,
+        "outer_radius_cm": 0.61214
+      },
+      "origin": "user_defined",
+      "material_id": "clad.zirlo"
+    },
+    {
+      "component_id": "ap.instrument_tube",
+      "name": "User central instrumentation tube",
+      "kind": "channel",
+      "shape": "annular",
+      "geometry": {
+        "inner_radius_cm": 0.56134,
+        "outer_radius_cm": 0.61214
+      },
+      "origin": "user_defined",
+      "material_id": "clad.zirlo"
+    },
+    {
+      "component_id": "ap.assembly_envelope",
+      "name": "User 17x17 assembly envelope (canless, water filled)",
+      "kind": "block",
+      "shape": "square",
+      "geometry": {
+        "width_cm": 21.40204
+      },
+      "origin": "user_defined",
+      "material_id": "coolant.h2o"
+    },
+    {
+      "component_id": "ap.bypass_water",
+      "name": "User core bypass water cell outside the fuel region",
+      "kind": "coolant_region",
+      "shape": "square",
+      "geometry": {
+        "width_cm": 21.50364
+      },
+      "origin": "user_defined",
+      "material_id": "coolant.h2o"
+    },
+    {
+      "component_id": "ap.rcca_rodlet",
+      "name": "User RCCA rodlet position marker inside guide thimble",
+      "kind": "control_element",
+      "shape": "circular",
+      "geometry": {
+        "outer_radius_cm": 0.56134
+      },
+      "origin": "user_defined",
+      "material_id": "absorber.ag_in_cd"
+    }
+  ],
+  "archetype_config": {
+    "block_pitch_cm": 21.50364,
+    "height_cm": 426.72,
+    "map": [
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope"
+      ],
+      [
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope"
+      ],
+      [
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ],
+      [
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.assembly_envelope",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water",
+        "ap.bypass_water"
+      ]
+    ],
+    "block_channels": {
+      "ap.assembly_envelope": [
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -3.77952,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 0.0,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 3.77952,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -6.2992,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 6.2992,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -7.55904,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -3.77952,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 0.0,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 3.77952,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 7.55904,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -7.55904,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -3.77952,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.instrument_tube",
+          "x_cm": 0.0,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 3.77952,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 7.55904,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": 0.0
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -1.25984
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -2.51968
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -7.55904,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -3.77952,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 0.0,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 3.77952,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 7.55904,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -3.77952
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -5.03936
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -6.2992,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 6.2992,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -6.2992
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": -3.77952,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 0.0,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.guide_thimble",
+          "x_cm": 3.77952,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -7.55904
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -8.81888
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -10.07872,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -8.81888,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -7.55904,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -6.2992,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -5.03936,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -3.77952,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -2.51968,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": -1.25984,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 0.0,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 1.25984,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 2.51968,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 3.77952,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 5.03936,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 6.2992,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 7.55904,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 8.81888,
+          "y_cm": -10.07872
+        },
+        {
+          "component_id": "ap.fuel_rod",
+          "x_cm": 10.07872,
+          "y_cm": -10.07872
+        }
+      ]
+    },
+    "gap_material_id": "coolant.h2o"
+  },
+  "axial_layers": [
+    {
+      "layer_id": "ap.lower_reflector",
+      "feature": "lower_reflector",
+      "z_bottom_cm": -25.4,
+      "z_top_cm": 0.0,
+      "material_id": "reflector.h2o"
+    },
+    {
+      "layer_id": "ap.active_fuel",
+      "feature": "enrichment_zone",
+      "z_bottom_cm": 0.0,
+      "z_top_cm": 426.72,
+      "material_id": "fuel.uo2",
+      "enrichment_wt_pct": 4.45
+    },
+    {
+      "layer_id": "ap.upper_reflector",
+      "feature": "upper_reflector",
+      "z_bottom_cm": 426.72,
+      "z_top_cm": 452.12,
+      "material_id": "reflector.h2o"
+    }
+  ],
+  "radial_stack": {
+    "core_outer_radius_cm": 161.2773,
+    "layers": [
+      {
+        "layer_id": "ap.downcomer_inner_bypass",
+        "role": "user_defined",
+        "inner_radius_cm": 161.2773,
+        "outer_radius_cm": 169.8625,
+        "material_id": "coolant.h2o"
+      },
+      {
+        "layer_id": "ap.core_barrel",
+        "role": "core_barrel",
+        "inner_radius_cm": 169.8625,
+        "outer_radius_cm": 174.9425,
+        "material_id": "clad.ss304"
+      },
+      {
+        "layer_id": "ap.downcomer",
+        "role": "downcomer",
+        "inner_radius_cm": 174.9425,
+        "outer_radius_cm": 201.93,
+        "material_id": "coolant.h2o"
+      },
+      {
+        "layer_id": "ap.pressure_vessel",
+        "role": "pressure_vessel",
+        "inner_radius_cm": 201.93,
+        "outer_radius_cm": 223.8248,
+        "material_id": "clad.sa508_gr3"
+      }
+    ]
+  },
+  "cited_dimensions": {
+    "fuel_assemblies": 157,
+    "lattice": "17x17",
+    "fuel_rods_per_assembly": 264,
+    "guide_thimbles_per_assembly": 24,
+    "instrument_tubes_per_assembly": 1,
+    "rod_pitch_cm": 1.25984,
+    "assembly_pitch_cm": 21.50364,
+    "active_fuel_height_cm": 426.72,
+    "top_and_bottom_reflector_thickness_cm": 25.4,
+    "equivalent_core_diameter_cm": 304.038,
+    "rcca_clusters": 53,
+    "grca_clusters": 16
+  },
+  "pin_rule_checks": [
+    {
+      "pin_id": "ap.fuel_rod",
+      "fuel_outer_radius_cm": 0.409575,
+      "clad_inner_radius_cm": 0.41783,
+      "clad_outer_radius_cm": 0.47498
+    }
+  ]
+}

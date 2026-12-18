@@ -2,6 +2,13 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [M2-T20] - 2026-12-18
+
+### Added
+- M2-T20: Added hidden pre-M2 geometry feasibility fixtures for AP1000, RBMK-1000, and BWR/4 Mk1 (Peach Bottom 2) under tests/fixtures/feasibility/, marked test-only and never loaded by any user-facing catalog or Design Library (Sections 0.8 NN-35 and 0.9).
+- M2-T20: Added physics/tests/test_geometry_feasibility.py, which builds each benchmark only from user-defined sub-parts, registered archetypes, axial features, control systems, and radial layers, and runs the M2-T10 pre-run geometry and overlap checks.
+- M2-T20: Added docs/M2_T20_Geometry_Feasibility_Report.md with the feasibility matrix, documented approximations, and gaps (RBMK-1000 annular bounding-radius false overlap in the block web check; coolant inside the RBMK pressure tube; Zr-Nb alloys absent from the clad catalog).
+
 ## [Unreleased]
 
 ### Added

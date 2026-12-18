@@ -54,3 +54,13 @@ Pending M2 (materials) and M4 (thermal-hydraulics) Nuclear engineer sign-off.
 - NUREG/CR-6150 (MATPRO Section 4.13): Ag-In-Cd (80-15-5 wt%).
 - IAEA-TECDOC-1496 (2006): Section 6.1.3 (Gd2O3/(U,Gd)O2) and Section 6.3.1 (Hafnium, p. 296-306).
 - CRC Handbook of Chemistry and Physics (102nd Ed., Section 4): Gd2O3, ZrB2, Er2O3, Eu2O3.
+
+## M2-T20 Pre-M2 Geometry Feasibility Check Sources
+- Westinghouse AP1000 Design Control Document, Tier 2, Chapter 4, Rev. 14 (NRC ADAMS ML063060046): Table 4.1-1, Table 4.3-1, Figure 4.2-1.
+- VEGP 3&4 UFSAR Chapter 4 (NRC ADAMS ML17172A268): Figure 4.2-1 assembly pitch, Figure 4.3-1 first core loading arrangement.
+- AP1000 DCD Tier 2 figures (NRC ADAMS ML11221A079): Figure 2-2 reactor vessel dimensions.
+- IAEA INSAG-7, Annex II, Design Features of the Soviet RBMK-1000/Chernobyl-4 Reactor (INIS 18002704): Sections 2.1, 2.1.1-2.1.5, Table 2.1.
+- NUREG/CR-6736 (PNNL-13694): Table 2.1 RBMK-1000 core elements, Table 3.1 pin ring radii.
+- OECD-NEA BWR Turbine Trip Benchmark Volume I, NEA/NSC/DOC(2001)1 Rev. 1 (2001): Section 2.2, Figure 2.2.1, Tables 2.2.1 and 2.2.2.1, control blade data.
+- EPRI NP-563, Core Design and Operating Data for Cycles 1 and 2 of Peach Bottom 2 (June 1978): Tables 1, 3, 11, 12.
+- NRC MELCOR Peach Bottom model documentation (NRC ADAMS ML12208A448): RPV inner diameter and wall thickness.
