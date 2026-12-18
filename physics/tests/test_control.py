@@ -10,6 +10,7 @@ from physics.geometry.control import (
     ControlElementPlacement,
     ControlSystem,
     ControlType,
+    InsertionDirection,
     ReferenceControlState,
 )
 
@@ -40,6 +41,7 @@ def test_rod_cluster_aro_and_ari_and_reference_state() -> None:
         ),
         core_z_bottom_cm=0.0,
         core_z_top_cm=366.0,
+        insertion_direction=InsertionDirection.TOP_ENTRY,
     )
     assert cluster_aro.validate(lib) == []
     assert cluster_aro.to_design_dict()["reference_state"] == "ARO"
@@ -56,6 +58,7 @@ def test_rod_cluster_aro_and_ari_and_reference_state() -> None:
         ),
         core_z_bottom_cm=0.0,
         core_z_top_cm=366.0,
+        insertion_direction=InsertionDirection.TOP_ENTRY,
     )
     cells = cluster_ari.build_openmc_cells(lib, mats)
     assert len(cells) == 2
@@ -90,6 +93,7 @@ def test_rotating_drum_cruciform_blade_and_burnable_poison_coating() -> None:
         ),
         core_z_bottom_cm=0.0,
         core_z_top_cm=366.0,
+        insertion_direction=InsertionDirection.TOP_ENTRY,
     )
     assert len(blade_sys.build_openmc_cells(lib, mats)) == 1
 
@@ -103,6 +107,7 @@ def test_rotating_drum_cruciform_blade_and_burnable_poison_coating() -> None:
         ),
         core_z_bottom_cm=0.0,
         core_z_top_cm=366.0,
+        insertion_direction=InsertionDirection.TOP_ENTRY,
     )
     assert len(coating_sys.build_openmc_cells(lib, mats)) == 1
 
@@ -120,6 +125,7 @@ def test_control_bounds_and_validation_errors() -> None:
         placements=(ControlElementPlacement("ctrl_rod", 0.0, 0.0, -10.0, 120.0, insertion_fraction=1.0),),
         core_z_bottom_cm=0.0,
         core_z_top_cm=100.0,
+        insertion_direction=InsertionDirection.TOP_ENTRY,
     )
     issues = oob.validate(lib)
     assert any(i.code == "CONTROL_OUT_OF_AXIAL_BOUNDS" for i in issues)

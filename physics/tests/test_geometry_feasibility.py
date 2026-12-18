@@ -29,6 +29,7 @@ from physics.geometry.control.systems import (
     ControlElementPlacement,
     ControlSystem,
     ControlType,
+    InsertionDirection,
     ReferenceControlState,
 )
 from physics.geometry.radial import RadialLayer, RadialLayerRole, RadialLayerStack
@@ -418,6 +419,7 @@ def test_control_systems_construct_for_each_benchmark() -> None:
         ),
         core_z_bottom_cm=0.0,
         core_z_top_cm=426.72,
+        insertion_direction=InsertionDirection(ap["control_insertion_direction"]),
     )
     assert rcca.validate(ap_lib) == []
 
@@ -445,6 +447,7 @@ def test_control_systems_construct_for_each_benchmark() -> None:
         ),
         core_z_bottom_cm=0.0,
         core_z_top_cm=365.76,
+        insertion_direction=InsertionDirection(bw["control_insertion_direction"]),
     )
     assert blades.validate(bw_lib) == []
     cells = blades.build_openmc_cells(bw_lib, openmc_materials(catalog_material_ids()))
@@ -469,5 +472,6 @@ def test_control_systems_construct_for_each_benchmark() -> None:
         ),
         core_z_bottom_cm=0.0,
         core_z_top_cm=700.0,
+        insertion_direction=InsertionDirection(rb["control_insertion_direction"]),
     )
     assert cps.validate(rb_lib) == []

@@ -1918,5 +1918,6 @@
       "clad_inner_radius_cm": 0.41783,
       "clad_outer_radius_cm": 0.47498
     }
-  ]
+  ],
+  "control_insertion_direction": "top_entry"
 }

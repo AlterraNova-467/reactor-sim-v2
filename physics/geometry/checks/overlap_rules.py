@@ -445,13 +445,38 @@ def run_prerun_geometry_checks(
     elif archetype_id in ("square_prismatic_block_core", "hexagonal_prismatic_block_core"):
         b_shape = "square" if archetype_id == "square_prismatic_block_core" else "hexagonal"
         pitch = float(config.get("block_pitch_cm", 0.0))
+        block_walls = config.get("block_walls", {})
+        for bid, wall in block_walls.items():
+            if isinstance(wall, dict):
+                w_mat = wall.get("material_id")
+                if isinstance(w_mat, str) and w_mat.strip() and w_mat not in available_material_ids:
+                    issues.append(
+                        GeometryIssue(
+                            "MISSING_MATERIAL",
+                            "error",
+                            f"Block {bid!r} square-annulus wall references missing material {w_mat!r}",
+                            f"block_walls.{bid}.material_id",
+                            suggested_fix=f"Import material {w_mat!r} from an official catalog or select an existing material",
+                            source_basis="Section 2.3 pre-run check: every referenced material must exist",
+                        )
+                    )
         if pitch > 0.0:
             for bid, placements in config.get("block_channels", {}).items():
+                effective_span = pitch
+                wall = block_walls.get(bid)
+                if (
+                    b_shape == "square"
+                    and isinstance(wall, dict)
+                    and isinstance(wall.get("inner_width_cm"), int | float)
+                    and not isinstance(wall.get("inner_width_cm"), bool)
+                    and float(wall["inner_width_cm"]) > 0.0
+                ):
+                    effective_span = float(wall["inner_width_cm"])
                 issues.extend(
                     check_block_channel_web_clearances(
                         bid,
                         b_shape,
-                        pitch,
+                        effective_span,
                         placements,
                         subparts,
                         orientation=config.get("orientation", "y"),

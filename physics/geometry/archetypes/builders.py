@@ -15,7 +15,7 @@ from typing import Any
 
 import openmc
 
-from physics.geometry.shapes import AnnularShape
+from physics.geometry.shapes import AnnularShape, SquareShape
 from physics.geometry.subparts import SubPart, SubPartLibrary
 
 
@@ -40,6 +40,7 @@ def build_subpart_universe(
     materials: dict[str, openmc.Material],
     background_material: openmc.Material | None = None,
     channel_placements: list[dict[str, Any]] | None = None,
+    square_annulus_wall: dict[str, Any] | None = None,
 ) -> openmc.Universe:
     """Build a heterogeneous OpenMC Universe for a user-defined SubPart.
 
@@ -114,19 +115,55 @@ def build_subpart_universe(
             claimed_bores.append(bore_region)
 
         matrix_mat = resolve_material(subpart.material_id, materials)
-        matrix_region = subpart.shape.build_openmc_region()
-        if outside_all_channels is not None:
-            matrix_region = matrix_region & outside_all_channels
-        for bore_region in claimed_bores:
-            matrix_region = matrix_region & ~bore_region
-        cells.append(
-            openmc.Cell(
-                name=f"{subpart.component_id}_matrix",
-                fill=matrix_mat,
-                region=matrix_region,
+        if square_annulus_wall is not None:
+            inner_w = float(square_annulus_wall["inner_width_cm"])
+            outer_w = float(square_annulus_wall["outer_width_cm"])
+            if inner_w <= 0.0 or outer_w <= inner_w:
+                raise ValueError(
+                    f"Invalid square_annulus_wall widths on {subpart.component_id!r}: "
+                    f"inner={inner_w}, outer={outer_w}"
+                )
+            wall_mat_id = square_annulus_wall.get("material_id")
+            if not isinstance(wall_mat_id, str) or not wall_mat_id.strip():
+                raise ValueError(
+                    f"square_annulus_wall on {subpart.component_id!r} requires explicit material_id"
+                )
+            inner_box = SquareShape(inner_w).build_openmc_region()
+            outer_box = SquareShape(outer_w).build_openmc_region()
+            matrix_region = inner_box
+            if outside_all_channels is not None:
+                matrix_region = matrix_region & outside_all_channels
+            for bore_region in claimed_bores:
+                matrix_region = matrix_region & ~bore_region
+            cells.append(
+                openmc.Cell(
+                    name=f"{subpart.component_id}_matrix",
+                    fill=matrix_mat,
+                    region=matrix_region,
+                )
             )
-        )
-        outer_bg_region = ~subpart.shape.build_openmc_region()
+            cells.append(
+                openmc.Cell(
+                    name=f"{subpart.component_id}_channel_wall",
+                    fill=resolve_material(wall_mat_id, materials),
+                    region=outer_box & ~inner_box,
+                )
+            )
+            outer_bg_region = ~outer_box
+        else:
+            matrix_region = subpart.shape.build_openmc_region()
+            if outside_all_channels is not None:
+                matrix_region = matrix_region & outside_all_channels
+            for bore_region in claimed_bores:
+                matrix_region = matrix_region & ~bore_region
+            cells.append(
+                openmc.Cell(
+                    name=f"{subpart.component_id}_matrix",
+                    fill=matrix_mat,
+                    region=matrix_region,
+                )
+            )
+            outer_bg_region = ~subpart.shape.build_openmc_region()
         cells.append(
             openmc.Cell(
                 name=f"{subpart.component_id}_outer_coolant",

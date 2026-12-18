@@ -41,6 +41,7 @@ class SquarePrismaticBlockArchetype(CoreArchetype):
                     "items": {"type": "array", "minItems": 1, "items": {"type": "string"}},
                 },
                 "block_channels": {"type": "object"},
+                "block_walls": {"type": "object"},
                 "gap_material_id": {"type": "string", "minLength": 1},
                 "boundary_type": {"type": "string", "enum": ["vacuum", "reflective"]},
                 "cylindrical_clip": {
@@ -65,6 +66,7 @@ class SquarePrismaticBlockArchetype(CoreArchetype):
         height = config.get("height_cm")
         grid = config.get("map")
         block_channels: dict[str, list[dict[str, Any]]] = config.get("block_channels", {})
+        block_walls: dict[str, dict[str, Any]] = config.get("block_walls", {})
         if not isinstance(pitch, int | float) or isinstance(pitch, bool) or float(pitch) <= 0.0:
             issues.append(GeometryIssue("INVALID_PITCH", "error", "block_pitch_cm must be > 0 cm", "block_pitch_cm"))
         if not isinstance(height, int | float) or isinstance(height, bool) or float(height) <= 0.0:
@@ -87,6 +89,53 @@ class SquarePrismaticBlockArchetype(CoreArchetype):
                     issues.append(
                         GeometryIssue("UNKNOWN_CHANNEL", "error", f"Unknown channel {ch_id!r}", f"block_channels.{bid}[{idx}]")
                     )
+        block_walls: dict[str, dict[str, Any]] = config.get("block_walls", {})
+        for bid, wall in block_walls.items():
+            if bid not in subparts:
+                issues.append(GeometryIssue("UNKNOWN_BLOCK", "error", f"Unknown block {bid!r}", f"block_walls.{bid}"))
+            if not isinstance(wall, dict):
+                issues.append(GeometryIssue("INVALID_BLOCK_WALL", "error", f"block_walls.{bid} must be an object", f"block_walls.{bid}"))
+                continue
+            w_in = wall.get("inner_width_cm")
+            w_out = wall.get("outer_width_cm")
+            w_mat = wall.get("material_id")
+            if (
+                not isinstance(w_in, int | float)
+                or isinstance(w_in, bool)
+                or not isinstance(w_out, int | float)
+                or isinstance(w_out, bool)
+                or float(w_in) <= 0.0
+                or float(w_out) <= float(w_in)
+            ):
+                issues.append(
+                    GeometryIssue(
+                        "INVALID_BLOCK_WALL",
+                        "error",
+                        f"Block {bid!r} wall requires 0 < inner_width_cm < outer_width_cm, got inner={w_in!r}, outer={w_out!r}",
+                        f"block_walls.{bid}",
+                        suggested_fix="Set explicit positive inner_width_cm < outer_width_cm <= block_pitch_cm",
+                    )
+                )
+            elif isinstance(pitch, int | float) and not isinstance(pitch, bool) and float(w_out) > float(pitch):
+                issues.append(
+                    GeometryIssue(
+                        "OVERLAP_BLOCK_WALL",
+                        "error",
+                        f"Block {bid!r} wall outer_width_cm ({float(w_out):.4f} cm) exceeds block_pitch_cm ({float(pitch):.4f} cm)",
+                        f"block_walls.{bid}",
+                        suggested_fix=f"Reduce outer_width_cm to <= {float(pitch):.4f} cm or increase block_pitch_cm",
+                    )
+                )
+            if not isinstance(w_mat, str) or not w_mat.strip():
+                issues.append(
+                    GeometryIssue(
+                        "UNDEFINED_BLOCK_WALL_MATERIAL",
+                        "error",
+                        f"Block {bid!r} square-annulus wall requires an explicit material_id",
+                        f"block_walls.{bid}.material_id",
+                        suggested_fix="Assign an explicit catalog material_id to block_walls",
+                    )
+                )
         issues.extend(validate_cylindrical_clip_config(config))
         return issues
 
@@ -100,6 +149,7 @@ class SquarePrismaticBlockArchetype(CoreArchetype):
         height = float(config["height_cm"])
         grid: list[list[str]] = config["map"]
         block_channels: dict[str, list[dict[str, Any]]] = config.get("block_channels", {})
+        block_walls: dict[str, dict[str, Any]] = config.get("block_walls", {})
         nrows = len(grid)
         ncols = len(grid[0])
         gap_mat = resolve_material(config.get("gap_material_id"), materials)
@@ -134,6 +184,7 @@ class SquarePrismaticBlockArchetype(CoreArchetype):
                             materials,
                             background_material=gap_mat,
                             channel_placements=block_channels.get(cid),
+                            square_annulus_wall=block_walls.get(cid),
                         )
                     u_row.append(univ_cache[cid])
             lat_universes.append(u_row)

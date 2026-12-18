@@ -4,6 +4,7 @@ from physics.geometry.control.systems import (
     ControlElementPlacement,
     ControlSystem,
     ControlType,
+    InsertionDirection,
     ReferenceControlState,
 )
 
@@ -11,5 +12,6 @@ __all__ = [
     "ControlElementPlacement",
     "ControlSystem",
     "ControlType",
+    "InsertionDirection",
     "ReferenceControlState",
 ]

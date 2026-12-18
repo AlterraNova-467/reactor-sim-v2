@@ -44,6 +44,11 @@ class ReferenceControlState(StrEnum):
     USER_DEFINED_POSITION = "user_defined_position"
 
 
+class InsertionDirection(StrEnum):
+    TOP_ENTRY = "top_entry"
+    BOTTOM_ENTRY = "bottom_entry"
+
+
 @dataclass(frozen=True)
 class ControlElementPlacement:
     component_id: str
@@ -78,11 +83,17 @@ class ControlElementPlacement:
         if self.coating_thickness_cm is not None and float(self.coating_thickness_cm) <= 0.0:
             raise ValueError("coating_thickness_cm must be > 0 cm")
 
-    def active_z_bounds(self) -> tuple[float, float]:
-        """Axial [z_low, z_high] of the inserted absorber segment (top-entry insertion)."""
+    def active_z_bounds(self, insertion_direction: InsertionDirection) -> tuple[float, float]:
+        """Axial [z_low, z_high] of the inserted absorber segment for explicit top/bottom entry."""
+        if not isinstance(insertion_direction, InsertionDirection):
+            raise TypeError(
+                f"Explicit InsertionDirection ('top_entry' or 'bottom_entry') is required, got {insertion_direction!r}"
+            )
         length = float(self.z_top_cm) - float(self.z_bottom_cm)
         inserted_len = float(self.insertion_fraction) * length
-        return (float(self.z_top_cm) - inserted_len, float(self.z_top_cm))
+        if insertion_direction == InsertionDirection.TOP_ENTRY:
+            return (float(self.z_top_cm) - inserted_len, float(self.z_top_cm))
+        return (float(self.z_bottom_cm), float(self.z_bottom_cm) + inserted_len)
 
 
 @dataclass(frozen=True)
@@ -94,6 +105,7 @@ class ControlSystem:
     placements: tuple[ControlElementPlacement, ...]
     core_z_bottom_cm: float
     core_z_top_cm: float
+    insertion_direction: InsertionDirection | None = None
 
     def __post_init__(self) -> None:
         if not self.control_id or not self.control_id.strip():
@@ -105,6 +117,24 @@ class ControlSystem:
         issues: list[GeometryIssue] = []
         if not self.component_ids:
             issues.append(GeometryIssue("EMPTY_CONTROL_COMPONENTS", "error", "ControlSystem requires component_ids", self.control_id))
+        insertion_types = {
+            ControlType.INDIVIDUAL_RODS,
+            ControlType.ROD_CLUSTER,
+            ControlType.CRUCIFORM_BLADE,
+            ControlType.COMBINATION,
+        }
+        if self.control_type in insertion_types and self.insertion_direction is None:
+            issues.append(
+                GeometryIssue(
+                    "MISSING_INSERTION_DIRECTION",
+                    "error",
+                    f"ControlSystem {self.control_id!r} ({self.control_type.value}) requires an explicit "
+                    f"insertion_direction ('top_entry' or 'bottom_entry')",
+                    self.control_id,
+                    suggested_fix="Specify insertion_direction as InsertionDirection.TOP_ENTRY or InsertionDirection.BOTTOM_ENTRY",
+                    source_basis="M3-T03 (B4): control insertion direction is a user-defined input, never a default",
+                )
+            )
         for cid in self.component_ids:
             if cid not in subparts:
                 issues.append(
@@ -177,7 +207,8 @@ class ControlSystem:
 
             if self.control_type == ControlType.CRUCIFORM_BLADE:
                 assert p.blade_span_cm is not None and p.blade_thickness_cm is not None
-                z_lo, z_hi = p.active_z_bounds()
+                assert self.insertion_direction is not None
+                z_lo, z_hi = p.active_z_bounds(self.insertion_direction)
                 if z_hi <= z_lo:
                     continue
                 hs = 0.5 * float(p.blade_span_cm)
@@ -244,7 +275,7 @@ class ControlSystem:
                 z_lo, z_hi = (
                     (float(p.z_bottom_cm), float(p.z_top_cm))
                     if self.control_type == ControlType.BURNABLE_POISON_PINS
-                    else p.active_z_bounds()
+                    else p.active_z_bounds(self.insertion_direction)
                 )
                 if z_hi <= z_lo:
                     continue
@@ -254,9 +285,12 @@ class ControlSystem:
         return cells
 
     def to_design_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "control_id": self.control_id,
             "control_type": self.control_type.value,
             "component_ids": list(self.component_ids),
             "reference_state": self.reference_state.value,
         }
+        if self.insertion_direction is not None:
+            out["insertion_direction"] = self.insertion_direction.value
+        return out

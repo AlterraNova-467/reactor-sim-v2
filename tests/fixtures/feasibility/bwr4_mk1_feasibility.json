@@ -1460,6 +1460,13 @@
       "radial_layer_id": "bw.pressure_vessel",
       "radius_cm": 318.77,
       "surrounding_material_id": "coolant.h2o"
+    },
+    "block_walls": {
+      "bw.channel_box": {
+        "inner_width_cm": 13.40612,
+        "outer_width_cm": 13.81252,
+        "material_id": "clad.zircaloy_4"
+      }
     }
   },
   "axial_layers": [
@@ -2260,5 +2267,6 @@
       "clad_inner_radius_cm": 0.63373,
       "clad_outer_radius_cm": 0.71501
     }
-  ]
+  ],
+  "control_insertion_direction": "bottom_entry"
 }

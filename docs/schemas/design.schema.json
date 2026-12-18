@@ -283,6 +283,14 @@
                   "critical_search",
                   "user_defined_position"
                 ]
+              },
+              "insertion_direction": {
+                "type": "string",
+                "enum": [
+                  "top_entry",
+                  "bottom_entry"
+                ],
+                "description": "Explicit control element insertion direction (M3-T03, B4). User-defined input, never a default."
               }
             },
             "additionalProperties": false
