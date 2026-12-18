@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "calibration_status": "calibration_pending",
+  "calibration_ticket": "M3-T21",
+  "target_machine": "BiggestBlackbox",
+  "runtime_policy": "target_only_accuracy_wins",
+  "notes": "Preset particle and batch budgets are populated exclusively from measured M3-T21 calibration runs on BiggestBlackbox. No default or invented budgets exist; custom runs remain available immediately.",
+  "presets": {
+    "quick": {
+      "preset": "quick",
+      "status": "calibration_pending",
+      "runtime_target_s": 30,
+      "runtime_target_policy": "target_only_accuracy_wins",
+      "default_accuracy_tier": "screening",
+      "requires_six_sigma_trigger": false
+    },
+    "standard": {
+      "preset": "standard",
+      "status": "calibration_pending",
+      "runtime_target_s": 180,
+      "runtime_target_policy": "target_only_accuracy_wins",
+      "default_accuracy_tier": "verification",
+      "requires_six_sigma_trigger": true
+    },
+    "high": {
+      "preset": "high",
+      "status": "calibration_pending",
+      "runtime_target_s": 900,
+      "runtime_target_policy": "target_only_accuracy_wins",
+      "default_accuracy_tier": "verification",
+      "requires_six_sigma_trigger": true
+    }
+  },
+  "source_citation": "Reactor Sim v2 Builders Instructions (Rev 5), Sections 2.5 and 4.2 M3; measured budgets to be supplied by M3-T21 calibration on BiggestBlackbox",
+  "source_page_or_table": "Section 2.5 (Two-tier accuracy and presets) and Section 4.2 M3"
+}
