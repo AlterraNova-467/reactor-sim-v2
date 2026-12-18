@@ -4,7 +4,7 @@ Prepared by: Reactor Sim v2 Builder
 Reviewer: Nuclear engineer (read-only sign-off requested)
 Supervisor: Nova
 Date: 2026-12-18
-Branch: ticket/M2-T20 (off ticket/M2-T18, 71f4ce4)
+Branch: ticket/M2-T20 (off ticket/M2-T18, 71f4ce4); G1 fixed on ticket/M2-T20-g1 (off ticket/M2-T19) after Nova approval
 Spec basis: Builder's Instructions Rev 5, Sections 0.8 (NN-35), 0.9, 2.1, 2.3, and 4.2 M2 ("Pre-M2 geometry feasibility check: the archetypes and geometry features can represent AP1000, RBMK-1000, and BWR/4 Mk1 through the UI only. These are test fixtures, never templates.")
 
 ## 1. Scope and method
@@ -43,8 +43,8 @@ All lengths are in cm (Nuclear-SI, Section 2.1). Inch values from the sources we
 | Radial layers | water region, core barrel, downcomer, pressure vessel; contiguous, no errors | lateral reflector, shroud, biological shield tank; 2 radial gap warnings | downcomer water, pressure vessel; contiguous, no errors |
 | OpenMC build | builds; sampled points land in pellet, matrix water | builds; sampled points land in pellet, clad, carrier rod, pressure tube, graphite rings | builds |
 | Pin fuel-clad rules | pass | pass | pass |
-| Pre-run checks | 0 issues, run not blocked | 40 OVERLAP_BLOCK_CHANNELS errors (false positives, see gap G1) and 2 RADIAL_LAYER_GAP warnings (gap G5); run blocked | 0 issues, run not blocked |
-| Verdict | Feasible, with documented approximations A1-A4 | Representable as geometry, but pre-run check falsely blocks it (G1) and coolant inside the pressure tube is not represented (G2) | Feasible, with documented approximations B1-B4 |
+| Pre-run checks | 0 issues, run not blocked | 0 OVERLAP_BLOCK_CHANNELS errors after the G1 fix (was 40 false positives) and 2 RADIAL_LAYER_GAP warnings (gap G5); run not blocked | 0 issues, run not blocked |
+| Verdict | Feasible, with documented approximations A1-A4 | Representable as geometry; G1 resolved, and coolant inside the pressure tube is not represented (G2) | Feasible, with documented approximations B1-B4 |
 
 ## 4. Documented approximations
 
@@ -69,7 +69,7 @@ BWR/4 Mk1:
 
 ## 5. Gaps requiring a decision or follow-up
 
-- G1 (RBMK-1000, pre-run overlap check). `check_block_channel_web_clearances` compares channel centre distances with the sum of bounding radii. For an annular sub-part the bounding radius is the outer radius, so the pressure tube, graphite rings, and carrier rod are treated as solid disks. The pins and carrier rod that physically sit inside the tube bore are therefore reported as overlapping (40 OVERLAP_BLOCK_CHANNELS errors), and the run is blocked. Point sampling of the built OpenMC geometry confirms there is no physical overlap: the pin outer edge lies inside the tube inner radius. Proposed follow-up: extend the block web check to use annular inner and outer radii (a pin inside an annulus bore is not an overlap if its outer radius is below the annulus inner radius, and two concentric annuli do not overlap if their radial intervals are disjoint). This is a geometry-module change outside the M2-T20 allowed files and needs Nova approval.
+- G1 (RBMK-1000, pre-run overlap check): RESOLVED on ticket/M2-T20-g1. Originally, check_block_channel_web_clearances compared channel centre distances with the sum of bounding radii, so the annular pressure tube, graphite rings, and carrier rod were treated as solid disks of their outer radius, and the pins and carrier rod physically inside the tube bore were reported as overlapping (40 OVERLAP_BLOCK_CHANNELS errors). The block web check now evaluates annular channel sub-parts on their true [r_in, r_out] shells: two circular channel regions overlap only if their outer disks meet and neither lies wholly inside the bore of the other, and boundary contact between nested concentric shells that share a radius is not an overlap. Pairs of solid channels keep the original bounding-radius rule. The RBMK-1000 fixture now reports 0 OVERLAP_BLOCK_CHANNELS errors and is not blocked; only the 2 RADIAL_LAYER_GAP warnings (G5) remain. Unit tests cover a pin wholly inside an annular bore (not an overlap), a pin intersecting the shell (overlap), a pin outside the shell (not an overlap), nested concentric annuli (contact only, not an overlap), and offset annuli (overlap).
 - G2 (RBMK-1000, coolant inside the pressure tube). The bore of the annular pressure tube is filled by the block matrix material (graphite), not by coolant, because sibling channel placements subtract only the annulus itself. The built geometry therefore has graphite, not water, between the fuel pins inside the channel. Proposed follow-up: allow a placed annular channel to carry an interior fill, or support nested channel placements.
 - G3 (materials). Zr-1%Nb pin cladding and Zr-2.5%Nb pressure tubes and carrier rods are not in the shipped clad catalog. The fixtures reference `clad.zircaloy_2` as the nearest shipped zirconium alloy for geometry material-id resolution only. This is a catalog gap for Nuclear engineer review; no new material was created.
 - G4 (rectangular lattice versus cylindrical boundary). See A2. Applies to any core whose assembly grid corners fall outside the vessel.
@@ -78,6 +78,8 @@ BWR/4 Mk1:
 ## 6. Verification
 
 Run in the ticket/M2-T20 worktree on BiggestBlackbox. Results are recorded in the ticket report to Nova.
+
+G1 fix verification on ticket/M2-T20-g1: physics/tests/test_geometry_feasibility.py passes, including the new annular-versus-solid overlap unit tests and the RBMK-1000 check of 0 OVERLAP_BLOCK_CHANNELS errors; AP1000 and BWR/4 Mk1 pre-run checks remain clean.
 
 ## 7. Review status
 

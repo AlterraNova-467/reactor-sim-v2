@@ -36,6 +36,7 @@ from physics.geometry.axial import AxialStack
 from physics.geometry.blank_cells import check_blank_cells_before_run
 from physics.geometry.radial import RadialLayerStack
 from physics.geometry.registry import DEFAULT_REGISTRY
+from physics.geometry.shapes import AnnularShape
 from physics.geometry.subparts import SubPartLibrary
 
 
@@ -201,6 +202,39 @@ def check_lattice_coolant_clearance(
     return issues
 
 
+def _radial_extent(shape: Any) -> tuple[float, float, bool]:
+    """Return (inner_radius_cm, outer_radius_cm, is_annular_shell) for a channel sub-part shape.
+
+    An annular shell occupies only [inner_radius_cm, outer_radius_cm]; every other shape is
+    treated as a solid disk [0, bounding_radius_cm].
+    """
+    if isinstance(shape, AnnularShape):
+        return float(shape.inner_radius_cm), float(shape.outer_radius_cm), True
+    return 0.0, float(shape.bounding_radius_cm()), False
+
+
+def annular_shells_overlap(
+    center_distance_cm: float,
+    a_inner_cm: float,
+    a_outer_cm: float,
+    b_inner_cm: float,
+    b_outer_cm: float,
+) -> bool:
+    """Exact overlap test for two circular regions given by radial intervals [r_in, r_out].
+
+    A solid disk is the interval [0, r_out]. Two such regions overlap when their outer disks
+    meet (d <= r_out_a + r_out_b) and neither lies entirely inside the bore of the other
+    (d + r_out_b > r_in_a and d + r_out_a > r_in_b). Boundary contact, as for nested
+    concentric shells that share a radius, is not an overlap.
+    """
+    d = float(center_distance_cm)
+    if d > a_outer_cm + b_outer_cm:
+        return False
+    if a_inner_cm > 0.0 and d + b_outer_cm <= a_inner_cm:
+        return False
+    return not (b_inner_cm > 0.0 and d + a_outer_cm <= b_inner_cm)
+
+
 def check_block_channel_web_clearances(
     block_id: str,
     block_shape: str,
@@ -213,15 +247,15 @@ def check_block_channel_web_clearances(
     issues: list[GeometryIssue] = []
     half_span = 0.5 * float(block_span_cm)
 
-    resolved: list[tuple[str, float, float, float]] = []
+    resolved: list[tuple[str, float, float, float, float, bool]] = []
     for idx, ch in enumerate(channels):
         cid = ch["component_id"]
         if cid not in subparts:
             continue
-        r = subparts.require(cid).shape.bounding_radius_cm()
+        r_in, r, annular = _radial_extent(subparts.require(cid).shape)
         x = float(ch.get("x_cm", 0.0))
         y = float(ch.get("y_cm", 0.0))
-        resolved.append((f"{cid}[{idx}]", x, y, r))
+        resolved.append((f"{cid}[{idx}]", x, y, r, r_in, annular))
 
         if block_shape == "square":
             if abs(x) + r >= half_span or abs(y) + r >= half_span:
@@ -256,18 +290,25 @@ def check_block_channel_web_clearances(
                     break
 
     for i in range(len(resolved)):
-        name_i, xi, yi, ri = resolved[i]
+        name_i, xi, yi, ri, ri_in, ann_i = resolved[i]
         for j in range(i + 1, len(resolved)):
-            name_j, xj, yj, rj = resolved[j]
+            name_j, xj, yj, rj, rj_in, ann_j = resolved[j]
             dist = math.hypot(xi - xj, yi - yj)
             web = dist - (ri + rj)
-            if web <= 0.0:
+            if ann_i or ann_j:
+                # Annular shells are checked on their true [r_in, r_out] radial intervals, so a
+                # component lying wholly inside the bore of an annulus is not an overlap.
+                overlaps = annular_shells_overlap(dist, ri_in, ri, rj_in, rj)
+            else:
+                overlaps = web <= 0.0
+            if overlaps:
                 issues.append(
                     GeometryIssue(
                         "OVERLAP_BLOCK_CHANNELS",
                         "error",
                         f"Block {block_id!r}: channels {name_i} and {name_j} overlap "
-                        f"(center distance {dist:.4f} cm <= r1+r2 {ri + rj:.4f} cm)",
+                        f"(center distance {dist:.4f} cm; radial intervals "
+                        f"[{ri_in:.4f}, {ri:.4f}] and [{rj_in:.4f}, {rj:.4f}] cm)",
                         f"{block_id}:{name_i}<->{name_j}",
                         suggested_fix=f"Separate channel centers by more than {ri + rj:.4f} cm or reduce channel radii",
                         source_basis="Exact Euclidean circle clearance: sqrt((x1-x2)^2+(y1-y2)^2) - (r1+r2) > 0",

@@ -19,7 +19,12 @@ import pytest
 
 from physics.geometry.archetypes import register_builtin_archetypes
 from physics.geometry.axial import AxialLayer, AxialStack
-from physics.geometry.checks import check_concentric_pin_rules, run_prerun_geometry_checks
+from physics.geometry.checks import (
+    check_block_channel_web_clearances,
+    check_concentric_pin_rules,
+    run_prerun_geometry_checks,
+)
+from physics.geometry.checks.overlap_rules import annular_shells_overlap
 from physics.geometry.control.systems import (
     ControlElementPlacement,
     ControlSystem,
@@ -28,7 +33,8 @@ from physics.geometry.control.systems import (
 )
 from physics.geometry.radial import RadialLayer, RadialLayerRole, RadialLayerStack
 from physics.geometry.registry import DEFAULT_REGISTRY, MVP_ARCHETYPE_IDS
-from physics.geometry.subparts import SubPartLibrary
+from physics.geometry.shapes import AnnularShape, CircularShape
+from physics.geometry.subparts import SubPart, SubPartKind, SubPartLibrary
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = REPO_ROOT / "tests" / "fixtures" / "feasibility"
@@ -232,32 +238,131 @@ def test_bwr4_prerun_checks_clean() -> None:
     assert report.missing_material_count == 0
 
 
-def test_rbmk1000_prerun_reports_documented_annular_bounding_radius_gap() -> None:
-    """The M2-T10 block web check uses each channel's bounding radius.
+def test_rbmk1000_prerun_has_no_block_channel_overlap_after_g1_annular_fix() -> None:
+    """G1 resolved: annular channel sub-parts are checked on their true [r_in, r_out] shells.
 
-    An annular pressure tube therefore acts as a solid disk of its outer radius,
-    and the fuel pins physically located inside the tube bore are reported as
-    overlapping it. This is a documented feasibility gap, not a physical overlap.
+    The fuel pins and carrier rod sit inside the bore of the pressure tube and graphite
+    rings, and the nested concentric shells only touch at shared radii, so the RBMK-1000
+    fixture reports 0 OVERLAP_BLOCK_CHANNELS errors. The two RADIAL_LAYER_GAP warnings
+    (gap G5) remain.
     """
     fixture = load_fixture("rbmk1000_feasibility.json")
     report = prerun(fixture)
-    codes = {i.code for i in report.issues}
-    assert "OVERLAP_BLOCK_CHANNELS" in codes
-    assert codes <= {"OVERLAP_BLOCK_CHANNELS", "RADIAL_LAYER_GAP"}, codes
-    assert all(i.severity == "warning" for i in report.issues if i.code == "RADIAL_LAYER_GAP")
+    codes = [i.code for i in report.issues]
+    assert codes.count("OVERLAP_BLOCK_CHANNELS") == 0, [
+        i.message for i in report.issues if i.code == "OVERLAP_BLOCK_CHANNELS"
+    ]
+    assert set(codes) <= {"RADIAL_LAYER_GAP"}, codes
+    assert all(i.severity == "warning" for i in report.issues)
+    assert report.run_blocked is False
+    assert report.overlap_count == 0
     # Radial layer gaps are counted as undefined regions by the M2-T10 report.
     assert report.undefined_region_count == sum(1 for i in report.issues if i.code == "RADIAL_LAYER_GAP")
     assert report.missing_material_count == 0
-    # Confirm the reported overlaps are physically false: every flagged pair is a
-    # tube/ring annulus with an interior component inside its bore.
+    # Every fuel pin lies wholly inside the pressure tube bore.
     placements = fixture["archetype_config"]["block_channels"]["rb.fuel_block"]
     library = build_subparts(fixture)
     tube = library.require("rb.pressure_tube").shape
-    for p in placements:
-        if p["component_id"] == "rb.fuel_pin":
-            dist = math.hypot(p["x_cm"], p["y_cm"])
+    for pl in placements:
+        if pl["component_id"] == "rb.fuel_pin":
+            dist = math.hypot(pl["x_cm"], pl["y_cm"])
             pin_r = library.require("rb.fuel_pin").shape.bounding_radius_cm()
             assert dist + pin_r < tube.inner_radius_cm
+
+
+def _g1_library() -> SubPartLibrary:
+    return SubPartLibrary(
+        [
+            SubPart("tube", "Annular Tube", SubPartKind.CHANNEL, AnnularShape(4.0, 4.4), material_id="m_tube"),
+            SubPart("rings", "Annular Rings", SubPartKind.STRUCTURAL_ELEMENT, AnnularShape(4.4, 5.7), material_id="m_rings"),
+            SubPart("rod", "Annular Carrier Rod", SubPartKind.STRUCTURAL_ELEMENT, AnnularShape(0.625, 0.75), material_id="m_rod"),
+            SubPart("pin", "Solid Pin", SubPartKind.PIN, CircularShape(0.68), material_id="m_pin"),
+            SubPart("solid", "Solid Channel", SubPartKind.CHANNEL, CircularShape(2.0), material_id="m_solid"),
+        ]
+    )
+
+
+def _g1_overlaps(placements: list[dict[str, Any]]) -> list[str]:
+    issues = check_block_channel_web_clearances("blk", "square", 25.0, placements, _g1_library())
+    return [i.location for i in issues if i.code == "OVERLAP_BLOCK_CHANNELS"]
+
+
+def test_g1_pin_wholly_inside_annular_bore_is_not_an_overlap() -> None:
+    # Pin outer edge at 1.6 + 0.68 = 2.28 cm < tube inner radius 4.0 cm.
+    assert _g1_overlaps([
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "pin", "x_cm": 1.6, "y_cm": 0.0},
+    ]) == []
+    # Concentric solid pin inside the bore.
+    assert _g1_overlaps([
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "pin", "x_cm": 0.0, "y_cm": 0.0},
+    ]) == []
+    # Carrier rod annulus inside the bore.
+    assert _g1_overlaps([
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "rod", "x_cm": 0.0, "y_cm": 0.0},
+    ]) == []
+
+
+def test_g1_pin_intersecting_annular_shell_is_an_overlap() -> None:
+    # Pin outer edge at 3.6 + 0.68 = 4.28 cm, inside the tube shell [4.0, 4.4].
+    assert _g1_overlaps([
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "pin", "x_cm": 3.6, "y_cm": 0.0},
+    ]) == ["blk:tube[0]<->pin[1]"]
+    # Pin crossing the tube from outside: centre 4.6 cm, inner edge 3.92 cm < 4.0 cm.
+    assert _g1_overlaps([
+        {"component_id": "pin", "x_cm": 4.6, "y_cm": 0.0},
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+    ]) == ["blk:pin[0]<->tube[1]"]
+
+
+def test_g1_pin_outside_annular_shell_is_not_an_overlap() -> None:
+    # Pin inner edge at 6.5 - 0.68 = 5.82 cm > tube outer radius 4.4 cm.
+    assert _g1_overlaps([
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "pin", "x_cm": 6.5, "y_cm": 0.0},
+    ]) == []
+
+
+def test_g1_nested_concentric_annuli_touching_or_separated_are_not_overlaps() -> None:
+    # Tube [4.0, 4.4] and rings [4.4, 5.7] share the radius 4.4 cm (contact only).
+    assert _g1_overlaps([
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "rings", "x_cm": 0.0, "y_cm": 0.0},
+    ]) == []
+    # Offset rings whose shell crosses the tube shell is an overlap.
+    assert _g1_overlaps([
+        {"component_id": "tube", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "rings", "x_cm": 1.0, "y_cm": 0.0},
+    ]) == ["blk:tube[0]<->rings[1]"]
+
+
+def test_g1_solid_disk_channels_keep_bounding_radius_rule() -> None:
+    # Two solid disks of radius 2.0 cm with centres 3.0 cm apart overlap.
+    assert _g1_overlaps([
+        {"component_id": "solid", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "solid", "x_cm": 3.0, "y_cm": 0.0},
+    ]) == ["blk:solid[0]<->solid[1]"]
+    # Solid disk inside an annular bore is not an overlap; a solid disk crossing it is.
+    assert _g1_overlaps([
+        {"component_id": "rings", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "solid", "x_cm": 0.0, "y_cm": 0.0},
+    ]) == []
+    assert _g1_overlaps([
+        {"component_id": "rings", "x_cm": 0.0, "y_cm": 0.0},
+        {"component_id": "solid", "x_cm": 3.0, "y_cm": 0.0},
+    ]) == ["blk:rings[0]<->solid[1]"]
+
+
+def test_g1_annular_shells_overlap_predicate() -> None:
+    assert annular_shells_overlap(0.0, 4.0, 4.4, 0.0, 0.68) is False
+    assert annular_shells_overlap(3.6, 4.0, 4.4, 0.0, 0.68) is True
+    assert annular_shells_overlap(0.0, 4.0, 4.4, 4.4, 5.7) is False
+    assert annular_shells_overlap(0.0, 4.0, 4.4, 4.3, 5.7) is True
+    assert annular_shells_overlap(9.0, 4.0, 4.4, 4.0, 4.4) is False
+    assert annular_shells_overlap(3.0, 0.0, 2.0, 0.0, 2.0) is True
 
 
 def test_ap1000_counts_match_cited_core() -> None:

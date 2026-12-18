@@ -2,6 +2,14 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [M2-T20-g1] - 2026-12-18
+
+### Fixed
+- M2-T20 G1 (Nova approved): check_block_channel_web_clearances in physics/geometry/checks/overlap_rules.py now checks annular channel sub-parts on their true [r_in, r_out] shells instead of solid outer-radius disks, so a component wholly inside the bore of an annular shell is not reported as overlapping and nested concentric shells that only touch at a shared radius are not overlaps. Pairs of solid channels keep the original bounding-radius rule. The RBMK-1000 feasibility fixture now reports 0 OVERLAP_BLOCK_CHANNELS errors and is not blocked by the pre-run checks.
+
+### Changed
+- M2-T20 G1: Replaced the RBMK-1000 documented-gap test in physics/tests/test_geometry_feasibility.py with a test asserting 0 OVERLAP_BLOCK_CHANNELS errors, and added annular-versus-solid overlap unit tests. Updated docs/M2_T20_Geometry_Feasibility_Report.md to record G1 as resolved.
+
 ## [M2-T19] - 2026-12-18
 
 ### Fixed
