@@ -33,6 +33,7 @@ from physics.neutronics.model_builder import (
     MATERIALS_DIR,
     build_full_core_openmc_model,
 )
+from physics.neutronics.tallies import TallyConfig, TallyMetadata, extract_tally_summary
 from physics.neutronics.verification import (
     ONE_SIGMA_KEFF_THRESHOLD,
     PresetName,
@@ -99,6 +100,8 @@ class EigenvalueRunConfig:
     trigger_batch_interval: int = 5
     timeout_s: float = 600.0
     openmc_exec: str | None = None
+    tally_config: TallyConfig | None = None
+    thermal_power_W: float | None = None
 
 
 @dataclass(frozen=True)
@@ -293,6 +296,7 @@ def run_openmc_eigenvalue(
     target_batches = int(config.batches)
     run_batches = target_batches
     library_name_used: str = config.library_name or "ENDF/B-VIII.0"
+    tally_metadata: TallyMetadata | None = None
 
     if resume_from_checkpoint:
         job_dir = jobs_root / run_id
@@ -307,6 +311,10 @@ def run_openmc_eigenvalue(
         xml_dir = job_folder.openmc_xml_dir
         library_name_used = str(ckpt.state.get("library_name") or library_name_used)
         _update_settings_xml_batches(xml_dir / "settings.xml", target_batches)
+        if job_folder.provenance_path.exists():
+            _p0 = json.loads(job_folder.provenance_path.read_text(encoding="utf-8"))
+            if isinstance(_p0.get("tally_metadata"), dict):
+                tally_metadata = TallyMetadata.from_dict(_p0["tally_metadata"])
     else:
         report = run_prerun_gate(
             design_snapshot,
@@ -341,8 +349,10 @@ def run_openmc_eigenvalue(
             keff_trigger_std_dev=config.keff_trigger_std_dev,
             trigger_max_batches=config.trigger_max_batches,
             trigger_batch_interval=config.trigger_batch_interval,
+            tally_config=config.tally_config,
         )
         job_folder = build_res.job_folder
+        tally_metadata = build_res.tally_metadata
         xml_dir = build_res.openmc_xml_dir
         library_name_used = build_res.library.name
 
@@ -666,7 +676,12 @@ def run_openmc_eigenvalue(
             keff_six_sigma = float(6.0 * keff_std)
             entropy_arr = [float(x) for x in sp.entropy.tolist()] if sp.entropy is not None else []
             completed_batches = int(sp.current_batch)
-            tally_summary = _extract_tallies_summary(sp, run_id)
+            tally_summary = extract_tally_summary(
+                sp,
+                run_id,
+                tally_metadata,
+                thermal_power_W=config.thermal_power_W,
+            )
 
         entropy_assessment = evaluate_shannon_entropy_convergence(
             entropy_arr,
@@ -758,6 +773,8 @@ def run_openmc_eigenvalue(
             json.dumps(result_summary, indent=2) + "\n",
             encoding="utf-8",
         )
+        tally_summary["accuracy_tier"] = effective_tier
+        tally_summary["verified"] = verified_val
         job_folder.tally_summary_path.write_text(
             json.dumps(tally_summary, indent=2) + "\n",
             encoding="utf-8",

@@ -1,0 +1,621 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/tally_summary.schema.json",
+  "title": "Reactor Sim v2 tally_summary.json",
+  "description": "Neutronics tally summary with full float64 means, 1-sigma uncertainties, normalization basis, 3D mesh data, radial/axial profiles, and energy spectrum (Section 2.5).",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    }
+  ],
+  "required": [
+    "schema_version",
+    "run_id",
+    "accuracy_tier",
+    "verified",
+    "tallies"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "accuracy_tier": {
+      "type": "string",
+      "enum": [
+        "screening",
+        "verification"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "proposed_uncertainty_thresholds": {
+      "type": "object"
+    },
+    "normalization": {
+      "type": "object",
+      "required": [
+        "basis",
+        "energy_score",
+        "ev_to_joules",
+        "core_kappa_fission_eV_per_source",
+        "core_kappa_fission_std_dev_eV_per_source",
+        "source_rate_n_per_s",
+        "source_rate_std_dev_n_per_s",
+        "power_scale_W_per_eV",
+        "power_scale_std_dev_W_per_eV",
+        "power_unit",
+        "flux_unit",
+        "linear_power_unit"
+      ],
+      "properties": {
+        "basis": {
+          "type": "string",
+          "enum": [
+            "thermal_power_W",
+            "per_source_particle"
+          ]
+        },
+        "energy_score": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ev_to_joules": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "thermal_power_W": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "thermal_power_MWth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "core_kappa_fission_eV_per_source": {
+          "type": "number",
+          "minimum": 0
+        },
+        "core_kappa_fission_std_dev_eV_per_source": {
+          "type": "number",
+          "minimum": 0
+        },
+        "source_rate_n_per_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "source_rate_std_dev_n_per_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "power_scale_W_per_eV": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "power_scale_std_dev_W_per_eV": {
+          "type": "number",
+          "minimum": 0
+        },
+        "power_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "flux_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linear_power_unit": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "pin_cell_fission_power": {
+      "type": "object",
+      "required": [
+        "unit",
+        "cell_count",
+        "total_power",
+        "cells"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cell_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_power": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "cell_id",
+              "cell_name",
+              "power",
+              "std_dev"
+            ],
+            "properties": {
+              "cell_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "cell_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "power": {
+                "type": "number",
+                "minimum": 0
+              },
+              "std_dev": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "assembly_fission_power": {
+      "type": "object",
+      "required": [
+        "unit",
+        "dimension_xy",
+        "index_order",
+        "x_edges_cm",
+        "y_edges_cm",
+        "x_centers_cm",
+        "y_centers_cm",
+        "power",
+        "std_dev",
+        "relative_power",
+        "relative_std_dev"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimension_xy": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "index_order": {
+          "const": "y_x"
+        },
+        "x_edges_cm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "y_edges_cm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "x_centers_cm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "y_centers_cm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "power": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "std_dev": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "relative_power": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "relative_std_dev": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "radial_power_profile": {
+      "type": "object",
+      "required": [
+        "unit",
+        "ring_count",
+        "rings"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ring_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ring_index",
+              "r_inner_cm",
+              "r_outer_cm",
+              "r_center_cm",
+              "active_bin_count",
+              "mean_bin_power",
+              "std_dev",
+              "relative_power",
+              "relative_std_dev"
+            ],
+            "properties": {
+              "ring_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "r_inner_cm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "r_outer_cm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "r_center_cm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "active_bin_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "mean_bin_power": {
+                "type": "number",
+                "minimum": 0
+              },
+              "std_dev": {
+                "type": "number",
+                "minimum": 0
+              },
+              "relative_power": {
+                "type": "number",
+                "minimum": 0
+              },
+              "relative_std_dev": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mesh_3d_flux_heating": {
+      "type": "object",
+      "required": [
+        "mesh",
+        "flux",
+        "fission_power",
+        "heating_local"
+      ],
+      "properties": {
+        "mesh": {
+          "type": "object",
+          "required": [
+            "lower_left_cm",
+            "upper_right_cm",
+            "dimension_xyz",
+            "shape_zyx",
+            "index_order",
+            "voxel_volume_cm3",
+            "x_edges_cm",
+            "y_edges_cm",
+            "z_edges_cm"
+          ],
+          "properties": {
+            "lower_left_cm": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "upper_right_cm": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "dimension_xyz": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "shape_zyx": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "index_order": {
+              "const": "z_y_x"
+            },
+            "voxel_volume_cm3": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "x_edges_cm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "y_edges_cm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "z_edges_cm": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "flux": {
+          "$ref": "#/$defs/vector_field"
+        },
+        "fission_power": {
+          "$ref": "#/$defs/vector_field"
+        },
+        "heating_local": {
+          "$ref": "#/$defs/vector_field"
+        }
+      },
+      "additionalProperties": false
+    },
+    "axial_power_profile": {
+      "type": "object",
+      "required": [
+        "unit",
+        "linear_power_unit",
+        "axial_zones",
+        "dz_cm",
+        "z_edges_cm",
+        "z_centers_cm",
+        "power",
+        "std_dev",
+        "linear_power",
+        "linear_power_std_dev",
+        "relative_power",
+        "relative_std_dev"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linear_power_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "axial_zones": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 20
+        },
+        "dz_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "z_edges_cm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "z_centers_cm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "power": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "std_dev": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "linear_power": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "linear_power_std_dev": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "relative_power": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "relative_std_dev": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "flux_spectrum": {
+      "type": "object"
+    },
+    "peaking_and_hot_pin": {
+      "type": "object"
+    },
+    "tallies": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "scores",
+          "mean",
+          "std_dev"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mean": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "std_dev": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "no_null": {
+      "description": "Recursively forbids null (placeholder) values.",
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    },
+    "vector_field": {
+      "type": "object",
+      "required": [
+        "unit",
+        "mean",
+        "std_dev"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mean": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "std_dev": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -31,6 +31,7 @@ from physics.neutronics.library import (
     select_nuclear_data_library,
 )
 from physics.neutronics.materials_builder import BuiltMaterialRecord, build_openmc_material
+from physics.neutronics.tallies import TallyConfig, TallyMetadata, build_neutronics_tallies
 from physics.worker.job_folder import JobFolder
 
 
@@ -44,6 +45,7 @@ class ModelBuildResult:
     tallies_xml: Path
     library: NuclearDataSelection
     material_records: dict[str, BuiltMaterialRecord]
+    tally_metadata: TallyMetadata | None = None
     full_core_enforced: bool = True
     symmetry_editing_only: bool = True
 
@@ -231,6 +233,7 @@ def build_full_core_openmc_model(
     keff_trigger_std_dev: float | None = None,
     trigger_max_batches: int | None = None,
     trigger_batch_interval: int = 5,
+    tally_config: TallyConfig | None = None,
 ) -> ModelBuildResult:
     """Build a full-core 3D OpenMC model and write XML inputs into jobs/<run_id>/openmc_xml/.
 
@@ -332,7 +335,21 @@ def build_full_core_openmc_model(
             "threshold": float(keff_trigger_std_dev),
         }
 
-    tallies = openmc.Tallies()
+    tally_metadata: TallyMetadata | None = None
+    if tally_config is not None and tally_config.enable_tallies:
+        fuel_openmc_ids = {
+            built.openmc_material.id
+            for mid, built in built_records.items()
+            if mid.startswith('fuel.') or catalog[mid].get("category") == "fuel"
+        }
+        tallies, tally_metadata = build_neutronics_tallies(
+            geometry,
+            raw_config,
+            fuel_openmc_ids,
+            tally_config,
+        )
+    else:
+        tallies = openmc.Tallies()
 
     # Initialize immutable P.7 job folder and export XMLs
     job_folder = JobFolder.initialize(jobs_root, run_id, design_snapshot)
@@ -367,6 +384,8 @@ def build_full_core_openmc_model(
         }
         for mid, b in built_records.items()
     }
+    if tally_metadata is not None:
+        prov["tally_metadata"] = tally_metadata.to_dict()
     job_folder.provenance_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
 
     return ModelBuildResult(
@@ -378,4 +397,5 @@ def build_full_core_openmc_model(
         tallies_xml=tallies_xml,
         library=library,
         material_records=built_records,
+        tally_metadata=tally_metadata,
     )

@@ -135,3 +135,4 @@ All notable changes to Reactor Sim v2 are documented in this file.
 
 ## [M2-T18] - 2026-12-18
 - Added tests/test_no_templates.py covering full shipped data/ provenance scan (70 files) and Section 0.9/2.4 no-template and no-hand-defined-material UI checks.
+- M3-T11: Added neutronics tallies (pin/cell/assembly fission power, 3D regular mesh flux & heating, radial & axial 10-20 zone profiles), thermal-power normalization, tally_summary.schema.json, and proposed tally uncertainty thresholds doc for Nuclear engineer M3-T22 review.
