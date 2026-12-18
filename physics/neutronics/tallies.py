@@ -2,7 +2,10 @@
 
 Implements Section 2.5 MVP neutronics tallies:
 - Core-total normalization tally (kappa-fission, fission, heating-local)
-- Pin / fuel-cell fission power tally (CellFilter over fissionable fuel cells)
+- Per-physical-pin-instance fission power tally (CellInstanceFilter over all physical fuel
+  pin instances via geometry.determine_paths(), e.g. 41,448 pins in AP1000)
+- Per-physical-pin-instance axial Z-zone fission power tally (MeshFilter(axial_mesh) x
+  CellInstanceFilter) for exact hot-pin q'(z) and 3D pin-axial F_Q
 - Assembly / channel 2D fission power tally (RegularMesh aligned to core grid)
 - 3D regular mesh flux and heating/power tally (nx x ny x n_axial_zones, viewer-ready)
 - Radial power profile (concentric radial rings derived from 2D core mesh)
@@ -15,12 +18,16 @@ normalization basis.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+import re
+import warnings
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import openmc
 
+from physics.neutronics.peaking import compute_peaking_factor
 from physics.neutronics.spectrum import (
     ResolvedGroupStructure,
     build_flux_spectrum_tally,
@@ -35,6 +42,12 @@ AXIAL_ZONES_MIN: int = 10
 AXIAL_ZONES_MAX: int = 20
 DEFAULT_AXIAL_ZONES: int = 16
 DEFAULT_RADIAL_RINGS: int = 8
+
+# Maximum bin count to echo verbatim into summary["tallies"] raw traceability map
+RAW_TALLY_MAX_BINS: int = 4096
+TOP_PINS_LIMIT: int = 20
+
+_LATTICE_TOKEN_RE = re.compile(r"^l(d+)(([^)]+))$")
 
 # Proposed tally relative 1-sigma uncertainty thresholds for Nuclear engineer review (M3-T22).
 # Single named setting, not silently enforced as a hard pass/fail gate until signed off.
@@ -109,6 +122,23 @@ class TallyMetadata:
     fuel_cell_names: dict[int, str]
     thermal_power_W: float | None
     spectrum_structure: ResolvedGroupStructure | None = None
+    fuel_cell_instance_counts: dict[int, int] = field(default_factory=dict)
+    fuel_instance_xy_cm: tuple[tuple[float, float], ...] | None = field(
+        default=None, repr=False, compare=False
+    )
+
+    def total_fuel_instances(self) -> int:
+        if self.fuel_cell_instance_counts:
+            return sum(int(self.fuel_cell_instance_counts.get(cid, 1)) for cid in self.fuel_cell_ids)
+        return len(self.fuel_cell_ids)
+
+    def fuel_cell_instances(self) -> list[tuple[int, int]]:
+        pairs: list[tuple[int, int]] = []
+        for cid in self.fuel_cell_ids:
+            n_inst = int(self.fuel_cell_instance_counts.get(cid, 1))
+            for inst in range(n_inst):
+                pairs.append((int(cid), inst))
+        return pairs
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -120,6 +150,9 @@ class TallyMetadata:
             "radial_rings": int(self.radial_rings),
             "fuel_cell_ids": list(self.fuel_cell_ids),
             "fuel_cell_names": {str(k): v for k, v in self.fuel_cell_names.items()},
+            "fuel_cell_instance_counts": {
+                str(k): int(v) for k, v in self.fuel_cell_instance_counts.items()
+            },
             "thermal_power_W": float(self.thermal_power_W) if self.thermal_power_W is not None else None,
             "spectrum_structure": (
                 self.spectrum_structure.to_metadata_dict()
@@ -143,6 +176,9 @@ class TallyMetadata:
             radial_rings=int(raw["radial_rings"]),
             fuel_cell_ids=tuple(int(i) for i in raw.get("fuel_cell_ids", [])),
             fuel_cell_names={int(k): str(v) for k, v in raw.get("fuel_cell_names", {}).items()},
+            fuel_cell_instance_counts={
+                int(k): int(v) for k, v in raw.get("fuel_cell_instance_counts", {}).items()
+            },
             thermal_power_W=(
                 float(raw["thermal_power_W"]) if raw.get("thermal_power_W") is not None else None
             ),
@@ -186,17 +222,113 @@ def resolve_core_bounding_box(
     return ((-r, -r, -hz), (r, r, hz), (10, 10))
 
 
-def _collect_fuel_cells(
+def _resolve_instance_xy_cm(
+    path: str,
+    cells: dict[int, openmc.Cell],
+    lattices: dict[int, openmc.Lattice],
+) -> tuple[float, float]:
+    """Compute exact world (x, y) center in cm for an OpenMC cell instance path."""
+    x = 0.0
+    y = 0.0
+    leaf_cell: openmc.Cell | None = None
+    for tok in path.split("->"):
+        if tok.startswith("c"):
+            cid = int(tok[1:])
+            cell = cells.get(cid)
+            if cell is not None:
+                leaf_cell = cell
+                if cell.translation is not None:
+                    x += float(cell.translation[0])
+                    y += float(cell.translation[1])
+        elif tok.startswith("l"):
+            m = _LATTICE_TOKEN_RE.match(tok)
+            if m:
+                lid = int(m.group(1))
+                lat = lattices.get(lid)
+                idx_parts = [int(p.strip()) for p in m.group(2).split(",")]
+                if isinstance(lat, openmc.RectLattice) and len(idx_parts) >= 2:
+                    ix, iy = idx_parts[0], idx_parts[1]
+                    x += float(lat.lower_left[0]) + (ix + 0.5) * float(lat.pitch[0])
+                    y += float(lat.lower_left[1]) + (iy + 0.5) * float(lat.pitch[1])
+                elif isinstance(lat, openmc.HexLattice):
+                    x += float(lat.center[0])
+                    y += float(lat.center[1])
+    if leaf_cell is not None and leaf_cell.region is not None:
+        bbox = leaf_cell.bounding_box
+        lx, ly = float(bbox.lower_left[0]), float(bbox.lower_left[1])
+        ux, uy = float(bbox.upper_right[0]), float(bbox.upper_right[1])
+        if math.isfinite(lx) and math.isfinite(ux):
+            x += 0.5 * (lx + ux)
+        if math.isfinite(ly) and math.isfinite(uy):
+            y += 0.5 * (ly + uy)
+    return (x, y)
+
+
+def _collect_fuel_cell_instances(
     geometry: openmc.Geometry,
     fuel_openmc_material_ids: set[int],
-) -> list[openmc.Cell]:
+) -> tuple[
+    list[openmc.Cell],
+    list[tuple[int, int]],
+    dict[int, int],
+    tuple[tuple[float, float], ...],
+]:
+    """Resolve all physical fuel cell instances (cell_id, instance) and world (x, y) centers."""
+    geometry.determine_paths()
     cells = geometry.get_all_cells()
+    lattices = geometry.get_all_lattices()
+
     fuel_cells: list[openmc.Cell] = []
     for cid in sorted(cells.keys()):
         cell = cells[cid]
         if isinstance(cell.fill, openmc.Material) and cell.fill.id in fuel_openmc_material_ids:
             fuel_cells.append(cell)
-    return fuel_cells
+
+    instances: list[tuple[int, int]] = []
+    instance_counts: dict[int, int] = {}
+    xy_list: list[tuple[float, float]] = []
+
+    for cell in fuel_cells:
+        n_inst = int(cell.num_instances)
+        if n_inst <= 0:
+            continue
+        cid = int(cell.id)
+        instance_counts[cid] = n_inst
+        paths = cell.paths
+        for inst in range(n_inst):
+            instances.append((cid, inst))
+            if inst < len(paths):
+                xy_list.append(_resolve_instance_xy_cm(paths[inst], cells, lattices))
+            else:
+                xy_list.append((0.0, 0.0))
+
+    active_fuel_cells = [c for c in fuel_cells if int(c.id) in instance_counts]
+    return active_fuel_cells, instances, instance_counts, tuple(xy_list)
+
+
+def _load_xy_for_pairs_from_xml(
+    statepoint_path: Path,
+    target_pairs: set[tuple[int, int]],
+) -> dict[tuple[int, int], tuple[float, float]]:
+    """Lazily resolve world (x, y) centers for specific (cell_id, instance) pairs from geometry.xml."""
+    xml_dir = statepoint_path.parent
+    geom_xml = xml_dir / "geometry.xml"
+    mat_xml = xml_dir / "materials.xml"
+    if not geom_xml.exists() or not mat_xml.exists():
+        return {}
+    result: dict[tuple[int, int], tuple[float, float]] = {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        mats = openmc.Materials.from_xml(str(mat_xml))
+        geom = openmc.Geometry.from_xml(path=str(geom_xml), materials=mats)
+        geom.determine_paths()
+        cells = geom.get_all_cells()
+        lattices = geom.get_all_lattices()
+        for cid, inst in target_pairs:
+            cell = cells.get(cid)
+            if cell is not None and inst < len(cell.paths):
+                result[(cid, inst)] = _resolve_instance_xy_cm(cell.paths[inst], cells, lattices)
+    return result
 
 
 def build_neutronics_tallies(
@@ -211,7 +343,9 @@ def build_neutronics_tallies(
     nx_3d, ny_3d = config.mesh_xy_dimension if config.mesh_xy_dimension is not None else asm_xy
     nz = int(config.axial_zones)
 
-    fuel_cells = _collect_fuel_cells(geometry, fuel_openmc_material_ids)
+    fuel_cells, fuel_instances, instance_counts, instance_xy_cm = _collect_fuel_cell_instances(
+        geometry, fuel_openmc_material_ids
+    )
     fuel_cell_ids = tuple(int(c.id) for c in fuel_cells)
     fuel_cell_names = {int(c.id): str(c.name or f"cell_{c.id}") for c in fuel_cells}
 
@@ -222,12 +356,25 @@ def build_neutronics_tallies(
     t_norm.scores = ["kappa-fission", "fission", "heating-local"]
     tallies.append(t_norm)
 
-    # 2. Pin / fuel-cell fission power tally
-    if config.include_pin_cell_tally and fuel_cells:
+    # Shared 1D axial RegularMesh (10-20 zones) used by axial_power_profile and pin_axial_fission_power
+    axial_mesh = openmc.RegularMesh(name="axial_1d_mesh")
+    axial_mesh.lower_left = list(ll)
+    axial_mesh.upper_right = list(ur)
+    axial_mesh.dimension = [1, 1, nz]
+
+    # 2. True per-physical-pin-instance fission power & axial Z-zone power tallies
+    if config.include_pin_cell_tally and fuel_instances:
+        cif = openmc.CellInstanceFilter(fuel_instances)
+
         t_cell = openmc.Tally(name="cell_fission_power")
-        t_cell.filters = [openmc.CellFilter(fuel_cells)]
+        t_cell.filters = [cif]
         t_cell.scores = ["kappa-fission", "fission"]
         tallies.append(t_cell)
+
+        t_pin_axial = openmc.Tally(name="pin_axial_fission_power")
+        t_pin_axial.filters = [openmc.MeshFilter(axial_mesh), cif]
+        t_pin_axial.scores = ["kappa-fission"]
+        tallies.append(t_pin_axial)
 
     # 3. Assembly / channel 2D fission power tally
     asm_mesh = openmc.RegularMesh(name="assembly_2d_mesh")
@@ -239,7 +386,7 @@ def build_neutronics_tallies(
     t_asm.scores = ["kappa-fission", "fission"]
     tallies.append(t_asm)
 
-    # 4. 3D regular mesh flux and heating/power tally (feeds 3D viewer and M3-T13 peaking)
+    # 4. 3D regular mesh flux and heating/power tally (feeds 3D viewer)
     mesh_3d = openmc.RegularMesh(name="core_3d_mesh")
     mesh_3d.lower_left = list(ll)
     mesh_3d.upper_right = list(ur)
@@ -250,10 +397,6 @@ def build_neutronics_tallies(
     tallies.append(t_mesh3d)
 
     # 5. 1D axial power profile tally (10-20 axial zones)
-    axial_mesh = openmc.RegularMesh(name="axial_1d_mesh")
-    axial_mesh.lower_left = list(ll)
-    axial_mesh.upper_right = list(ur)
-    axial_mesh.dimension = [1, 1, nz]
     t_axial = openmc.Tally(name="axial_power_profile")
     t_axial.filters = [openmc.MeshFilter(axial_mesh)]
     t_axial.scores = ["kappa-fission", "fission"]
@@ -279,6 +422,8 @@ def build_neutronics_tallies(
         fuel_cell_names=fuel_cell_names,
         thermal_power_W=float(config.thermal_power_W) if config.thermal_power_W is not None else None,
         spectrum_structure=resolved_spec,
+        fuel_cell_instance_counts=instance_counts,
+        fuel_instance_xy_cm=instance_xy_cm,
     )
     return tallies, meta
 
@@ -373,6 +518,27 @@ def _relative_profile(
     return rel, rel_std
 
 
+def _build_pin_instance_record(
+    idx: int,
+    cid: int,
+    inst: int,
+    cell_name: str,
+    xy_cm: tuple[float, float],
+    power: float,
+    std_dev: float,
+) -> dict[str, Any]:
+    return {
+        "instance_index": int(idx),
+        "cell_id": int(cid),
+        "instance": int(inst),
+        "cell_name": str(cell_name),
+        "pin_id": f"cell_{cid}_inst_{inst}",
+        "center_xy_cm": [float(xy_cm[0]), float(xy_cm[1])],
+        "power": float(power),
+        "std_dev": float(std_dev),
+    }
+
+
 def extract_tally_summary(
     sp: openmc.StatePoint,
     run_id: str,
@@ -387,9 +553,12 @@ def extract_tally_summary(
         str(t.name or f"tally_{tid}"): t for tid, t in sp.tallies.items()
     }
 
-    # Preserve raw tallies map for full traceability
+    # Preserve compact raw tallies map for traceability (skip huge per-pin-instance arrays
+    # whose structured extractions live under pin_cell_fission_power)
     raw_tallies: dict[str, Any] = {}
     for tid, tally in sp.tallies.items():
+        if int(tally.mean.size) > RAW_TALLY_MAX_BINS:
+            continue
         raw_tallies[str(tid)] = {
             "name": str(tally.name or f"tally_{tid}"),
             "scores": [str(s) for s in tally.scores],
@@ -428,35 +597,145 @@ def extract_tally_summary(
     p_unit = str(norm["power_unit"])
     f_unit = str(norm["flux_unit"])
 
-    # 1. Pin / fuel-cell fission power
+    ll = metadata.core_lower_left_cm
+    ur = metadata.core_upper_right_cm
+    nz_ax = int(metadata.axial_zones)
+    z_edges = np.linspace(ll[2], ur[2], nz_ax + 1, dtype=np.float64)
+    z_centers = 0.5 * (z_edges[:-1] + z_edges[1:])
+    dz_cm = float((ur[2] - ll[2]) / nz_ax)
+
+    # 1. True per-physical-pin-instance fission power & axial Z-zone power
     if "cell_fission_power" in by_name:
         t_cell = by_name["cell_fission_power"]
         c_kf, c_kf_std = _extract_score_arrays(t_cell, "kappa-fission")
         c_pow = c_kf * scale
-        # For fixed-power normalization, propagate local tally std directly (plus scale term)
         c_pow_std = _propagate_product_std(c_kf, c_kf_std, scale, scale_std)
-        cells_list: list[dict[str, Any]] = []
-        for idx, cid in enumerate(metadata.fuel_cell_ids):
-            if idx >= len(c_pow):
-                break
-            cells_list.append(
-                {
-                    "cell_id": int(cid),
-                    "cell_name": str(metadata.fuel_cell_names.get(cid, f"cell_{cid}")),
-                    "power": float(c_pow[idx]),
-                    "std_dev": float(c_pow_std[idx]),
-                }
+        n_instances = int(c_pow.size)
+
+        # Read exact (cell_id, instance) bins from CellInstanceFilter if present
+        pairs: list[tuple[int, int]]
+        try:
+            cif = t_cell.find_filter(openmc.CellInstanceFilter)
+            pairs = [(int(row[0]), int(row[1])) for row in cif.bins]
+        except ValueError:
+            pairs = metadata.fuel_cell_instances()
+
+        if len(pairs) != n_instances:
+            pairs = metadata.fuel_cell_instances()[:n_instances]
+
+        hot_idx = int(np.argmax(c_pow)) if n_instances > 0 else 0
+        top_order = np.argsort(c_pow)[::-1][: min(TOP_PINS_LIMIT, n_instances)]
+
+        # Also check pin_axial_fission_power before resolving coordinates so we do at most one XML load
+        pz_pow: np.ndarray | None = None
+        pz_std: np.ndarray | None = None
+        f_q_pin = None
+        iz_q = 0
+        inst_q = 0
+        if "pin_axial_fission_power" in by_name and n_instances > 0:
+            t_pz = by_name["pin_axial_fission_power"]
+            pz_kf, pz_kf_std = _extract_score_arrays(t_pz, "kappa-fission")
+            if int(pz_kf.size) == nz_ax * n_instances:
+                pz_pow = (pz_kf * scale).reshape((nz_ax, n_instances))
+                pz_std = _propagate_product_std(pz_kf, pz_kf_std, scale, scale_std).reshape(
+                    (nz_ax, n_instances)
+                )
+                f_q_pin = compute_peaking_factor(pz_pow, pz_std, exclude_zeros=False)
+                iz_q, inst_q = divmod(int(f_q_pin.peak_flat_index), n_instances)
+
+        # Resolve world (x, y) coordinates for hot pin, top pins, and 3D peak pin
+        needed_indices = {int(hot_idx)} | {int(i) for i in top_order.tolist()}
+        if f_q_pin is not None:
+            needed_indices.add(int(inst_q))
+
+        xy_map: dict[int, tuple[float, float]] = {}
+        if (
+            metadata.fuel_instance_xy_cm is not None
+            and len(metadata.fuel_instance_xy_cm) == n_instances
+        ):
+            for idx in needed_indices:
+                xy_map[idx] = metadata.fuel_instance_xy_cm[idx]
+        else:
+            sp_file = Path(str(sp._f.filename))
+            pair_to_xy = _load_xy_for_pairs_from_xml(
+                sp_file, {pairs[idx] for idx in needed_indices if idx < len(pairs)}
             )
-        summary["pin_cell_fission_power"] = {
+            for idx in needed_indices:
+                xy_map[idx] = pair_to_xy.get(pairs[idx], (0.0, 0.0)) if idx < len(pairs) else (0.0, 0.0)
+
+        hot_cid, hot_inst = pairs[hot_idx] if n_instances > 0 else (0, 0)
+        hot_record = _build_pin_instance_record(
+            hot_idx,
+            hot_cid,
+            hot_inst,
+            metadata.fuel_cell_names.get(hot_cid, f"cell_{hot_cid}"),
+            xy_map.get(hot_idx, (0.0, 0.0)),
+            float(c_pow[hot_idx]) if n_instances > 0 else 0.0,
+            float(c_pow_std[hot_idx]) if n_instances > 0 else 0.0,
+        )
+
+        top_pins: list[dict[str, Any]] = []
+        for idx_np in top_order:
+            idx_i = int(idx_np)
+            cid_i, inst_i = pairs[idx_i]
+            top_pins.append(
+                _build_pin_instance_record(
+                    idx_i,
+                    cid_i,
+                    inst_i,
+                    metadata.fuel_cell_names.get(cid_i, f"cell_{cid_i}"),
+                    xy_map.get(idx_i, (0.0, 0.0)),
+                    float(c_pow[idx_i]),
+                    float(c_pow_std[idx_i]),
+                )
+            )
+
+        pin_summary: dict[str, Any] = {
             "unit": p_unit,
-            "cell_count": len(cells_list),
+            "filter_type": "cell_instance",
+            "unique_cell_count": len(metadata.fuel_cell_ids),
+            "instance_count": n_instances,
+            "cell_count": n_instances,
+            "active_instance_count": int(np.count_nonzero(c_pow > 0.0)),
             "total_power": float(np.sum(c_pow)),
-            "cells": cells_list,
+            "mean_instance_power": float(np.mean(c_pow)) if n_instances > 0 else 0.0,
+            "hot_pin_instance": hot_record,
+            "top_pins": top_pins,
+            "power": [float(v) for v in c_pow.tolist()],
+            "std_dev": [float(v) for v in c_pow_std.tolist()],
         }
 
+        if pz_pow is not None and pz_std is not None and f_q_pin is not None:
+            hot_z_pow = pz_pow[:, hot_idx]
+            hot_z_std = pz_std[:, hot_idx]
+            pin_summary["hot_pin_axial_power"] = {
+                "axial_zones": nz_ax,
+                "dz_cm": dz_cm,
+                "z_edges_cm": [float(v) for v in z_edges.tolist()],
+                "z_centers_cm": [float(v) for v in z_centers.tolist()],
+                "zone_power": [float(v) for v in hot_z_pow.tolist()],
+                "zone_power_std_dev": [float(v) for v in hot_z_std.tolist()],
+                "total_power": float(np.sum(hot_z_pow)),
+            }
+            q_cid, q_inst = pairs[inst_q]
+            q_xy = xy_map.get(inst_q, (0.0, 0.0))
+            pin_summary["pin_3d_peak"] = {
+                "value": float(f_q_pin.value),
+                "std_dev": float(f_q_pin.std_dev),
+                "active_bin_count": int(f_q_pin.active_bin_count),
+                "z_index": int(iz_q),
+                "instance_index": int(inst_q),
+                "cell_id": int(q_cid),
+                "instance": int(q_inst),
+                "pin_id": f"cell_{q_cid}_inst_{q_inst}",
+                "center_xyz_cm": [float(q_xy[0]), float(q_xy[1]), float(z_centers[iz_q])],
+                "power": float(pz_pow[iz_q, inst_q]),
+                "std_dev_power": float(pz_std[iz_q, inst_q]),
+            }
+
+        summary["pin_cell_fission_power"] = pin_summary
+
     # 2. Assembly / channel 2D fission power + Radial power profile
-    ll = metadata.core_lower_left_cm
-    ur = metadata.core_upper_right_cm
     nx_a, ny_a = metadata.assembly_xy_dimension
     x_edges_a = np.linspace(ll[0], ur[0], nx_a + 1, dtype=np.float64)
     y_edges_a = np.linspace(ll[1], ur[1], ny_a + 1, dtype=np.float64)
@@ -593,10 +872,6 @@ def extract_tally_summary(
     # 4. 1D axial power profile (10-20 axial zones)
     if "axial_power_profile" in by_name:
         t_ax = by_name["axial_power_profile"]
-        nz_ax = int(metadata.axial_zones)
-        z_edges = np.linspace(ll[2], ur[2], nz_ax + 1, dtype=np.float64)
-        z_centers = 0.5 * (z_edges[:-1] + z_edges[1:])
-        dz_cm = float((ur[2] - ll[2]) / nz_ax)
         dz_m = dz_cm / 100.0
 
         ax_kf, ax_kf_std = _extract_score_arrays(t_ax, "kappa-fission")

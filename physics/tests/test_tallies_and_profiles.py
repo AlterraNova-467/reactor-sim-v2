@@ -91,11 +91,23 @@ def test_live_openmc_tallies_mesh_profiles_and_power_normalization(tmp_path: Pat
     assert norm["power_unit"] == "W"
     assert norm["flux_unit"] == "n/(cm^2*s)"
 
-    # Pin / fuel-cell fission power
+    # True per-physical-pin-instance fission power (264 fuel rods x 157 assemblies = 41,448)
     cell_p = ts["pin_cell_fission_power"]
-    assert cell_p["cell_count"] > 0
-    assert cell_p["total_power"] > 0.0
-    assert all(isinstance(c["power"], float) and isinstance(c["std_dev"], float) for c in cell_p["cells"])
+    assert cell_p["filter_type"] == "cell_instance"
+    assert cell_p["unique_cell_count"] == 264
+    assert cell_p["instance_count"] == 41448
+    assert cell_p["cell_count"] == 41448
+    assert len(cell_p["power"]) == 41448
+    assert len(cell_p["std_dev"]) == 41448
+    assert cell_p["total_power"] == pytest.approx(thermal_power_w, rel=1e-6)
+    assert sum(cell_p["power"]) == pytest.approx(thermal_power_w, rel=1e-6)
+    assert cell_p["hot_pin_instance"]["power"] == pytest.approx(max(cell_p["power"]), rel=1e-12)
+    assert len(cell_p["top_pins"]) == 20
+    assert cell_p["hot_pin_axial_power"]["axial_zones"] == 12
+    assert cell_p["hot_pin_axial_power"]["total_power"] == pytest.approx(
+        cell_p["hot_pin_instance"]["power"], rel=1e-6
+    )
+    assert cell_p["pin_3d_peak"]["active_bin_count"] == 41448 * 12
 
     # Assembly 2D fission power
     asm_p = ts["assembly_fission_power"]
