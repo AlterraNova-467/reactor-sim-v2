@@ -518,11 +518,51 @@ def test_schemas_result_verified_rejects_large_six_sigma_or_unconverged_source()
         assert_invalid("result_summary.schema.json", doc)
 
 
-def test_schemas_result_verification_tier_requires_verified_true() -> None:
+def test_schemas_result_verification_tier_accepts_unverified_with_reason() -> None:
+    """Section 2.5 / 0.8 / NN-26: a verification-tier run that misses the six-sigma limit, ends
+    with unconverged source, or is paused is saved with verified.value false and a reason."""
+    missed = result_fixture()
+    missed["accuracy_tier"] = "verification"
+    missed["verified"] = {
+        "value": False,
+        "reason": "Unverified: six_sigma exceeds 0.0005 at the maximum batch cap",
+    }
+    missed["keff"] = {"mean": 1, "std_dev": 0.01, "six_sigma": 0.06}
+    assert_valid("result_summary.schema.json", missed)
+    unconverged = result_fixture()
+    unconverged["accuracy_tier"] = "verification"
+    unconverged["verified"] = {"value": False, "reason": "Unverified: Shannon entropy source not converged"}
+    unconverged["shannon_entropy"]["source_converged"] = False
+    assert_valid("result_summary.schema.json", unconverged)
+    paused = {
+        "schema_version": "1.0.0",
+        "run_id": "schema-test-structural-fixture-run",
+        "status": "paused",
+        "verified": {"value": False, "reason": "Unverified: paused by user"},
+        "accuracy_tier": "verification",
+    }
+    assert_valid("result_summary.schema.json", paused)
+    # The rules that apply when verified.value is true are unchanged.
+    bad = verified_result_fixture()
+    bad["accuracy_tier"] = "verification"
+    bad["keff"] = {"mean": 1, "std_dev": 0.01, "six_sigma": 0.06}
+    assert_invalid("result_summary.schema.json", bad)
+
+
+def test_schemas_result_verification_tier_unverified_passes_validator() -> None:
+    import sys
+
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from data import schema_validator as sv
+
     doc = result_fixture()
     doc["accuracy_tier"] = "verification"
-    assert doc["verified"]["value"] is False
-    assert_invalid("result_summary.schema.json", doc)
+    doc["verified"] = {"value": False, "reason": "Unverified: six_sigma exceeds 0.0005 at the maximum batch cap"}
+    doc["keff"] = {"mean": 1, "std_dev": 0.01, "six_sigma": 0.06}
+    assert sv.validate_result_summary(doc) == []
+    doc["verified"]["reason"] = ""
+    assert sv.validate_result_summary(doc), "empty reason must fail"
 
 
 def test_schemas_result_cancelled_rejects_keff() -> None:

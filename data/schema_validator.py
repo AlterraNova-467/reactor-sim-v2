@@ -291,10 +291,6 @@ def result_summary_semantic_errors(record: Any) -> list[str]:
         entropy = record.get("shannon_entropy")
         if not (isinstance(entropy, dict) and entropy.get("source_converged") is True):
             errors.append("verified/value: true requires shannon_entropy.source_converged true (Section 2.5)")
-    if record.get("accuracy_tier") == "verification" and not (
-        isinstance(verified, dict) and verified.get("value") is True
-    ):
-        errors.append("accuracy_tier: 'verification' requires verified.value true (Section 2.5)")
     if record.get("status") == "cancelled" and "keff" in record:
         errors.append("keff: cancelled runs discard partial results, so keff must be absent (Section 0.8)")
     return errors

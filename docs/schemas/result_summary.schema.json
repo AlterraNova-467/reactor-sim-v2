@@ -122,32 +122,6 @@
     {
       "if": {
         "properties": {
-          "accuracy_tier": {
-            "const": "verification"
-          }
-        },
-        "required": [
-          "accuracy_tier"
-        ]
-      },
-      "then": {
-        "properties": {
-          "verified": {
-            "properties": {
-              "value": {
-                "const": true
-              }
-            }
-          }
-        },
-        "required": [
-          "verified"
-        ]
-      }
-    },
-    {
-      "if": {
-        "properties": {
           "status": {
             "const": "cancelled"
           }
