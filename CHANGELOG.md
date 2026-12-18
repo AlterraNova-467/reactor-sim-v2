@@ -5,6 +5,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 ## [Unreleased]
 
 ### Added
+- M1-T13: Added src-tauri/src/solver_adapter/mod.rs defining the reserved SolverAdapter trait, SolverAdapterSlotConfig (with per-run ignore_for_run toggle), and empty SolverAdapterRegistry (zero fake future solver stubs).
+- M1-T13: Added physics/models/depletion_ready.py (optional BurnupStep, DepletionConfig, and SolverAdapterSlot dataclasses and validators) and extended docs/schemas/design.schema.json depletion slot with optional burnup_steps and track_nuclide_inventory; added solver_adapter Rust test and tests/test_depletion_ready.py.
 - M1-T12: Added src-tauri/src/worker_supervisor/mod.rs (WorkerSupervisor) enforcing an exact 2-restart automatic recovery cap, logging every crash/restart to worker.log and events.jsonl (warning on restarts 1/2 and 2/2, terminal error + Interrupted/failed result_summary.json on 3rd crash).
 - M1-T12: Added frontend/src/components/CrashNotice.tsx surfacing the primary failure reason concisely with full diagnostic logs behind an expandable details toggle; added worker_restart Rust tests (2 tests) and CrashNotice Vitest test.
 - M1-T11: Added src-tauri/src/shutdown.rs (ShutdownCoordinator) and wired Tauri WindowEvent::CloseRequested (prompting via confirm_close_active_run when runs are active) and RunEvent::Exit to terminate every worker/WSL process tree and release wake-lock.

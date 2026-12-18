@@ -502,6 +502,32 @@
             "sfr",
             "casl"
           ]
+        },
+        "burnup_steps": {
+          "type": "array",
+          "description": "Optional power-history burnup steps for depletion-ready designs.",
+          "items": {
+            "type": "object",
+            "required": [
+              "duration_days",
+              "power_w"
+            ],
+            "properties": {
+              "duration_days": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "power_w": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "track_nuclide_inventory": {
+          "type": "boolean",
+          "description": "Whether nuclide inventory tracking is requested when depletion runs."
         }
       },
       "additionalProperties": false
