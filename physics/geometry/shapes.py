@@ -128,6 +128,15 @@ class AnnularShape(ShapeInterface):
         outer = openmc.ZCylinder(x0=x0, y0=y0, r=float(self.outer_radius_cm))
         return _apply_z_bounds(+inner & -outer, z_bounds)
 
+    def build_interior_region(
+        self,
+        center_xy: tuple[float, float] = (0.0, 0.0),
+        z_bounds: tuple[float, float] | None = None,
+    ) -> openmc.Region:
+        x0, y0 = float(center_xy[0]), float(center_xy[1])
+        inner = openmc.ZCylinder(x0=x0, y0=y0, r=float(self.inner_radius_cm))
+        return _apply_z_bounds(-inner, z_bounds)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "inner_radius_cm": float(self.inner_radius_cm),

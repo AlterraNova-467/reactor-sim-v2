@@ -631,6 +631,11 @@
           "minLength": 1,
           "description": "Reference into materials.references. Absent means the region is undefined and stays void (blank cell rule, Section 2.3)."
         },
+        "interior_fill": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional explicit material_id filling the inner bore of an annular channel sub-part (G2). Absent means no bore fill is declared and no material is inferred."
+        },
         "children": {
           "type": "array",
           "items": {

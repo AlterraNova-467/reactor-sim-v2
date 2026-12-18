@@ -49,6 +49,8 @@ All notable changes to Reactor Sim v2 are documented in this file.
 
 ## [Unreleased]
 
+- M3-T01: Added explicit interior_fill support on annular channel sub-parts (Nuclear engineer watch item G2) across shapes, sub-parts, OpenMC block universe builder, pre-run material checks, design schema, and the hidden RBMK-1000 feasibility fixture.
+
 ### Added
 - M2-T10: Implemented explicit mathematical overlap rules (`physics/geometry/checks/overlap_rules.py`: Euclidean pin/block clearances, exact square/hex hydraulic diameter, differential thermal-expansion gap, ASME BPVC Sec. III thin-wall hoop-stress clad thickness) and pre-run geometry checks (overlaps, undefined regions, missing materials) with suggested fixes and zero silent auto-adjust.
 - M2-T09: Implemented blank-cell pre-run blocking and core growth (`physics/geometry/blank_cells.py`) with Section 2.3 regression tests (blank core grown twice stays uniformly void, patterned core extends seamlessly, void cells block runs without inserting placeholder materials) and frontend conspicuous hazard hatch & quick-fix warning (`frontend/src/components/BlankCellHatch.tsx`).

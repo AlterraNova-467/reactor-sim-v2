@@ -87,7 +87,8 @@
         "outer_radius_cm": 4.4
       },
       "origin": "user_defined",
-      "material_id": "clad.zircaloy_2"
+      "material_id": "clad.zircaloy_2",
+      "interior_fill": "coolant.h2o"
     },
     {
       "component_id": "rb.graphite_rings",
@@ -122,7 +123,8 @@
         "outer_radius_cm": 4.4
       },
       "origin": "user_defined",
-      "material_id": "clad.zircaloy_2"
+      "material_id": "clad.zircaloy_2",
+      "interior_fill": "coolant.h2o"
     },
     {
       "component_id": "rb.cps_graphite_rings",

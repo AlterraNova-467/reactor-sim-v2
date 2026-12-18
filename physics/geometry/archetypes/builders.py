@@ -15,6 +15,7 @@ from typing import Any
 
 import openmc
 
+from physics.geometry.shapes import AnnularShape
 from physics.geometry.subparts import SubPart, SubPartLibrary
 
 
@@ -52,6 +53,7 @@ def build_subpart_universe(
 
     if channel_placements:
         outside_all_channels: openmc.Region | None = None
+        bore_fills: list[tuple[float, int, SubPart, float, float, str]] = []
         for idx, placement in enumerate(channel_placements):
             child = subparts.require(placement["component_id"])
             cx = float(placement.get("x_cm", 0.0))
@@ -80,10 +82,43 @@ def build_subpart_universe(
             comp = ~child_region
             outside_all_channels = comp if outside_all_channels is None else (outside_all_channels & comp)
 
+            explicit_fill = placement.get("interior_fill", child.interior_fill)
+            if explicit_fill is not None:
+                if not isinstance(child.shape, AnnularShape):
+                    raise ValueError(
+                        f"interior_fill declared for non-annular channel {child.component_id!r}"
+                    )
+                bore_fills.append(
+                    (float(child.shape.inner_radius_cm), idx, child, cx, cy, str(explicit_fill))
+                )
+
+        # Build bore interior cells from smallest to largest inner radius so nested
+        # annular channels with distinct interior_fill values never overlap.
+        claimed_bores: list[openmc.Region] = []
+        bore_fills.sort(key=lambda item: item[0])
+        for _r_in, idx, child, cx, cy, fill_id in bore_fills:
+            assert isinstance(child.shape, AnnularShape)
+            bore_region = child.shape.build_interior_region(center_xy=(cx, cy))
+            effective_bore = bore_region
+            if outside_all_channels is not None:
+                effective_bore = effective_bore & outside_all_channels
+            for prev_bore in claimed_bores:
+                effective_bore = effective_bore & ~prev_bore
+            cells.append(
+                openmc.Cell(
+                    name=f"{subpart.component_id}_{child.component_id}_{idx}_interior_fill",
+                    fill=resolve_material(fill_id, materials),
+                    region=effective_bore,
+                )
+            )
+            claimed_bores.append(bore_region)
+
         matrix_mat = resolve_material(subpart.material_id, materials)
         matrix_region = subpart.shape.build_openmc_region()
         if outside_all_channels is not None:
             matrix_region = matrix_region & outside_all_channels
+        for bore_region in claimed_bores:
+            matrix_region = matrix_region & ~bore_region
         cells.append(
             openmc.Cell(
                 name=f"{subpart.component_id}_matrix",
@@ -147,11 +182,23 @@ def build_subpart_universe(
             region=part_region,
         )
     )
+    if subpart.interior_fill is not None and isinstance(subpart.shape, AnnularShape):
+        bore_region = subpart.shape.build_interior_region()
+        cells.append(
+            openmc.Cell(
+                name=f"{subpart.component_id}_interior_fill",
+                fill=resolve_material(subpart.interior_fill, materials),
+                region=bore_region,
+            )
+        )
+        bg_region = ~part_region & ~bore_region
+    else:
+        bg_region = ~part_region
     cells.append(
         openmc.Cell(
             name=f"{subpart.component_id}_background",
             fill=background_material,
-            region=~part_region,
+            region=bg_region,
         )
     )
     return openmc.Universe(name=f"univ_{subpart.component_id}", cells=cells)

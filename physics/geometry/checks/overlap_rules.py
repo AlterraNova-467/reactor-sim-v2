@@ -347,6 +347,17 @@ def check_missing_materials(
                     source_basis="Section 2.3 pre-run check: every referenced material must exist",
                 )
             )
+        if part.interior_fill is not None and part.interior_fill not in available_material_ids:
+            issues.append(
+                GeometryIssue(
+                    "MISSING_MATERIAL",
+                    "error",
+                    f"Sub-part {part.component_id!r} interior_fill references missing material {part.interior_fill!r}",
+                    f"{part.component_id}.interior_fill",
+                    suggested_fix=f"Import material {part.interior_fill!r} from an official catalog or select an existing material",
+                    source_basis="Section 2.3 pre-run check: every referenced material must exist",
+                )
+            )
     if radial_stack is not None:
         for layer in radial_stack.layers:
             if layer.material_id is None:
@@ -445,6 +456,32 @@ def run_prerun_geometry_checks(
                         orientation=config.get("orientation", "y"),
                     )
                 )
+                for idx, pl in enumerate(placements):
+                    pl_fill = pl.get("interior_fill")
+                    if pl_fill is not None:
+                        ch_id = pl.get("component_id", "")
+                        if ch_id in subparts and not isinstance(subparts.require(ch_id).shape, AnnularShape):
+                            issues.append(
+                                GeometryIssue(
+                                    "INVALID_INTERIOR_FILL",
+                                    "error",
+                                    f"Block {bid!r} placement {ch_id!r}[{idx}] declares interior_fill on non-annular shape",
+                                    f"{bid}.{ch_id}[{idx}]",
+                                    suggested_fix="Remove interior_fill or use an annular channel shape",
+                                    source_basis="M3-T01: interior_fill is valid only on annular channel sub-parts",
+                                )
+                            )
+                        if pl_fill not in available_material_ids:
+                            issues.append(
+                                GeometryIssue(
+                                    "MISSING_MATERIAL",
+                                    "error",
+                                    f"Block {bid!r} placement {ch_id!r}[{idx}] interior_fill references missing material {pl_fill!r}",
+                                    f"{bid}.{ch_id}[{idx}].interior_fill",
+                                    suggested_fix=f"Import material {pl_fill!r} from an official catalog or select an existing material",
+                                    source_basis="Section 2.3 pre-run check: every referenced material must exist",
+                                )
+                            )
 
     if axial_stack is not None:
         issues.extend(axial_stack.validate())

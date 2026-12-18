@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
-from physics.geometry.shapes import ShapeInterface, shape_from_dict
+from physics.geometry.shapes import AnnularShape, ShapeInterface, shape_from_dict
 
 COMPONENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -94,6 +94,7 @@ class SubPart:
     kind: SubPartKind
     shape: ShapeInterface
     material_id: str | None = None
+    interior_fill: str | None = None
     children: tuple[str, ...] = ()
     axial_features: tuple[dict[str, Any], ...] = ()
     coolant_config: CoolantConfiguration | None = None
@@ -108,6 +109,14 @@ class SubPart:
         self.shape.validate()
         if self.material_id is not None and not self.material_id.strip():
             raise ValueError("material_id, when provided, must be non-empty (omit for void)")
+        if self.interior_fill is not None:
+            if not isinstance(self.interior_fill, str) or not self.interior_fill.strip():
+                raise ValueError("interior_fill, when provided, must be a non-empty material_id")
+            if not isinstance(self.shape, AnnularShape):
+                raise ValueError(
+                    f"interior_fill is only supported on annular shapes, got {self.shape.shape_kind!r} "
+                    f"on sub-part {self.component_id!r}"
+                )
         if self.enrichment_wt_pct is not None and (
             isinstance(self.enrichment_wt_pct, bool)
             or not (0.0 <= float(self.enrichment_wt_pct) <= 100.0)
@@ -136,6 +145,8 @@ class SubPart:
         }
         if self.material_id is not None:
             out["material_id"] = self.material_id
+        if self.interior_fill is not None:
+            out["interior_fill"] = self.interior_fill
         if self.children:
             out["children"] = list(self.children)
         if self.axial_features:
@@ -157,6 +168,7 @@ class SubPart:
             kind=SubPartKind(data["kind"]),
             shape=shape,
             material_id=data.get("material_id"),
+            interior_fill=data.get("interior_fill"),
             children=tuple(data.get("children", ())),
             axial_features=tuple(data.get("axial_features", ())),
         )
