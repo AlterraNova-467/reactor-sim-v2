@@ -226,6 +226,11 @@ def build_full_core_openmc_model(
     temperature_overrides_K: dict[str, float] | None = None,
     pressure_overrides_MPa: dict[str, float] | None = None,
     density_policy: OutOfBoundsPolicy = "warn",
+    entropy_mesh_dimension: tuple[int, int, int] = (10, 10, 10),
+    statepoint_batches: list[int] | None = None,
+    keff_trigger_std_dev: float | None = None,
+    trigger_max_batches: int | None = None,
+    trigger_batch_interval: int = 5,
 ) -> ModelBuildResult:
     """Build a full-core 3D OpenMC model and write XML inputs into jobs/<run_id>/openmc_xml/.
 
@@ -305,6 +310,27 @@ def build_full_core_openmc_model(
         space=openmc.stats.Box(ll, ur),
         constraints={"fissionable": True},
     )
+    # Expand entropy mesh slightly beyond the 0.9x source box so all fission sites stay inside
+    entropy_mesh = openmc.RegularMesh()
+    entropy_mesh.lower_left = [c / 0.9 * 1.01 for c in ll]
+    entropy_mesh.upper_right = [c / 0.9 * 1.01 for c in ur]
+    entropy_mesh.dimension = list(entropy_mesh_dimension)
+    settings.entropy_mesh = entropy_mesh
+
+    if statepoint_batches:
+        settings.statepoint = {"batches": sorted({int(b) for b in statepoint_batches if 1 <= int(b) <= int(batches)})}
+    if keff_trigger_std_dev is not None:
+        if trigger_max_batches is None or int(trigger_max_batches) < int(batches):
+            raise ValueError(
+                "trigger_max_batches must be provided and >= batches when keff_trigger_std_dev is set"
+            )
+        settings.trigger_active = True
+        settings.trigger_max_batches = int(trigger_max_batches)
+        settings.trigger_batch_interval = max(1, int(trigger_batch_interval))
+        settings.keff_trigger = {
+            "type": "std_dev",
+            "threshold": float(keff_trigger_std_dev),
+        }
 
     tallies = openmc.Tallies()
 

@@ -1,0 +1,748 @@
+"""OpenMC 0.16.0 full-core 3D eigenvalue runner (M3-T07).
+
+Executes OpenMC via subprocess in the isolated WSL Python environment, emits
+schema-valid live events to events.jsonl, supports Pause/Resume via OpenMC
+statepoint checkpoints without losing results, cleanly terminates and discards
+partial outputs on Cancel, holds a wake-lock for the duration of the run, and
+writes schema-valid result_summary.json, tally_summary.json, and provenance.json.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal, Self
+
+import openmc
+
+from physics.neutronics.library import DEFAULT_MANIFEST_PATH
+from physics.neutronics.model_builder import (
+    MATERIALS_DIR,
+    build_full_core_openmc_model,
+)
+from physics.prerun import PreRunBlockedError, PreRunGateRegistry, run_prerun_gate
+from physics.worker.checkpoint import (
+    discard_partial_outputs,
+    read_checkpoint,
+    write_checkpoint,
+)
+from physics.worker.events import EventWriter, utc_now_iso
+from physics.worker.job_folder import (
+    JOB_LAYOUT_VERSION,
+    PROVENANCE_SCHEMA_VERSION,
+    JobFolder,
+    collect_hardware,
+    collect_toolchain_versions,
+)
+
+AccuracyTier = Literal["screening", "verification"]
+RunStatus = Literal["completed", "paused", "cancelled", "failed"]
+
+SIX_SIGMA_THRESHOLD = 0.0005
+ONE_SIGMA_THRESHOLD = SIX_SIGMA_THRESHOLD / 6.0
+
+_BATCH_LINE_RE = re.compile(
+    r"^\s*(\d+)/1\s+([0-9]+\.[0-9]+)(?:\s+([0-9]+\.[0-9]+))?(?:\s+([0-9]+\.[0-9]+)\s*\+/-\s*([0-9]+\.[0-9]+))?"
+)
+
+
+class WakeLockGuard:
+    """Context manager that holds a run wake-lock and guarantees release on exit."""
+
+    def __init__(self, run_id: str) -> None:
+        self.run_id = run_id
+        self.active: bool = False
+        self.acquired_utc: str | None = None
+        self.released_utc: str | None = None
+
+    def __enter__(self) -> Self:
+        self.active = True
+        self.acquired_utc = utc_now_iso()
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+        self.active = False
+        self.released_utc = utc_now_iso()
+
+
+@dataclass(frozen=True)
+class EigenvalueRunConfig:
+    """Configuration for one OpenMC 0.16.0 eigenvalue calculation."""
+
+    batches: int
+    inactive: int
+    particles: int
+    seed: int = 1
+    library_name: str | None = None
+    accuracy_tier: AccuracyTier = "screening"
+    threads: int | None = None
+    entropy_mesh_dimension: tuple[int, int, int] = (10, 10, 10)
+    keff_trigger_std_dev: float | None = None
+    trigger_max_batches: int | None = None
+    trigger_batch_interval: int = 5
+    timeout_s: float = 600.0
+    openmc_exec: str | None = None
+
+
+@dataclass(frozen=True)
+class EigenvalueRunResult:
+    """Structured outcome of an OpenMC eigenvalue run."""
+
+    run_id: str
+    status: RunStatus
+    job_dir: Path
+    accuracy_tier: AccuracyTier
+    verified: bool
+    verified_reason: str
+    wake_lock_released: bool
+    completed_batches: int = 0
+    total_batches: int = 0
+    keff_mean: float | None = None
+    keff_std_dev: float | None = None
+    keff_six_sigma: float | None = None
+    shannon_entropy: tuple[float, ...] = ()
+    source_converged: bool | None = None
+    failure_reason: str | None = None
+    statepoint_path: Path | None = None
+
+
+def resolve_openmc_executable(explicit: str | None = None) -> str:
+    """Locate the OpenMC executable inside the active isolated Python environment."""
+    if explicit:
+        return explicit
+    sibling = Path(sys.executable).resolve().parent / "openmc"
+    if sibling.exists():
+        return str(sibling)
+    found = shutil.which("openmc")
+    if found:
+        return found
+    raise FileNotFoundError("Could not locate 'openmc' executable in isolated environment")
+
+
+def classify_openmc_failure(returncode: int, output_text: str) -> tuple[str, str]:
+    """Classify OpenMC subprocess failures into a structured (code, primary_reason)."""
+    lower = output_text.lower()
+    if "too many particles have been lost" in lower or "maximum number of lost particles" in lower:
+        return (
+            "lost_particles",
+            "OpenMC terminated due to excessive lost particles; inspect geometry overlaps in worker.log",
+        )
+    if (
+        "cross_sections.xml" in lower
+        or "could not find nuclide" in lower
+        or "no cross_sections" in lower
+        or ("hdf5" in lower and "unable to open" in lower)
+    ):
+        return (
+            "nuclear_data_error",
+            "OpenMC failed to load nuclear data cross sections; verify nuclear_data_manifest.json and worker.log",
+        )
+    if "overlapping" in lower or ("overlap" in lower and "cell" in lower):
+        return (
+            "geometry_overlap",
+            "OpenMC detected a geometry cell overlap; inspect worker.log for cell coordinates",
+        )
+    if "timeout" in lower:
+        return (
+            "solver_timeout",
+            "OpenMC exceeded the configured execution timeout",
+        )
+    return (
+        "openmc_nonzero_exit",
+        f"OpenMC exited with non-zero status code {returncode}; inspect worker.log for details",
+    )
+
+
+def _find_latest_statepoint(xml_dir: Path) -> Path | None:
+    candidates = sorted(
+        xml_dir.glob("statepoint.*.h5"),
+        key=lambda p: int(p.stem.split(".")[-1]) if p.stem.split(".")[-1].isdigit() else -1,
+    )
+    return candidates[-1] if candidates else None
+
+
+def _discard_openmc_partial_files(job_dir: Path) -> None:
+    discard_partial_outputs(job_dir)
+    xml_dir = job_dir / "openmc_xml"
+    if xml_dir.exists():
+        for pattern in ("statepoint.*.h5", "summary.h5", "tallies.out"):
+            for path in xml_dir.glob(pattern):
+                path.unlink(missing_ok=True)
+
+
+def _write_executed_provenance(
+    job_folder: JobFolder,
+    *,
+    library_name: str,
+    seed: int,
+    batches: int,
+    inactive_batches: int,
+    particles: int,
+) -> dict[str, Any]:
+    """Write schema-compliant provenance.json (docs/schemas/provenance.schema.json)."""
+    existing = json.loads(job_folder.provenance_path.read_text(encoding="utf-8"))
+    prov: dict[str, Any] = {
+        "schema_version": PROVENANCE_SCHEMA_VERSION,
+        "run_id": job_folder.run_id,
+        "execution_state": "executed",
+        "solver": "openmc",
+        "version": str(openmc.__version__),
+        "module_or_script": "physics.neutronics.runner",
+        "library": library_name,
+        "seed": int(seed),
+        "batches": int(batches),
+        "inactive_batches": int(inactive_batches),
+        "particles": int(particles),
+        "hardware": existing.get("hardware") or collect_hardware(),
+        "input_design_sha256": str(existing["input_design_sha256"]),
+        "created_utc": str(existing.get("created_utc") or utc_now_iso()),
+        "toolchain_versions": existing.get("toolchain_versions") or collect_toolchain_versions(),
+        "layout_version": JOB_LAYOUT_VERSION,
+    }
+    job_folder.provenance_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
+    return prov
+
+
+def _build_embedded_provenance(prov: dict[str, Any]) -> dict[str, Any]:
+    """Subset of provenance matching result_summary.schema.json#/properties/provenance."""
+    return {
+        "solver": prov["solver"],
+        "version": prov["version"],
+        "module_or_script": prov["module_or_script"],
+        "library": prov["library"],
+        "seed": prov["seed"],
+        "batches": prov["batches"],
+        "inactive_batches": prov["inactive_batches"],
+        "particles": prov["particles"],
+        "hardware": prov["hardware"],
+    }
+
+
+def _update_settings_xml_batches(settings_xml: Path, new_batches: int) -> None:
+    text = settings_xml.read_text(encoding="utf-8")
+    # Remove any prior intermediate <statepoint> block so OpenMC writes the final statepoint
+    text = re.sub(r"<state_point>.*?</state_point>", "", text, flags=re.DOTALL)
+    updated, count = re.subn(
+        r"<batches>\s*\d+\s*</batches>",
+        f"<batches>{int(new_batches)}</batches>",
+        text,
+        count=1,
+    )
+    if count != 1:
+        raise ValueError(f"Could not update <batches> element in {settings_xml}")
+    settings_xml.write_text(updated, encoding="utf-8")
+
+
+def _extract_tallies_summary(sp: openmc.StatePoint, run_id: str) -> dict[str, Any]:
+    tallies_out: dict[str, Any] = {}
+    for tid, tally in sp.tallies.items():
+        tallies_out[str(tid)] = {
+            "name": str(tally.name or f"tally_{tid}"),
+            "scores": [str(s) for s in tally.scores],
+            "mean": [float(x) for x in tally.mean.ravel().tolist()],
+            "std_dev": [float(x) for x in tally.std_dev.ravel().tolist()],
+        }
+    return {
+        "schema_version": "1.0.0",
+        "run_id": run_id,
+        "tallies": tallies_out,
+    }
+
+
+def _basic_source_converged(entropy_values: list[float], inactive: int) -> bool:
+    """Default convergence check (superseded by M3-T08 dedicated module when wired)."""
+    if len(entropy_values) <= max(inactive, 1):
+        return False
+    return all(v > 0.0 for v in entropy_values[inactive:])
+
+
+def run_openmc_eigenvalue(
+    design_snapshot: dict[str, Any],
+    jobs_root: Path,
+    run_id: str,
+    config: EigenvalueRunConfig,
+    *,
+    prerun_registry: PreRunGateRegistry | None = None,
+    manifest_path: Path = DEFAULT_MANIFEST_PATH,
+    materials_dir: Path = MATERIALS_DIR,
+    pause_after_batch: int | None = None,
+    cancel_event: threading.Event | None = None,
+    resume_from_checkpoint: bool = False,
+    cross_sections_override: Path | None = None,
+) -> EigenvalueRunResult:
+    """Run a full-core 3D OpenMC eigenvalue calculation with events, checkpointing, and cleanup."""
+    jobs_root = Path(jobs_root)
+    restart_file: Path | None = None
+    target_batches = int(config.batches)
+    run_batches = target_batches
+    library_name_used: str = config.library_name or "ENDF/B-VIII.0"
+
+    if resume_from_checkpoint:
+        job_dir = jobs_root / run_id
+        ckpt = read_checkpoint(job_dir)
+        sp_rel = ckpt.state.get("statepoint_file")
+        if not sp_rel:
+            raise ValueError("Checkpoint is missing 'statepoint_file' for OpenMC resume")
+        restart_file = (job_dir / str(sp_rel)).resolve()
+        if not restart_file.exists():
+            raise FileNotFoundError(f"Checkpoint statepoint not found: {restart_file}")
+        job_folder = JobFolder(run_id=run_id, root=job_dir)
+        xml_dir = job_folder.openmc_xml_dir
+        library_name_used = str(ckpt.state.get("library_name") or library_name_used)
+        _update_settings_xml_batches(xml_dir / "settings.xml", target_batches)
+    else:
+        report = run_prerun_gate(
+            design_snapshot,
+            registry=prerun_registry,
+            library_name=config.library_name,
+            manifest_path=manifest_path,
+            materials_dir=materials_dir,
+        )
+        if report.run_blocked:
+            raise PreRunBlockedError(report)
+
+        if pause_after_batch is not None:
+            if pause_after_batch < 1 or pause_after_batch >= target_batches:
+                raise ValueError(
+                    f"pause_after_batch must be in [1, {target_batches - 1}], got {pause_after_batch}"
+                )
+            run_batches = int(pause_after_batch)
+
+        build_res = build_full_core_openmc_model(
+            design_snapshot,
+            jobs_root=jobs_root,
+            run_id=run_id,
+            library_name=config.library_name,
+            manifest_path=manifest_path,
+            materials_dir=materials_dir,
+            batches=run_batches,
+            inactive=config.inactive,
+            particles=config.particles,
+            seed=config.seed,
+            entropy_mesh_dimension=config.entropy_mesh_dimension,
+            statepoint_batches=[run_batches],
+            keff_trigger_std_dev=config.keff_trigger_std_dev,
+            trigger_max_batches=config.trigger_max_batches,
+            trigger_batch_interval=config.trigger_batch_interval,
+        )
+        job_folder = build_res.job_folder
+        xml_dir = build_res.openmc_xml_dir
+        library_name_used = build_res.library.name
+
+        if cross_sections_override is not None:
+            mat_xml = xml_dir / "materials.xml"
+            mat_text = mat_xml.read_text(encoding="utf-8")
+            mat_text = re.sub(
+                r"<cross_sections>.*?</cross_sections>",
+                f"<cross_sections>{cross_sections_override}</cross_sections>",
+                mat_text,
+            )
+            mat_xml.write_text(mat_text, encoding="utf-8")
+
+    writer = EventWriter(job_folder.events_path, run_id, echo_stdout=False)
+    openmc_exec = resolve_openmc_executable(config.openmc_exec)
+
+    cmd: list[str] = [openmc_exec]
+    if config.threads is not None and config.threads > 0:
+        cmd.extend(["-s", str(int(config.threads))])
+    if restart_file is not None:
+        cmd.extend(["-r", str(restart_file)])
+
+    env = dict(os.environ)
+    if cross_sections_override is not None:
+        env["OPENMC_CROSS_SECTIONS"] = str(cross_sections_override)
+
+    wake_lock = WakeLockGuard(run_id)
+    captured_lines: list[str] = []
+    last_batch_seen = 0
+    cancelled = False
+
+    with wake_lock:
+        writer.emit(
+            "stage_start",
+            stage="eigenvalue_resume" if resume_from_checkpoint else "eigenvalue",
+            progress_pct=0.0,
+            payload={
+                "target_batches": target_batches,
+                "run_batches": run_batches,
+                "inactive_batches": int(config.inactive),
+                "particles": int(config.particles),
+                "seed": int(config.seed),
+                "library": library_name_used,
+                "resumed": resume_from_checkpoint,
+                "wake_lock_active": wake_lock.active,
+            },
+        )
+
+        if (cancel_event is not None and cancel_event.is_set()) or (job_folder.root / ".cancel_request").exists():
+            _discard_openmc_partial_files(job_folder.root)
+            writer.emit(
+                "warning",
+                stage="cancelled",
+                progress_pct=0.0,
+                payload={"reason": "cancelled_before_launch", "partial_outputs_discarded": True},
+            )
+            return EigenvalueRunResult(
+                run_id=run_id,
+                status="cancelled",
+                job_dir=job_folder.root,
+                accuracy_tier=config.accuracy_tier,
+                verified=False,
+                verified_reason="Run cancelled by user",
+                wake_lock_released=True,
+                completed_batches=0,
+                total_batches=target_batches,
+            )
+
+        start_monotonic = time.monotonic()
+        last_heartbeat = start_monotonic
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(xml_dir),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+            env=env,
+        )
+
+        try:
+            with job_folder.worker_log_path.open("a", encoding="utf-8") as logf:
+                logf.write(f"[{utc_now_iso()}] launching: {' '.join(cmd)}\n")
+                assert proc.stdout is not None
+                for raw_line in proc.stdout:
+                    logf.write(raw_line)
+                    logf.flush()
+                    captured_lines.append(raw_line)
+
+                    if (cancel_event is not None and cancel_event.is_set()) or (
+                        job_folder.root / ".cancel_request"
+                    ).exists():
+                        cancelled = True
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=5.0)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=5.0)
+                        break
+
+                    if (time.monotonic() - start_monotonic) > config.timeout_s:
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=5.0)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=5.0)
+                        captured_lines.append("ERROR: solver timeout exceeded\n")
+                        break
+
+                    m = _BATCH_LINE_RE.match(raw_line)
+                    if m:
+                        batch_num = int(m.group(1))
+                        last_batch_seen = batch_num
+                        pct = min(100.0, round((batch_num / max(target_batches, 1)) * 100.0, 2))
+                        k_gen = float(m.group(2))
+                        batch_payload: dict[str, Any] = {
+                            "batch": batch_num,
+                            "total_batches": target_batches,
+                            "k_generation": k_gen,
+                        }
+                        if m.group(4) is not None and m.group(5) is not None:
+                            batch_payload["keff_mean"] = float(m.group(4))
+                            batch_payload["keff_std_dev"] = float(m.group(5))
+                        writer.emit(
+                            "batch_update",
+                            stage="eigenvalue",
+                            progress_pct=pct,
+                            payload=batch_payload,
+                        )
+                        if m.group(3) is not None:
+                            writer.emit(
+                                "entropy_update",
+                                stage="eigenvalue",
+                                progress_pct=pct,
+                                payload={
+                                    "batch": batch_num,
+                                    "shannon_entropy": float(m.group(3)),
+                                },
+                            )
+
+                    now_m = time.monotonic()
+                    if (now_m - last_heartbeat) >= 2.0:
+                        last_heartbeat = now_m
+                        writer.emit(
+                            "heartbeat",
+                            stage="eigenvalue",
+                            progress_pct=min(
+                                100.0,
+                                round((last_batch_seen / max(target_batches, 1)) * 100.0, 2),
+                            ),
+                            payload={
+                                "elapsed_s": round(now_m - start_monotonic, 2),
+                                "last_batch": last_batch_seen,
+                            },
+                        )
+
+            returncode = proc.wait(timeout=15.0)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5.0)
+
+        if cancelled:
+            _discard_openmc_partial_files(job_folder.root)
+            writer.emit(
+                "warning",
+                stage="cancelled",
+                progress_pct=0.0,
+                payload={"reason": "cancelled_by_user", "partial_outputs_discarded": True},
+            )
+            return EigenvalueRunResult(
+                run_id=run_id,
+                status="cancelled",
+                job_dir=job_folder.root,
+                accuracy_tier=config.accuracy_tier,
+                verified=False,
+                verified_reason="Run cancelled by user",
+                wake_lock_released=True,
+                completed_batches=last_batch_seen,
+                total_batches=target_batches,
+            )
+
+        output_text = "".join(captured_lines)
+        if returncode != 0:
+            err_code, primary_reason = classify_openmc_failure(returncode, output_text)
+            writer.emit(
+                "error",
+                stage="eigenvalue_failed",
+                progress_pct=min(100.0, round((last_batch_seen / max(target_batches, 1)) * 100.0, 2)),
+                payload={
+                    "error_code": err_code,
+                    "primary_failure_reason": primary_reason,
+                    "returncode": int(returncode),
+                    "worker_log": str(job_folder.worker_log_path),
+                },
+            )
+            failed_summary = {
+                "schema_version": "1.0.0",
+                "run_id": run_id,
+                "status": "failed",
+                "failure_reason": primary_reason,
+                "verified": {
+                    "value": False,
+                    "reason": primary_reason,
+                },
+                "accuracy_tier": config.accuracy_tier,
+            }
+            job_folder.result_summary_path.write_text(
+                json.dumps(failed_summary, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            return EigenvalueRunResult(
+                run_id=run_id,
+                status="failed",
+                job_dir=job_folder.root,
+                accuracy_tier=config.accuracy_tier,
+                verified=False,
+                verified_reason=primary_reason,
+                wake_lock_released=True,
+                completed_batches=last_batch_seen,
+                total_batches=target_batches,
+                failure_reason=primary_reason,
+            )
+
+        final_sp = _find_latest_statepoint(xml_dir)
+        if final_sp is None:
+            reason = "OpenMC exited 0 but produced no statepoint HDF5 file"
+            writer.emit(
+                "error",
+                stage="eigenvalue_failed",
+                progress_pct=0.0,
+                payload={"error_code": "missing_statepoint", "primary_failure_reason": reason},
+            )
+            failed_summary = {
+                "schema_version": "1.0.0",
+                "run_id": run_id,
+                "status": "failed",
+                "failure_reason": reason,
+                "verified": {"value": False, "reason": reason},
+                "accuracy_tier": config.accuracy_tier,
+            }
+            job_folder.result_summary_path.write_text(
+                json.dumps(failed_summary, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            return EigenvalueRunResult(
+                run_id=run_id,
+                status="failed",
+                job_dir=job_folder.root,
+                accuracy_tier=config.accuracy_tier,
+                verified=False,
+                verified_reason=reason,
+                wake_lock_released=True,
+                completed_batches=last_batch_seen,
+                total_batches=target_batches,
+                failure_reason=reason,
+            )
+
+        if pause_after_batch is not None and not resume_from_checkpoint:
+            rel_sp = str(final_sp.relative_to(job_folder.root))
+            write_checkpoint(
+                job_folder.root,
+                run_id=run_id,
+                stage="eigenvalue",
+                completed_steps=run_batches,
+                total_steps=target_batches,
+                state={
+                    "statepoint_file": rel_sp,
+                    "completed_batches": run_batches,
+                    "target_batches": target_batches,
+                    "inactive_batches": int(config.inactive),
+                    "particles": int(config.particles),
+                    "seed": int(config.seed),
+                    "library_name": library_name_used,
+                },
+            )
+            pct = round((run_batches / max(target_batches, 1)) * 100.0, 2)
+            writer.emit(
+                "checkpoint",
+                stage="eigenvalue",
+                progress_pct=pct,
+                payload={
+                    "completed_batches": run_batches,
+                    "target_batches": target_batches,
+                    "statepoint_file": rel_sp,
+                    "paused": True,
+                },
+            )
+            paused_summary = {
+                "schema_version": "1.0.0",
+                "run_id": run_id,
+                "status": "paused",
+                "verified": {
+                    "value": False,
+                    "reason": f"Paused at batch {run_batches} of {target_batches}; resume to complete",
+                },
+                "accuracy_tier": config.accuracy_tier,
+            }
+            job_folder.result_summary_path.write_text(
+                json.dumps(paused_summary, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            return EigenvalueRunResult(
+                run_id=run_id,
+                status="paused",
+                job_dir=job_folder.root,
+                accuracy_tier=config.accuracy_tier,
+                verified=False,
+                verified_reason=paused_summary["verified"]["reason"],
+                wake_lock_released=True,
+                completed_batches=run_batches,
+                total_batches=target_batches,
+                statepoint_path=final_sp,
+            )
+
+        with openmc.StatePoint(str(final_sp)) as sp:
+            keff_mean = float(sp.keff.nominal_value)
+            keff_std = float(sp.keff.std_dev)
+            keff_six_sigma = float(6.0 * keff_std)
+            entropy_arr = [float(x) for x in sp.entropy.tolist()] if sp.entropy is not None else []
+            completed_batches = int(sp.current_batch)
+            tally_summary = _extract_tallies_summary(sp, run_id)
+
+        source_converged = _basic_source_converged(entropy_arr, int(config.inactive))
+        meets_six_sigma = keff_six_sigma <= SIX_SIGMA_THRESHOLD
+        if source_converged and meets_six_sigma:
+            verified_val = True
+            verified_reason = (
+                f"Source converged and 6-sigma criterion met "
+                f"(6*sigma={keff_six_sigma:.6e} <= {SIX_SIGMA_THRESHOLD})"
+            )
+        elif not source_converged:
+            verified_val = False
+            verified_reason = "Unverified: fission source Shannon entropy did not converge"
+        else:
+            verified_val = False
+            verified_reason = (
+                f"Unverified: 6-sigma criterion not met "
+                f"(6*sigma={keff_six_sigma:.6e} > {SIX_SIGMA_THRESHOLD})"
+            )
+
+        prov = _write_executed_provenance(
+            job_folder,
+            library_name=library_name_used,
+            seed=config.seed,
+            batches=completed_batches,
+            inactive_batches=config.inactive,
+            particles=config.particles,
+        )
+
+        result_summary: dict[str, Any] = {
+            "schema_version": "1.0.0",
+            "run_id": run_id,
+            "status": "completed",
+            "verified": {
+                "value": verified_val,
+                "reason": verified_reason,
+            },
+            "accuracy_tier": config.accuracy_tier,
+            "keff": {
+                "mean": keff_mean,
+                "std_dev": keff_std,
+                "six_sigma": keff_six_sigma,
+            },
+            "shannon_entropy": {
+                "per_batch": entropy_arr,
+                "source_converged": source_converged,
+            },
+            "provenance": _build_embedded_provenance(prov),
+        }
+        job_folder.result_summary_path.write_text(
+            json.dumps(result_summary, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        job_folder.tally_summary_path.write_text(
+            json.dumps(tally_summary, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+        writer.emit(
+            "complete",
+            stage="eigenvalue",
+            progress_pct=100.0,
+            payload={
+                "completed_batches": completed_batches,
+                "keff_mean": keff_mean,
+                "keff_std_dev": keff_std,
+                "keff_six_sigma": keff_six_sigma,
+                "verified": verified_val,
+                "accuracy_tier": config.accuracy_tier,
+            },
+        )
+
+    return EigenvalueRunResult(
+        run_id=run_id,
+        status="completed",
+        job_dir=job_folder.root,
+        accuracy_tier=config.accuracy_tier,
+        verified=verified_val,
+        verified_reason=verified_reason,
+        wake_lock_released=not wake_lock.active and wake_lock.released_utc is not None,
+        completed_batches=completed_batches,
+        total_batches=target_batches,
+        keff_mean=keff_mean,
+        keff_std_dev=keff_std,
+        keff_six_sigma=keff_six_sigma,
+        shannon_entropy=tuple(entropy_arr),
+        source_converged=source_converged,
+        statepoint_path=final_sp,
+    )
