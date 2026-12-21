@@ -304,6 +304,7 @@ def run_openmc_eigenvalue(
     resume_from_checkpoint: bool = False,
     cross_sections_override: Path | None = None,
     materials_xml_transform: Callable[[Path], Any] | None = None,
+    openmc_xml_dir_transform: Callable[[Path], Any] | None = None,
     entropy_criterion: ShannonEntropyCriterion = PROPOSED_SHANNON_ENTROPY_CRITERION,
     existing_job_folder: JobFolder | None = None,
 ) -> EigenvalueRunResult:
@@ -396,6 +397,11 @@ def run_openmc_eigenvalue(
             # Optional caller hook applied to the freshly exported materials.xml before OpenMC starts
             # (M3-T19 two-library nuclide availability reconciliation).
             materials_xml_transform(xml_dir / "materials.xml")
+
+        if openmc_xml_dir_transform is not None:
+            # Optional caller hook applied to the exported openmc_xml directory before OpenMC starts
+            # (M3-T20 coupled neutron-photon shielding: photon transport and shielding dose tallies).
+            openmc_xml_dir_transform(xml_dir)
 
     writer = EventWriter(job_folder.events_path, run_id, echo_stdout=False)
     openmc_exec = resolve_openmc_executable(config.openmc_exec)

@@ -73,3 +73,7 @@ Pending M2 (materials) and M4 (thermal-hydraulics) Nuclear engineer sign-off.
 - OECD-NEA BWR Turbine Trip Benchmark Volume I, NEA/NSC/DOC(2001)1 Rev. 1 (2001): Section 2.2, Figure 2.2.1, Tables 2.2.1 and 2.2.2.1, control blade data.
 - EPRI NP-563, Core Design and Operating Data for Cycles 1 and 2 of Peach Bottom 2 (June 1978): Tables 1, 3, 11, 12.
 - NRC MELCOR Peach Bottom model documentation (NRC ADAMS ML12208A448): RPV inner diameter and wall thickness.
+
+## M3-T20 Flux-to-Dose Conversion Coefficients
+- ICRP Publication 116, Conversion Coefficients for Radiological Protection Quantities for External Radiation Exposures, Annals of the ICRP 40(2-5), 2010, doi:10.1016/j.icrp.2011.10.001 (including corrigendum values): Annex A Table A.1 (photons, effective dose per fluence, AP geometry) and Table A.5 (neutrons, effective dose per fluence, AP geometry). Values exported from OpenMC 0.16.0 openmc.data.dose_coefficients(particle, geometry='AP', data_source='icrp116') into data/shielding/flux_to_dose_coefficients.json (68 neutron points, 55 photon points; energies in eV, coefficients in pSv*cm^2). ICRP-74 (1996) AP is the documented fallback only if ICRP-116 is unavailable.
+- Unit conversion used by physics/neutronics/shielding.py: dose_rate [Sv/h] = flux [particles/(cm^2*s)] * coefficient [pSv*cm^2] * 1e-12 [Sv/pSv] * 3600 [s/h]; 1 Sv/h = 1000 mSv/h; 1 mSv/h = 100 mrem/h.

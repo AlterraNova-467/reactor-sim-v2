@@ -1,0 +1,451 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/shielding_dose_result.schema.json",
+  "title": "Reactor Sim v2 shielding_dose_result.json",
+  "description": "Coupled neutron-photon shielding transport out to the external building, dose rates outside the reactor pressure vessel, outside the biological shield, and at the external building boundary, and radial (r, z) flux and dose-rate heatmap data (M3-T20). Flux-to-dose coefficients are ICRP-116 (2010) effective dose, AP geometry, exported from OpenMC 0.16.0.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "child_run_id",
+    "ticket",
+    "transport_mode",
+    "photon_transport",
+    "nuclear_data_provenance",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "child_run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ticket": {
+      "const": "M3-T20"
+    },
+    "transport_mode": {
+      "const": "coupled_neutron_photon"
+    },
+    "photon_transport": {
+      "const": true
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "failed"
+      ]
+    },
+    "nuclear_data_provenance": {
+      "$ref": "#/$defs/nuclear_data_provenance"
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "photon_transport_in_settings_xml",
+          "statepoint_file",
+          "particles_in_tallies",
+          "keff",
+          "accuracy_tier",
+          "verified",
+          "source_converged",
+          "normalization",
+          "dose_rate_locations",
+          "radial_geometry",
+          "heatmap",
+          "flux_to_dose_provenance",
+          "unit_conversion",
+          "uncertainty",
+          "queue_states"
+        ],
+        "properties": {
+          "photon_transport_in_settings_xml": {
+            "const": true
+          },
+          "particles_in_tallies": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "neutron",
+                "photon"
+              ]
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "accuracy_tier": {
+            "enum": [
+              "screening",
+              "verification"
+            ]
+          },
+          "dose_rate_locations": {
+            "type": "object",
+            "required": [
+              "outside_vessel",
+              "outside_shield",
+              "external_building"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "outside_vessel": {
+                "$ref": "#/$defs/dose_location"
+              },
+              "outside_shield": {
+                "$ref": "#/$defs/dose_location"
+              },
+              "external_building": {
+                "$ref": "#/$defs/dose_location"
+              }
+            }
+          },
+          "heatmap": {
+            "$ref": "#/$defs/heatmap"
+          },
+          "flux_to_dose_provenance": {
+            "$ref": "#/$defs/flux_to_dose_provenance"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "reason",
+          "canceled",
+          "stale_value_written"
+        ],
+        "properties": {
+          "stale_value_written": {
+            "const": false
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "non_negative": {
+      "type": "number",
+      "minimum": 0
+    },
+    "nuclear_data_provenance": {
+      "type": "object",
+      "required": [
+        "library_id",
+        "cross_sections_path",
+        "cross_sections_sha256",
+        "manifest_sha256",
+        "manifest_verified"
+      ],
+      "properties": {
+        "library_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cross_sections_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cross_sections_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_verified": {
+          "const": true
+        }
+      }
+    },
+    "flux_to_dose_provenance": {
+      "type": "object",
+      "required": [
+        "data_source",
+        "publication",
+        "geometry",
+        "dose_quantity",
+        "record_path",
+        "record_sha256",
+        "source_citation",
+        "source_page_or_table",
+        "coefficient_unit",
+        "energy_unit",
+        "openmc_version",
+        "matches_openmc_exactly"
+      ],
+      "properties": {
+        "data_source": {
+          "enum": [
+            "icrp116",
+            "icrp74"
+          ]
+        },
+        "geometry": {
+          "const": "AP"
+        },
+        "dose_quantity": {
+          "const": "effective"
+        },
+        "coefficient_unit": {
+          "const": "pSv*cm^2"
+        },
+        "energy_unit": {
+          "const": "eV"
+        },
+        "record_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "matches_openmc_exactly": {
+          "const": true
+        }
+      }
+    },
+    "flux": {
+      "type": "object",
+      "required": [
+        "value",
+        "std_dev",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/non_negative"
+        },
+        "std_dev": {
+          "$ref": "#/$defs/non_negative"
+        },
+        "unit": {
+          "const": "particles/(cm^2*s)"
+        }
+      }
+    },
+    "dose_units": {
+      "type": "object",
+      "required": [
+        "Sv_per_h",
+        "std_dev_Sv_per_h",
+        "mSv_per_h",
+        "std_dev_mSv_per_h",
+        "mrem_per_h",
+        "std_dev_mrem_per_h"
+      ],
+      "properties": {
+        "Sv_per_h": {
+          "$ref": "#/$defs/non_negative"
+        },
+        "std_dev_Sv_per_h": {
+          "$ref": "#/$defs/non_negative"
+        },
+        "mSv_per_h": {
+          "$ref": "#/$defs/non_negative"
+        },
+        "std_dev_mSv_per_h": {
+          "$ref": "#/$defs/non_negative"
+        },
+        "mrem_per_h": {
+          "$ref": "#/$defs/non_negative"
+        },
+        "std_dev_mrem_per_h": {
+          "$ref": "#/$defs/non_negative"
+        }
+      }
+    },
+    "dose_location": {
+      "type": "object",
+      "required": [
+        "location",
+        "cell_id",
+        "cell_name",
+        "role",
+        "layer_id",
+        "inner_radius_cm",
+        "outer_radius_cm",
+        "volume_cm3",
+        "estimator",
+        "neutron_flux",
+        "photon_flux",
+        "neutron_dose_rate",
+        "photon_dose_rate",
+        "total_dose_rate"
+      ],
+      "properties": {
+        "location": {
+          "enum": [
+            "outside_vessel",
+            "outside_shield",
+            "external_building"
+          ]
+        },
+        "neutron_flux": {
+          "$ref": "#/$defs/flux"
+        },
+        "photon_flux": {
+          "$ref": "#/$defs/flux"
+        },
+        "neutron_dose_rate": {
+          "$ref": "#/$defs/dose_units"
+        },
+        "photon_dose_rate": {
+          "$ref": "#/$defs/dose_units"
+        },
+        "total_dose_rate": {
+          "$ref": "#/$defs/dose_units"
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "matrix": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "$ref": "#/$defs/non_negative"
+        }
+      }
+    },
+    "flux_field": {
+      "type": "object",
+      "required": [
+        "unit",
+        "values",
+        "std_dev"
+      ],
+      "properties": {
+        "unit": {
+          "const": "particles/(cm^2*s)"
+        },
+        "values": {
+          "$ref": "#/$defs/matrix"
+        },
+        "std_dev": {
+          "$ref": "#/$defs/matrix"
+        }
+      }
+    },
+    "dose_field": {
+      "type": "object",
+      "required": [
+        "unit",
+        "values",
+        "std_dev"
+      ],
+      "properties": {
+        "unit": {
+          "const": "Sv/h"
+        },
+        "values": {
+          "$ref": "#/$defs/matrix"
+        },
+        "std_dev": {
+          "$ref": "#/$defs/matrix"
+        }
+      }
+    },
+    "heatmap": {
+      "type": "object",
+      "required": [
+        "mesh",
+        "coordinate_system",
+        "array_indexing",
+        "shape",
+        "r_edges_cm",
+        "z_edges_cm",
+        "bin_volumes_cm3",
+        "neutron_flux",
+        "photon_flux",
+        "neutron_dose_rate",
+        "photon_dose_rate",
+        "total_dose_rate",
+        "radial_layer_boundaries_cm"
+      ],
+      "properties": {
+        "mesh": {
+          "const": "CylindricalMesh"
+        },
+        "shape": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "r_edges_cm": {
+          "$ref": "#/$defs/edges"
+        },
+        "z_edges_cm": {
+          "$ref": "#/$defs/edges"
+        },
+        "neutron_flux": {
+          "$ref": "#/$defs/flux_field"
+        },
+        "photon_flux": {
+          "$ref": "#/$defs/flux_field"
+        },
+        "neutron_dose_rate": {
+          "$ref": "#/$defs/dose_field"
+        },
+        "photon_dose_rate": {
+          "$ref": "#/$defs/dose_field"
+        },
+        "total_dose_rate": {
+          "$ref": "#/$defs/dose_field"
+        }
+      }
+    },
+    "no_null": {
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    }
+  }
+}
+
