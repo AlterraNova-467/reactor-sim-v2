@@ -670,6 +670,53 @@
         },
         "additionalProperties": false
       }
+    },
+    "nuclear_data_provenance": {
+      "type": "object",
+      "description": "Explicit nuclear data library provenance recorded by the two-library sensitivity run (M3-T19): library_id, verified cross_sections.xml path and SHA-256, manifest SHA-256, manifest verification status, and verification timestamp.",
+      "required": [
+        "library_id",
+        "library_role",
+        "cross_sections_path",
+        "cross_sections_sha256",
+        "manifest_path",
+        "manifest_sha256",
+        "manifest_verified",
+        "verified_utc"
+      ],
+      "properties": {
+        "library_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "library_role": {
+          "type": "string"
+        },
+        "cross_sections_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cross_sections_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_verified": {
+          "const": true
+        },
+        "verified_utc": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false,

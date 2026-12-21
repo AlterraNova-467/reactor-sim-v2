@@ -17,6 +17,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Self
@@ -302,6 +303,7 @@ def run_openmc_eigenvalue(
     cancel_event: threading.Event | None = None,
     resume_from_checkpoint: bool = False,
     cross_sections_override: Path | None = None,
+    materials_xml_transform: Callable[[Path], Any] | None = None,
     entropy_criterion: ShannonEntropyCriterion = PROPOSED_SHANNON_ENTROPY_CRITERION,
     existing_job_folder: JobFolder | None = None,
 ) -> EigenvalueRunResult:
@@ -389,6 +391,11 @@ def run_openmc_eigenvalue(
                 mat_text,
             )
             mat_xml.write_text(mat_text, encoding="utf-8")
+
+        if materials_xml_transform is not None:
+            # Optional caller hook applied to the freshly exported materials.xml before OpenMC starts
+            # (M3-T19 two-library nuclide availability reconciliation).
+            materials_xml_transform(xml_dir / "materials.xml")
 
     writer = EventWriter(job_folder.events_path, run_id, echo_stdout=False)
     openmc_exec = resolve_openmc_executable(config.openmc_exec)

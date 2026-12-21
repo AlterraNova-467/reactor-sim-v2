@@ -1,0 +1,574 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/library_sensitivity_result.schema.json",
+  "title": "Reactor Sim v2 two_library_sensitivity_result.json",
+  "description": "Two-library k-eff sensitivity of the same core on ENDF/B-VIII.0 and ENDF/B-VII.1 from live OpenMC runs through the serial job queue (M3-T19). Both libraries are verified against data/nuclear_data_manifest.json before use. Significance rule: is_significant = abs(delta_k) > significance_sigma * sigma_delta_k (default significance_sigma 2.0). When not significant, the worst-case (conservative higher k-eff) library is selected.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "#/$defs/no_null"
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "library_results",
+          "delta_k",
+          "sigma_delta_k",
+          "significance_threshold",
+          "is_significant",
+          "significance_rule",
+          "delta_rho",
+          "worst_case_rule",
+          "selected_library_id",
+          "selected_k_eff",
+          "selected_sigma_k",
+          "selection_basis",
+          "selection_reason",
+          "identical_inputs",
+          "accuracy_tier",
+          "child_accuracy_tiers",
+          "nuclide_reconciliation"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "reason",
+          "stale_value_written"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "is_significant": {
+            "const": true
+          }
+        },
+        "required": [
+          "is_significant"
+        ]
+      },
+      "then": {
+        "required": [
+          "significant_difference_warning"
+        ]
+      }
+    }
+  ],
+  "required": [
+    "schema_version",
+    "parent_job_id",
+    "created_utc",
+    "suite",
+    "preset",
+    "status",
+    "canceled",
+    "libraries",
+    "library_provenance",
+    "seed_policy",
+    "run_settings",
+    "significance_sigma",
+    "worst_case_mode",
+    "targets_source",
+    "precomputed_tables_used"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "parent_job_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "created_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "suite": {
+      "const": "two_library_sensitivity"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "quick",
+        "standard",
+        "high",
+        "custom"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "failed"
+      ]
+    },
+    "canceled": {
+      "type": "boolean"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stale_value_written": {
+      "const": false
+    },
+    "libraries": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "ENDF/B-VIII.0"
+        },
+        {
+          "const": "ENDF/B-VII.1"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "library_provenance": {
+      "type": "object",
+      "required": [
+        "ENDF/B-VIII.0",
+        "ENDF/B-VII.1"
+      ],
+      "properties": {
+        "ENDF/B-VIII.0": {
+          "$ref": "#/$defs/library_provenance"
+        },
+        "ENDF/B-VII.1": {
+          "$ref": "#/$defs/library_provenance"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seed_policy": {
+      "type": "object",
+      "required": [
+        "policy",
+        "seed",
+        "description"
+      ],
+      "properties": {
+        "policy": {
+          "const": "identical_seed_both_libraries"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "run_settings": {
+      "type": "object",
+      "required": [
+        "batches",
+        "inactive",
+        "particles",
+        "seed"
+      ],
+      "properties": {
+        "batches": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inactive": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "particles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "significance_sigma": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "worst_case_mode": {
+      "type": "string",
+      "enum": [
+        "max_k_eff",
+        "max_k_eff_plus_sigma"
+      ]
+    },
+    "targets_source": {
+      "const": "live_openmc_runs_on_actual_core"
+    },
+    "precomputed_tables_used": {
+      "const": false
+    },
+    "design_mutated": {
+      "const": false
+    },
+    "child_run_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "execution_order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "library_results": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "library_id",
+          "run_id",
+          "k_eff",
+          "sigma_k",
+          "accuracy_tier",
+          "verified",
+          "nuclear_data_provenance"
+        ],
+        "properties": {
+          "library_id": {
+            "type": "string",
+            "enum": [
+              "ENDF/B-VIII.0",
+              "ENDF/B-VII.1"
+            ]
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "k_eff": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "sigma_k": {
+            "type": "number",
+            "minimum": 0
+          },
+          "accuracy_tier": {
+            "type": "string",
+            "enum": [
+              "screening",
+              "verification"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "nuclear_data_provenance": {
+            "$ref": "#/$defs/library_provenance"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "delta_k": {
+      "type": "number"
+    },
+    "sigma_delta_k": {
+      "type": "number",
+      "minimum": 0
+    },
+    "significance_threshold": {
+      "type": "number",
+      "minimum": 0
+    },
+    "is_significant": {
+      "type": "boolean"
+    },
+    "significance_rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "delta_k_in_combined_sigma": {
+      "type": "number",
+      "minimum": 0
+    },
+    "delta_rho": {
+      "type": "object",
+      "required": [
+        "dk_over_k",
+        "pcm",
+        "sigma_dk_over_k",
+        "sigma_pcm",
+        "definition"
+      ],
+      "properties": {
+        "dk_over_k": {
+          "type": "number"
+        },
+        "pcm": {
+          "type": "number"
+        },
+        "sigma_dk_over_k": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sigma_pcm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "worst_case_rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "selected_library_id": {
+      "type": "string",
+      "enum": [
+        "ENDF/B-VIII.0",
+        "ENDF/B-VII.1"
+      ]
+    },
+    "selected_k_eff": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "selected_sigma_k": {
+      "type": "number",
+      "minimum": 0
+    },
+    "selection_basis": {
+      "const": "worst_case"
+    },
+    "selection_reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "significant_difference_warning": {
+      "type": "object",
+      "required": [
+        "code",
+        "libraries",
+        "k_eff_endfb8",
+        "sigma_k_endfb8",
+        "k_eff_endfb7",
+        "sigma_k_endfb7",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "const": "TWO_LIBRARY_DIFFERENCE_SIGNIFICANT"
+        },
+        "libraries": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "k_eff_endfb8": {
+          "type": "number"
+        },
+        "sigma_k_endfb8": {
+          "type": "number"
+        },
+        "k_eff_endfb7": {
+          "type": "number"
+        },
+        "sigma_k_endfb7": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "identical_inputs": {
+      "type": "object",
+      "required": [
+        "per_file",
+        "run_config_identical_except_library",
+        "all_identical",
+        "fingerprints",
+        "note"
+      ]
+    },
+    "accuracy_tier": {
+      "type": "string",
+      "enum": [
+        "screening",
+        "verification"
+      ]
+    },
+    "all_verified": {
+      "type": "boolean"
+    },
+    "accuracy_tier_reason": {
+      "type": "string"
+    },
+    "child_accuracy_tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "accuracy_tier",
+          "verified"
+        ],
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "accuracy_tier": {
+            "type": "string",
+            "enum": [
+              "screening",
+              "verification"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "nuclide_reconciliation": {
+      "type": "object",
+      "description": "Nuclide availability reconciliation between ENDF/B-VIII.0 and ENDF/B-VII.1 applied to the child materials.xml files (M3-T19).",
+      "required": [
+        "policy",
+        "neutron_nuclide_counts",
+        "common_neutron_nuclide_count",
+        "mappings",
+        "same_mapping_on_both_libraries",
+        "applied",
+        "applied_to_any_material"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "neutron_nuclide_counts": {
+          "type": "object"
+        },
+        "common_neutron_nuclide_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mappings": {
+          "type": "object"
+        },
+        "same_mapping_on_both_libraries": {
+          "type": "boolean"
+        },
+        "applied": {
+          "type": "object"
+        },
+        "applied_to_any_material": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "library_provenance": {
+      "type": "object",
+      "required": [
+        "library_id",
+        "library_role",
+        "cross_sections_path",
+        "cross_sections_sha256",
+        "manifest_path",
+        "manifest_sha256",
+        "manifest_verified",
+        "verified_utc"
+      ],
+      "properties": {
+        "library_id": {
+          "type": "string",
+          "enum": [
+            "ENDF/B-VIII.0",
+            "ENDF/B-VII.1"
+          ]
+        },
+        "library_role": {
+          "type": "string"
+        },
+        "cross_sections_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cross_sections_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_verified": {
+          "const": true
+        },
+        "verified_utc": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "no_null": {
+      "description": "Recursively forbids null (placeholder) values.",
+      "not": {
+        "type": "null"
+      },
+      "items": {
+        "$ref": "#/$defs/no_null"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/no_null"
+      }
+    }
+  }
+}

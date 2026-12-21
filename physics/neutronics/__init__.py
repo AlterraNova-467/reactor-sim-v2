@@ -52,6 +52,23 @@ from physics.neutronics.entropy import (
     evaluate_shannon_entropy_convergence,
 )
 from physics.neutronics.library import NuclearDataSelection, select_nuclear_data_library
+from physics.neutronics.library_sensitivity import (
+    DEFAULT_SIGNIFICANCE_SIGMA as TWO_LIBRARY_DEFAULT_SIGNIFICANCE_SIGMA,
+)
+from physics.neutronics.library_sensitivity import (
+    LIBRARY_ENDF_B_VII_1,
+    LIBRARY_ENDF_B_VIII_0,
+    LIBRARY_SENSITIVITY_SCHEMA_PATH,
+    LibraryKeff,
+    LibrarySensitivityConfig,
+    LibrarySensitivityError,
+    LibrarySensitivityResult,
+    VerifiedLibrary,
+    compare_library_keffs,
+    run_two_library_sensitivity,
+    validate_library_sensitivity_result_schema,
+    verify_two_libraries,
+)
 from physics.neutronics.materials_builder import BuiltMaterialRecord, build_openmc_material
 from physics.neutronics.model_builder import (
     ModelBuildResult,
@@ -131,6 +148,9 @@ __all__ = [
     "DEFAULT_SPECTRUM_BY_PRESET",
     "EV_TO_JOULES",
     "LETHARGY_LOWER_CLAMP_EV",
+    "LIBRARY_ENDF_B_VIII_0",
+    "LIBRARY_ENDF_B_VII_1",
+    "LIBRARY_SENSITIVITY_SCHEMA_PATH",
     "ONE_SIGMA_KEFF_THRESHOLD",
     "PROPOSED_SHANNON_ENTROPY_CRITERION",
     "PROPOSED_TALLY_UNCERTAINTY_THRESHOLDS",
@@ -138,6 +158,7 @@ __all__ = [
     "SIX_SIGMA_KEFF_LIMIT",
     "SUPPORTED_GROUP_STRUCTURES",
     "SWEEPABLE_CONTROL_TYPES",
+    "TWO_LIBRARY_DEFAULT_SIGNIFICANCE_SIGMA",
     "VALID_ACCURACY_TIERS",
     "VALID_SPECTRUM_GROUP_STRUCTURES",
     "AccuracyTierAssessment",
@@ -154,6 +175,10 @@ __all__ = [
     "CustomRunInput",
     "EigenvalueRunConfig",
     "EigenvalueRunResult",
+    "LibraryKeff",
+    "LibrarySensitivityConfig",
+    "LibrarySensitivityError",
+    "LibrarySensitivityResult",
     "ModelBuildResult",
     "MultiRunAccuracyTier",
     "NuclearDataSelection",
@@ -168,6 +193,7 @@ __all__ = [
     "TallyMetadata",
     "TriggerSettings",
     "VerificationAssessment",
+    "VerifiedLibrary",
     "WakeLockGuard",
     "aggregate_multi_run_accuracy_tier",
     "assert_result_has_accuracy_tier",
@@ -180,6 +206,7 @@ __all__ = [
     "capture_nominal_control_state",
     "classify_openmc_failure",
     "collect_referenced_material_ids",
+    "compare_library_keffs",
     "compute_differential_worth",
     "compute_k_range_bar",
     "compute_paired_reactivity",
@@ -207,6 +234,7 @@ __all__ = [
     "run_control_curve_sweep",
     "run_openmc_eigenvalue",
     "run_reactivity_coefficients_suite",
+    "run_two_library_sensitivity",
     "select_nuclear_data_library",
     "set_control_system_insertion",
     "supported_keff_decimal_places",
@@ -214,4 +242,6 @@ __all__ = [
     "validate_control_sweep_result_schema",
     "validate_custom_energy_edges",
     "validate_custom_run",
+    "validate_library_sensitivity_result_schema",
+    "verify_two_libraries",
 ]
