@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/criticality_search_result.schema.json",
+  "title": "Reactor Sim v2 criticality_search_result.json",
+  "description": "Criticality search result over enrichment (wt%), rod position, drum angle, core size, and boron concentration, individually or combined, produced by live OpenMC runs through the serial job queue (M3-T17). Convergence tolerance is max(0.001, 2 * sigma_k). Non-converged searches report an exact reason; accuracy_tier and child_accuracy_tiers are rolled up per M3-T14.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "parent_job_id",
+    "created_utc",
+    "preset",
+    "status",
+    "converged",
+    "canceled",
+    "reason",
+    "target_k_eff",
+    "tolerance_formula",
+    "search_method",
+    "combined_search",
+    "max_evaluations",
+    "evaluations_used",
+    "search_parameters",
+    "saturated_parameters",
+    "best_achieved",
+    "iteration_history",
+    "accuracy_tier",
+    "all_verified",
+    "accuracy_tier_reason",
+    "child_accuracy_tiers",
+    "child_run_ids",
+    "execution_order",
+    "enrichment_basis"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "parent_job_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "preset": {"type": "string", "enum": ["quick", "standard", "high", "custom"]},
+    "status": {"type": "string", "enum": ["converged", "not_converged"]},
+    "converged": {"type": "boolean"},
+    "canceled": {"const": false},
+    "reason": {
+      "enum": [null, "iteration_cap_reached", "target_not_bracketed", "bounds_saturated"]
+    },
+    "target_k_eff": {"type": "number", "exclusiveMinimum": 0},
+    "tolerance_formula": {"type": "string", "minLength": 1},
+    "search_method": {"type": "string", "minLength": 1},
+    "combined_search": {"type": "boolean"},
+    "max_evaluations": {"type": "integer", "minimum": 2},
+    "evaluations_used": {"type": "integer", "minimum": 1},
+    "search_parameters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["key", "name", "unit", "lower_bound", "upper_bound", "valid_low", "valid_high", "validity_basis"],
+        "properties": {
+          "key": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "enum": ["enrichment", "rod_position", "drum_angle", "core_size", "boron_concentration"]},
+          "unit": {"type": "string", "enum": ["wt%", "insertion_fraction", "deg", "ppm_wt", "cm", "dimensionless"]},
+          "lower_bound": {"type": "number"},
+          "upper_bound": {"type": "number"},
+          "valid_low": {"type": "number"},
+          "valid_high": {"type": ["number", "null"]},
+          "validity_basis": {"type": "string", "minLength": 1},
+          "core_size_mode": {"type": "string", "enum": ["active_height_cm", "clip_radius_cm", "radial_scale"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "saturated_parameters": {"type": "array", "items": {"type": "string"}},
+    "best_achieved": {"$ref": "#/$defs/point"},
+    "iteration_history": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "evaluation_index", "run_id", "stage", "parameter_key", "parameter_values", "k_eff",
+          "sigma_k", "tolerance", "abs_deviation", "within_tolerance", "accuracy_tier", "verified", "note"
+        ],
+        "properties": {
+          "evaluation_index": {"type": "integer", "minimum": 1},
+          "run_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+          "stage": {"type": "integer", "minimum": 0},
+          "parameter_key": {"type": "string"},
+          "parameter_values": {"type": "object", "additionalProperties": {"type": "number"}},
+          "k_eff": {"type": "number"},
+          "sigma_k": {"type": "number", "minimum": 0},
+          "tolerance": {"type": "number", "minimum": 0.001},
+          "abs_deviation": {"type": "number", "minimum": 0},
+          "within_tolerance": {"type": "boolean"},
+          "accuracy_tier": {"type": "string", "enum": ["screening", "verification"]},
+          "verified": {"type": "boolean"},
+          "note": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "accuracy_tier": {"type": "string", "enum": ["screening", "verification"]},
+    "all_verified": {"type": "boolean"},
+    "accuracy_tier_reason": {"type": "string"},
+    "child_accuracy_tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["run_id", "accuracy_tier", "verified"],
+        "properties": {
+          "run_id": {"type": "string"},
+          "accuracy_tier": {"type": "string", "enum": ["screening", "verification"]},
+          "verified": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "child_run_ids": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "execution_order": {"type": "array", "items": {"type": "string"}},
+    "enrichment_basis": {"const": "wt%"},
+    "converged_values": {"type": "object", "additionalProperties": {"type": "number"}},
+    "converged_k_eff": {"type": "number"},
+    "converged_sigma_k": {"type": "number", "minimum": 0},
+    "converged_tolerance": {"type": "number", "minimum": 0.001}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "converged"}}, "required": ["status"]},
+      "then": {
+        "required": ["converged_values", "converged_k_eff", "converged_sigma_k", "converged_tolerance"],
+        "properties": {"converged": {"const": true}, "reason": {"type": "null"}}
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "not_converged"}}, "required": ["status"]},
+      "then": {
+        "not": {"required": ["converged_values"]},
+        "properties": {
+          "converged": {"const": false},
+          "reason": {"enum": ["iteration_cap_reached", "target_not_bracketed", "bounds_saturated"]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"accuracy_tier": {"const": "verification"}}, "required": ["accuracy_tier"]},
+      "then": {"properties": {"all_verified": {"const": true}}}
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": ["run_id", "parameter_values", "k_eff", "sigma_k", "tolerance", "abs_deviation"],
+      "properties": {
+        "run_id": {"type": "string"},
+        "parameter_values": {"type": "object", "additionalProperties": {"type": "number"}},
+        "k_eff": {"type": "number"},
+        "sigma_k": {"type": "number", "minimum": 0},
+        "tolerance": {"type": "number", "minimum": 0.001},
+        "abs_deviation": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false
+    }
+  }
+}

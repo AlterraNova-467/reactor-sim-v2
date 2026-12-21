@@ -114,6 +114,8 @@ class EigenvalueRunConfig:
     void_material_ids: tuple[str, ...] | None = None
     void_radial_layer_ids: tuple[str, ...] | None = None
     control_systems: tuple[ControlSystem, ...] | None = None
+    soluble_boron_ppm: float | None = None
+    soluble_boron_material_ids: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -369,6 +371,8 @@ def run_openmc_eigenvalue(
             void_material_ids=config.void_material_ids,
             void_radial_layer_ids=config.void_radial_layer_ids,
             control_systems=config.control_systems,
+            soluble_boron_ppm=config.soluble_boron_ppm,
+            soluble_boron_material_ids=config.soluble_boron_material_ids,
             existing_job_folder=existing_job_folder,
         )
         job_folder = build_res.job_folder

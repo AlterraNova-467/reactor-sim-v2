@@ -15,6 +15,7 @@ from physics.materials.density import (
 )
 from physics.materials.isotopics import fresh_enriched_uranium_wt_pct
 from physics.materials.sab import resolve_sab_tables
+from physics.neutronics.soluble_boron import apply_soluble_boron_to_material
 
 NUCLIDE_TOKEN_RE = re.compile(r"^[A-Z][a-z]?[0-9]{1,3}(?:_m[0-9]+)?$")
 
@@ -63,6 +64,7 @@ def build_openmc_material(
     density_policy: OutOfBoundsPolicy = "warn",
     manual_density_g_cm3: float | None = None,
     density_scale: float | None = None,
+    soluble_boron_ppm: float | None = None,
 ) -> BuiltMaterialRecord:
     """Convert a catalog material JSON record into an OpenMC Material.
 
@@ -129,6 +131,9 @@ def build_openmc_material(
 
     for table in sab_tables:
         mat.add_s_alpha_beta(table)
+
+    if soluble_boron_ppm is not None and float(soluble_boron_ppm) > 0.0:
+        apply_soluble_boron_to_material(mat, float(soluble_boron_ppm))
 
     return BuiltMaterialRecord(
         material_id=material_id,

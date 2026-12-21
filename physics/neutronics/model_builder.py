@@ -112,6 +112,11 @@ def collect_referenced_material_ids(
 
 
 def _extract_fuel_enrichment(design_snapshot: dict[str, Any], subparts: SubPartLibrary) -> float | None:
+    # Read enrichment_wt_pct from the design snapshot itself: SubPart.from_design_dict does not
+    # carry enrichment_wt_pct into the SubPart objects (M3-T17 enrichment criticality search).
+    for item in _extract_subparts_list(design_snapshot):
+        if isinstance(item, dict) and item.get("enrichment_wt_pct") is not None:
+            return float(item["enrichment_wt_pct"])
     for part in subparts.all_parts():
         if part.enrichment_wt_pct is not None:
             return float(part.enrichment_wt_pct)
@@ -282,6 +287,8 @@ def build_full_core_openmc_model(
     void_material_ids: set[str] | frozenset[str] | tuple[str, ...] | None = None,
     void_radial_layer_ids: set[str] | frozenset[str] | tuple[str, ...] | None = None,
     control_systems: list[ControlSystem] | tuple[ControlSystem, ...] | None = None,
+    soluble_boron_ppm: float | None = None,
+    soluble_boron_material_ids: tuple[str, ...] | list[str] | None = None,
     density_policy: OutOfBoundsPolicy = "warn",
     entropy_mesh_dimension: tuple[int, int, int] = (10, 10, 10),
     statepoint_batches: list[int] | None = None,
@@ -358,6 +365,11 @@ def build_full_core_openmc_model(
             enrichment_wt_pct=mat_enrich,
             density_policy=density_policy,
             density_scale=scale_overrides.get(mid),
+            soluble_boron_ppm=(
+                soluble_boron_ppm
+                if soluble_boron_material_ids is not None and mid in set(soluble_boron_material_ids)
+                else None
+            ),
         )
         built_records[mid] = built
         openmc_mats_by_id[mid] = built.openmc_material
