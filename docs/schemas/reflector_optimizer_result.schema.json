@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/reflector_optimizer_result.schema.json",
+  "title": "Reactor Sim v2 reflector_optimizer_result.json",
+  "description": "Reflector sizing optimizer result from live OpenMC runs on the actual core through the serial job queue (M3-T18). Thickness runs from 0.0 cm (voided reflector) and is capped at 2.0 times the effective optimum detected from the live curve. No precomputed tables or material-specific thicknesses.",
+  "type": "object",
+  "required": ["schema_version","parent_job_id","created_utc","preset","status","canceled","points","markers","stop_reason","accuracy_tier","child_accuracy_tiers","child_run_ids","precomputed_tables_used"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "parent_job_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "preset": {"type": "string", "enum": ["quick", "standard", "high", "custom"]},
+    "status": {"type": "string", "enum": ["completed", "not_converged"]},
+    "canceled": {"const": false},
+    "accuracy_tier": {"type": "string", "enum": ["screening", "verification"]},
+    "all_verified": {"type": "boolean"},
+    "accuracy_tier_reason": {"type": "string"},
+    "child_accuracy_tiers": {"type": "array"},
+    "child_run_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "execution_order": {"type": "array", "items": {"type": "string"}},
+    "targets_source": {"const": "live_openmc_runs_on_actual_core"},
+    "precomputed_tables_used": {"const": false},
+    "design_mutated": {"const": false},
+    "points": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["thickness_cm", "k_eff", "sigma_k", "run_id", "reflector_worth_dk"]}},
+    "markers": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["zero_thickness_cm", "most_effective_knee_cm", "effective_optimum_cm", "cap_thickness_cm", "asymptotic_worth_dk", "asymptotic_worth_sigma"]}]},
+    "stop_reason": {"type": "string"},
+    "cap_multiplier": {"const": 2.0},
+    "optimized_thickness_cm": {"type": "number", "minimum": 0}
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/sensitivity_sweep_result.schema.json",
+  "title": "Reactor Sim v2 sensitivity_sweep_result.json",
+  "description": "General sensitivity sweep over any numeric design parameter (dot-path or named shortcut) from live OpenMC runs through the serial job queue (M3-T18). Default soft cap 25 points with structured warning SWEEP_SOFT_CAP_EXCEEDED beyond it.",
+  "type": "object",
+  "required": ["schema_version","parent_job_id","created_utc","preset","status","canceled","parameter","points","point_count","soft_cap","warnings","accuracy_tier","child_accuracy_tiers","child_run_ids","precomputed_tables_used"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "parent_job_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "preset": {"type": "string", "enum": ["quick", "standard", "high", "custom"]},
+    "status": {"type": "string", "enum": ["completed"]},
+    "canceled": {"const": false},
+    "accuracy_tier": {"type": "string", "enum": ["screening", "verification"]},
+    "all_verified": {"type": "boolean"},
+    "accuracy_tier_reason": {"type": "string"},
+    "child_accuracy_tiers": {"type": "array"},
+    "child_run_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "execution_order": {"type": "array", "items": {"type": "string"}},
+    "targets_source": {"const": "live_openmc_runs_on_actual_core"},
+    "precomputed_tables_used": {"const": false},
+    "design_mutated": {"const": false},
+    "parameter": {"type": "object", "required": ["key"]},
+    "points": {"type": "array", "minItems": 2, "items": {"type": "object", "required": ["value", "k_eff", "sigma_k", "run_id", "accuracy_tier"]}},
+    "point_count": {"type": "integer", "minimum": 2},
+    "soft_cap": {"type": "integer", "minimum": 1},
+    "warnings": {"type": "array", "items": {"type": "object", "required": ["code", "point_count", "soft_cap"]}}
+  }
+}

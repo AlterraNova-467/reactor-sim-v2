@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/moderation_optimizer_result.schema.json",
+  "title": "Reactor Sim v2 moderation_optimizer_result.json",
+  "description": "Moderator-to-fuel ratio optimizer result (vary_fuel_radius default or vary_pitch) from live OpenMC runs on the actual core through the serial job queue (M3-T18). Records (value, V_mod/V_fuel, k_eff, sigma_k) per point and the under-moderated, peak optimum, and over-moderated ranges derived from the live curve. No precomputed tables.",
+  "type": "object",
+  "required": ["schema_version","parent_job_id","created_utc","preset","status","canceled","mode","points","ranges","optimized_value","accuracy_tier","child_accuracy_tiers","child_run_ids","precomputed_tables_used"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "parent_job_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "preset": {"type": "string", "enum": ["quick", "standard", "high", "custom"]},
+    "status": {"type": "string", "enum": ["completed", "not_converged"]},
+    "canceled": {"const": false},
+    "accuracy_tier": {"type": "string", "enum": ["screening", "verification"]},
+    "all_verified": {"type": "boolean"},
+    "accuracy_tier_reason": {"type": "string"},
+    "child_accuracy_tiers": {"type": "array"},
+    "child_run_ids": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "execution_order": {"type": "array", "items": {"type": "string"}},
+    "targets_source": {"const": "live_openmc_runs_on_actual_core"},
+    "precomputed_tables_used": {"const": false},
+    "design_mutated": {"const": false},
+    "mode": {"type": "string", "enum": ["vary_fuel_radius", "vary_pitch"]},
+    "varied_parameter": {"type": "string", "enum": ["fuel_radius_cm", "pitch_cm"]},
+    "points": {"type": "array", "minItems": 2, "items": {"type": "object", "required": ["value", "v_mod_to_v_fuel", "k_eff", "sigma_k", "run_id", "accuracy_tier"]}},
+    "ranges": {"type": "object", "required": ["peak", "peak_optimum_range", "under_moderated_range", "over_moderated_range", "peak_is_interior"]},
+    "optimized_value": {"type": "number"},
+    "optimized_v_mod_to_v_fuel": {"type": "number"},
+    "optimized_k_eff": {"type": "number"},
+    "optimized_sigma_k": {"type": "number", "minimum": 0}
+  }
+}

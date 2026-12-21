@@ -1,4 +1,4 @@
-"""Optimizers and search routines for Reactor Sim v2 (M3-T17 criticality search)."""
+"""Optimizers and search routines for Reactor Sim v2 (M3-T17 criticality search, M3-T18 optimizers)."""
 
 from physics.optimizers.criticality_search import (
     ABSOLUTE_TOLERANCE_FLOOR,
@@ -21,25 +21,96 @@ from physics.optimizers.criticality_search import (
     validate_criticality_search_result_schema,
     validate_search_parameters,
 )
+from physics.optimizers.evaluation import LiveEvaluationEngine, OptimizerInputError
+from physics.optimizers.moderation_optimizer import (
+    MODERATION_MODES,
+    ModerationOptimizerConfig,
+    ModerationOptimizerResult,
+    moderation_ranges,
+    run_moderator_to_fuel_optimizer,
+    validate_moderation_optimizer_result_schema,
+)
+from physics.optimizers.parameters import (
+    PARAMETER_SHORTCUTS,
+    ParameterRef,
+    apply_parameter,
+    moderator_to_fuel_ratio,
+    read_parameter,
+)
+from physics.optimizers.reflector_optimizer import (
+    CAP_MULTIPLIER,
+    DEFAULT_KNEE_WORTH_FRACTION,
+    ReflectorOptimizerConfig,
+    ReflectorOptimizerResult,
+    detect_reflector_markers,
+    run_reflector_sizing_optimizer,
+    validate_reflector_optimizer_result_schema,
+)
+from physics.optimizers.sensitivity_sweep import (
+    SWEEP_SOFT_CAP,
+    SWEEP_SOFT_CAP_EXCEEDED,
+    SensitivitySweepConfig,
+    SensitivitySweepResult,
+    run_sensitivity_sweep,
+    soft_cap_warning,
+    validate_sensitivity_sweep_result_schema,
+)
+from physics.optimizers.toggle_manager import (
+    OPTIMIZER_TOGGLES,
+    OptimizerToggleController,
+    ToggleOutcome,
+    input_fingerprint,
+)
 
 __all__ = [
     "ABSOLUTE_TOLERANCE_FLOOR",
+    "CAP_MULTIPLIER",
     "COMBINED_SEARCH_METHOD_TEXT",
     "CRITICALITY_SEARCH_SCHEMA_PATH",
+    "DEFAULT_KNEE_WORTH_FRACTION",
     "DEFAULT_TARGET_K_EFF",
+    "MODERATION_MODES",
+    "OPTIMIZER_TOGGLES",
+    "PARAMETER_SHORTCUTS",
     "SEARCH_PARAMETERS",
     "SIGMA_TOLERANCE_MULTIPLIER",
     "SINGLE_SEARCH_METHOD_TEXT",
+    "SWEEP_SOFT_CAP",
+    "SWEEP_SOFT_CAP_EXCEEDED",
     "TOLERANCE_FORMULA_TEXT",
     "CriticalitySearchConfig",
     "CriticalitySearchInputError",
     "CriticalitySearchResult",
     "EvaluationRecord",
+    "LiveEvaluationEngine",
+    "ModerationOptimizerConfig",
+    "ModerationOptimizerResult",
+    "OptimizerInputError",
+    "OptimizerToggleController",
+    "ParameterRef",
+    "ReflectorOptimizerConfig",
+    "ReflectorOptimizerResult",
     "SearchParameterSpec",
+    "SensitivitySweepConfig",
+    "SensitivitySweepResult",
+    "ToggleOutcome",
+    "apply_parameter",
     "apply_search_point",
     "boron_validity_range_ppm",
     "convergence_tolerance",
+    "detect_reflector_markers",
+    "input_fingerprint",
+    "moderation_ranges",
+    "moderator_to_fuel_ratio",
+    "read_parameter",
     "run_criticality_search",
+    "run_moderator_to_fuel_optimizer",
+    "run_reflector_sizing_optimizer",
+    "run_sensitivity_sweep",
+    "soft_cap_warning",
     "validate_criticality_search_result_schema",
+    "validate_moderation_optimizer_result_schema",
+    "validate_reflector_optimizer_result_schema",
     "validate_search_parameters",
+    "validate_sensitivity_sweep_result_schema",
 ]
