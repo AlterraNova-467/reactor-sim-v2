@@ -1,6 +1,6 @@
 # M3-T08 Proposed Shannon Entropy Convergence Criterion (For Nuclear Engineer Review in M3-T22)
 
-Status: Proposed by Reactor Sim v2 Builder (not treated as approved until Nuclear engineer reviews in M3-T22 and Nova approves per Section 2.5).
+Status: Approved. Nuclear engineer approved shannon_entropy_stationarity_v1 in the M3-T22 read-only review, and Nova gave final sign-off (recorded in M3-T23). Originally proposed by Reactor Sim v2 Builder.
 Setting location: `physics/neutronics/entropy.py` (`PROPOSED_SHANNON_ENTROPY_CRITERION`, `criterion_id = "shannon_entropy_stationarity_v1"`).
 
 ## Literature Basis

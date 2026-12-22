@@ -49,11 +49,13 @@ TOP_PINS_LIMIT: int = 20
 
 _LATTICE_TOKEN_RE = re.compile(r"^l(d+)(([^)]+))$")
 
-# Proposed tally relative 1-sigma uncertainty thresholds for Nuclear engineer review (M3-T22).
-# Single named setting, not silently enforced as a hard pass/fail gate until signed off.
+# Tally relative 1-sigma uncertainty thresholds tally_uncertainty_thresholds_v1 (reviewed in M3-T22).
+# Approved by Nuclear engineer and Nova as advisory: per-tally warning flags/badges only,
+# never a hard gate on verified.value.
 PROPOSED_TALLY_UNCERTAINTY_THRESHOLDS: dict[str, Any] = {
     "proposal_id": "tally_uncertainty_thresholds_v1",
-    "status": "proposed_pending_nuclear_engineer_review",
+    "status": "approved_advisory_warning_flags_only",
+    "enforcement": "advisory_warning_flags_and_badges_not_a_hard_gate_on_verified",
     "review_ticket": "M3-T22",
     "max_rel_std_dev_pct": {
         "core_total_kappa_fission": 0.25,

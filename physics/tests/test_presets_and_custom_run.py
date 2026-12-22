@@ -177,3 +177,63 @@ def test_custom_run_toggle_validates_explicit_inputs() -> None:
                 spectrum_group_structure="INVENTED-999",
             )
         )
+
+
+def test_group_structure_list_matches_spectrum_supported_structures() -> None:
+    from physics.neutronics.presets import VALID_SPECTRUM_GROUP_STRUCTURES
+    from physics.neutronics.spectrum import SUPPORTED_GROUP_STRUCTURES
+
+    assert VALID_SPECTRUM_GROUP_STRUCTURES == frozenset(SUPPORTED_GROUP_STRUCTURES)
+    assert "ECCO-33" in VALID_SPECTRUM_GROUP_STRUCTURES
+    for unsupported in ("CASMO-4", "CASMO-8", "CASMO-16", "CASMO-25", "CASMO-40", "WIMS-69"):
+        assert unsupported not in VALID_SPECTRUM_GROUP_STRUCTURES
+        with pytest.raises(ValueError):
+            validate_custom_run(
+                CustomRunInput(
+                    particles=100,
+                    inactive_batches=5,
+                    active_batches=10,
+                    spectrum_group_structure=unsupported,
+                )
+            )
+    cfg = validate_custom_run(
+        CustomRunInput(
+            particles=100,
+            inactive_batches=5,
+            active_batches=10,
+            spectrum_group_structure="ECCO-33",
+        )
+    )
+    assert cfg.particles == 100
+
+
+def test_standard_and_high_use_trigger_floor_and_no_default_timeout() -> None:
+    from physics.neutronics.presets import MIN_ACTIVE_BATCHES_BEFORE_TRIGGER
+
+    assert MIN_ACTIVE_BATCHES_BEFORE_TRIGGER == 500
+    raw = json.loads(DEFAULT_PRESET_CALIBRATION_PATH.read_text(encoding="utf-8"))
+    for name in ("standard", "high"):
+        entry = raw["presets"][name]
+        cfg = resolve_run_config(name)
+        assert cfg.batches == entry["inactive_batches"] + 500 == 937
+        assert cfg.batches < entry["inactive_batches"] + entry["active_batches"]
+        assert cfg.trigger_max_batches == 16943
+        assert cfg.keff_trigger_std_dev == ONE_SIGMA_KEFF_THRESHOLD
+        assert cfg.timeout_s is None
+        assert entry["min_active_batches_before_trigger"] == 500
+        assert entry["nominal_expected_active_batches"] == 8253
+    quick = resolve_run_config("quick")
+    assert quick.timeout_s == 600.0
+    assert quick.batches == raw["presets"]["quick"]["inactive_batches"] + raw["presets"]["quick"]["active_batches"]
+
+
+def test_explicit_timeout_overrides_preset_default() -> None:
+    assert resolve_run_config("standard", timeout_s=7200.0).timeout_s == 7200.0
+    assert resolve_run_config("high", timeout_s=None).timeout_s is None
+    assert resolve_run_config("quick", timeout_s=None).timeout_s is None
+    assert resolve_run_config("quick", timeout_s=120.0).timeout_s == 120.0
+    with pytest.raises(ValueError):
+        resolve_run_config("standard", timeout_s=0.0)
+    custom = CustomRunInput(particles=100, inactive_batches=5, active_batches=10)
+    assert resolve_run_config("custom", custom_input=custom).timeout_s == 600.0
+    assert resolve_run_config("custom", custom_input=custom, timeout_s=None).timeout_s is None

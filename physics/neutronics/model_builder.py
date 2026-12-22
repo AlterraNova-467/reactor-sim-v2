@@ -51,6 +51,10 @@ class ModelBuildResult:
     symmetry_editing_only: bool = True
 
 
+# Production minimum source rejection fraction (M3-T23, approved in M3-T22 Item 13).
+DEFAULT_SOURCE_REJECTION_FRACTION: float = 0.001
+
+
 def _extract_subparts_list(design_snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     if "hierarchy" in design_snapshot and isinstance(design_snapshot["hierarchy"], dict):
         return list(design_snapshot["hierarchy"].get("sub_parts", []))
@@ -297,11 +301,16 @@ def build_full_core_openmc_model(
     trigger_batch_interval: int = 5,
     tally_config: TallyConfig | None = None,
     existing_job_folder: JobFolder | None = None,
+    source_rejection_fraction: float = DEFAULT_SOURCE_REJECTION_FRACTION,
 ) -> ModelBuildResult:
     """Build a full-core 3D OpenMC model and write XML inputs into jobs/<run_id>/openmc_xml/.
 
     Reloads catalog materials and nuclear data manifest fresh on every call.
     """
+    if not (0.0 < float(source_rejection_fraction) < 1.0):
+        raise ValueError(
+            f"source_rejection_fraction must be strictly between 0 and 1, got {source_rejection_fraction!r}"
+        )
     if batches <= inactive or inactive < 0 or particles <= 0:
         raise ValueError(
             f"Invalid Monte Carlo settings: batches={batches}, inactive={inactive}, particles={particles}"
@@ -399,6 +408,9 @@ def build_full_core_openmc_model(
     settings.particles = int(particles)
     settings.seed = int(seed)
     settings.temperature = {"method": "interpolation"}
+    # Fixed production source rejection fraction (M3-T23, M3-T22 Item 13): a batch-0 abort
+    # threshold only; it lets low-fuel-fraction cores such as RBMK-1000 initialize the source.
+    settings.source_rejection_fraction = float(source_rejection_fraction)
     ll, ur = _core_source_box(raw_config)
     settings.source = openmc.IndependentSource(
         space=openmc.stats.Box(ll, ur),
@@ -459,6 +471,7 @@ def build_full_core_openmc_model(
     prov = json.loads(job_folder.provenance_path.read_text(encoding="utf-8"))
     prov["nuclear_data_library"] = library.to_provenance_dict()
     prov["full_core_3d"] = True
+    prov["source_rejection_fraction"] = float(source_rejection_fraction)
     prov["symmetry_editing_only"] = True
     prov["openmc_xml"] = {
         "materials": str(materials_xml.relative_to(job_folder.root)),

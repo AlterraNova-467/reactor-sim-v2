@@ -189,6 +189,12 @@
     "layout_version": {
       "const": "p7.v1"
     },
+    "source_rejection_fraction": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "description": "OpenMC settings source_rejection_fraction written by the model builder (production default 0.001, M3-T23)."
+    },
     "literature_citations": {
       "type": "array",
       "items": {

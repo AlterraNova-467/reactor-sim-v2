@@ -146,3 +146,116 @@ def test_openmc_xml_rejects_reflective_sector_and_preserves_blank_void_cells(tmp
     # Top-right cell (0.63, 0.63, 0.0) is blank -> fill is None (void)
     found = reloaded_geom.find((0.63, 0.63, 0.0))
     assert found and found[-1].fill is None
+
+
+@pytest.mark.parametrize(
+    "fixture_name",
+    [
+        "ap1000_feasibility.json",
+        "rbmk1000_feasibility.json",
+        "bwr4_mk1_feasibility.json",
+    ],
+)
+def test_production_settings_xml_sets_source_rejection_fraction_0_001(
+    fixture_name: str,
+    tmp_path: Path,
+) -> None:
+    from physics.neutronics.model_builder import DEFAULT_SOURCE_REJECTION_FRACTION
+
+    assert DEFAULT_SOURCE_REJECTION_FRACTION == 0.001
+    snapshot = json.loads((FIXTURE_DIR / fixture_name).read_text(encoding="utf-8"))
+    result = build_full_core_openmc_model(
+        snapshot,
+        jobs_root=tmp_path,
+        run_id=f"m3_t23_srf_{Path(fixture_name).stem}",
+        batches=6,
+        inactive=2,
+        particles=50,
+    )
+    text = result.settings_xml.read_text(encoding="utf-8")
+    assert "<source_rejection_fraction>0.001</source_rejection_fraction>" in text
+    prov = json.loads((result.job_folder.root / "provenance.json").read_text(encoding="utf-8"))
+    assert prov["source_rejection_fraction"] == 0.001
+
+
+def test_source_rejection_fraction_override_and_validation(tmp_path: Path) -> None:
+    snapshot = json.loads((FIXTURE_DIR / "ap1000_feasibility.json").read_text(encoding="utf-8"))
+    result = build_full_core_openmc_model(
+        snapshot,
+        jobs_root=tmp_path,
+        run_id="m3_t23_srf_override",
+        batches=6,
+        inactive=2,
+        particles=50,
+        source_rejection_fraction=0.01,
+    )
+    assert "<source_rejection_fraction>0.01</source_rejection_fraction>" in result.settings_xml.read_text(
+        encoding="utf-8"
+    )
+    for bad in (0.0, 1.0, -0.1, 1.5):
+        with pytest.raises(ValueError):
+            build_full_core_openmc_model(
+                snapshot,
+                jobs_root=tmp_path,
+                run_id="m3_t23_srf_bad",
+                batches=6,
+                inactive=2,
+                particles=50,
+                source_rejection_fraction=bad,
+            )
+
+
+def test_source_rejection_failure_diagnostic() -> None:
+    from physics.neutronics.runner import classify_openmc_failure
+
+    msg = (
+        " ERROR: Too few source sites satisfied the constraints (minimum source rejection "
+        "fraction = 0.001). Please check your source definition or set a lower value of "
+        "Settings.source_rejection_fraction."
+    )
+    code, reason = classify_openmc_failure(1, msg)
+    assert code == "source_rejection"
+    assert "fissionable" in reason
+    assert "source box" in reason
+    assert "source_rejection_fraction = 0.001" in reason
+
+
+def test_live_openmc_rbmk1000_production_path_records_source_rejection_fraction(tmp_path: Path) -> None:
+    import jsonschema
+
+    from physics.neutronics.runner import EigenvalueRunConfig, run_openmc_eigenvalue
+
+    design = json.loads((FIXTURE_DIR / "rbmk1000_feasibility.json").read_text(encoding="utf-8"))
+    cfg = EigenvalueRunConfig(batches=4, inactive=1, particles=200, seed=1, threads=4)
+    res = run_openmc_eigenvalue(design, tmp_path / "jobs", "m3_t23_rbmk_srf", cfg)
+    assert res.status == "completed", res.failure_reason
+    settings_text = (res.job_dir / "openmc_xml" / "settings.xml").read_text(encoding="utf-8")
+    assert "<source_rejection_fraction>0.001</source_rejection_fraction>" in settings_text
+    prov = json.loads((res.job_dir / "provenance.json").read_text(encoding="utf-8"))
+    assert prov["source_rejection_fraction"] == 0.001
+    schema = json.loads((REPO_ROOT / "docs" / "schemas" / "provenance.schema.json").read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator(schema).validate(prov)
+
+
+def test_live_openmc_standard_style_trigger_extends_past_batches_floor(tmp_path: Path) -> None:
+    from physics.neutronics.runner import EigenvalueRunConfig, run_openmc_eigenvalue
+
+    design = json.loads((FIXTURE_DIR / "bwr4_mk1_feasibility.json").read_text(encoding="utf-8"))
+    # Unreachable threshold forces the std-dev trigger to extend the run from the floor (6 batches)
+    # up to trigger_max_batches (10), exercising the final-statepoint handling (M3-T23).
+    cfg = EigenvalueRunConfig(
+        batches=6,
+        inactive=2,
+        particles=100,
+        seed=2,
+        threads=4,
+        keff_trigger_std_dev=1.0e-9,
+        trigger_max_batches=10,
+        trigger_batch_interval=1,
+        timeout_s=None,
+    )
+    res = run_openmc_eigenvalue(design, tmp_path / "jobs", "m3_t23_trigger_floor", cfg)
+    assert res.status == "completed", res.failure_reason
+    assert res.statepoint_path is not None
+    assert res.completed_batches == 10, (res.completed_batches, res.statepoint_path)
+    assert res.statepoint_path.name == "statepoint.10.h5"

@@ -157,3 +157,59 @@ def test_live_openmc_flux_spectrum_shem361_and_custom_groups(tmp_path: Path) -> 
     assert spec2["energy_edges_eV"] == list(custom_edges)
     assert spec2["total_flux"] > 0.0
     assert all(v > 0.0 for v in spec2["flux_per_unit_lethargy"])
+
+
+class _FakeSpectrumTally:
+    """Minimal stand-in for an OpenMC flux spectrum tally (mean/std_dev shaped [groups, 1, scores])."""
+
+    def __init__(self, n_groups: int) -> None:
+        import numpy as np
+
+        self.name = "core_flux_spectrum"
+        self.scores = ["flux"]
+        self.mean = np.ones((n_groups, 1, 1), dtype=np.float64)
+        self.std_dev = np.full((n_groups, 1, 1), 0.01, dtype=np.float64)
+
+
+def test_custom_sub_1e5_ev_edges_keep_their_own_lower_edge() -> None:
+    import numpy as np
+
+    from physics.neutronics.spectrum import (
+        LETHARGY_LOWER_CLAMP_EV,
+        ResolvedGroupStructure,
+        extract_flux_spectrum,
+    )
+
+    edges = (1.0e-7, 1.0e-6, 5.0e-6, 1.0)
+    resolved = ResolvedGroupStructure(name="user_defined", edges_eV=edges, source="user_defined")
+    out = extract_flux_spectrum(_FakeSpectrumTally(3), resolved)
+    widths = out["lethargy_widths"]
+    expected = [math.log(edges[i + 1] / edges[i]) for i in range(3)]
+    assert widths == pytest.approx(expected, rel=1e-12)
+    assert all(w > 0.0 for w in widths)
+    # The old np.maximum clamp would have replaced 1e-7 and 1e-6 with 1e-5.
+    assert widths[0] != pytest.approx(math.log(edges[1] / LETHARGY_LOWER_CLAMP_EV))
+    assert np.all(np.isfinite(out["flux_per_unit_lethargy"]))
+
+
+def test_zero_lower_edge_is_clamped_to_1e5_ev() -> None:
+    from physics.neutronics.spectrum import (
+        LETHARGY_LOWER_CLAMP_EV,
+        ResolvedGroupStructure,
+        extract_flux_spectrum,
+    )
+
+    shem = resolve_group_structure("SHEM-361")
+    assert shem.edges_eV[0] == 0.0
+    out = extract_flux_spectrum(_FakeSpectrumTally(shem.group_count), shem)
+    assert out["lethargy_widths"][0] == pytest.approx(
+        math.log(shem.edges_eV[1] / LETHARGY_LOWER_CLAMP_EV), rel=1e-12
+    )
+    assert all(w > 0.0 and math.isfinite(w) for w in out["lethargy_widths"])
+
+    manual = ResolvedGroupStructure(
+        name="user_defined", edges_eV=(0.0, 1.0e-6, 1.0), source="user_defined"
+    )
+    with pytest.raises(ValueError, match="Invalid spectrum bins"):
+        # 0.0 is clamped to 1e-5 eV, which is above the 1e-6 eV upper edge: invalid bin.
+        extract_flux_spectrum(_FakeSpectrumTally(2), manual)

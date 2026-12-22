@@ -61,12 +61,22 @@ def test_standard_and_high_budgets_meet_six_sigma_from_design_c_stat(record: dic
     std = record["presets"]["standard"]
     high = record["presets"]["high"]
     sigma_limit = 0.0005 / 6.0
-    for entry, limit in ((std, sigma_limit), (high, sigma_limit / 2.0)):
+    # M3-T23: High per-run budget aligned to the Standard 1-sigma limit (6*sigma_k <= 0.0005).
+    for entry, limit in ((std, sigma_limit), (high, sigma_limit)):
         histories = entry["particles"] * entry["active_batches"]
         predicted_sigma = design_c / math.sqrt(histories)
         assert predicted_sigma <= limit * (1.0 + 1e-12)
         assert entry["max_batch_cap"] >= entry["inactive_batches"] + entry["active_batches"]
-    assert high["particles"] * high["active_batches"] >= 4 * std["particles"] * std["active_batches"] * 0.999
+    assert high["sigma_limit"] == pytest.approx(sigma_limit, rel=1e-15)
+    assert std["sigma_limit"] == pytest.approx(sigma_limit, rel=1e-15)
+    assert high["active_batches"] == std["active_batches"] == 8253
+    assert high["max_batch_cap"] == std["max_batch_cap"] == 16943
+    assert high["includes_six_reactivity_coefficients"] is True
+    assert high["runtime_target_exceeded"] is True and high["accuracy_wins"] is True
+    for entry in (std, high):
+        assert entry["min_active_batches_before_trigger"] == 500
+        assert entry["nominal_expected_active_batches"] == 8253
+        assert entry["settings_batches_floor"] == 937
 
 
 def test_flagged_presets_keep_accuracy_budgets_and_expose_flags(record: dict) -> None:
@@ -112,9 +122,10 @@ def test_standard_and_high_configs_use_trigger_and_cap(record: dict) -> None:
         assert cfg.accuracy_tier == "verification"
         assert cfg.particles == entry["particles"]
         assert cfg.inactive == entry["inactive_batches"]
-        assert cfg.batches == entry["inactive_batches"] + entry["active_batches"]
+        assert cfg.batches == entry["inactive_batches"] + entry["min_active_batches_before_trigger"]
         assert cfg.keff_trigger_std_dev == ONE_SIGMA_KEFF_THRESHOLD
         assert cfg.trigger_max_batches == entry["max_batch_cap"]
+        assert cfg.timeout_s is None
         assert cfg.seed == 3
 
 
@@ -141,3 +152,12 @@ def test_source_rejection_fraction_written(tmp_path: Path) -> None:
     assert "<source_rejection_fraction>0.001</source_rejection_fraction>" in text
     calibration.apply_source_rejection_fraction(tmp_path)
     assert settings.read_text(encoding="utf-8").count("source_rejection_fraction>") == 2
+
+
+def test_derive_preset_budgets_aligns_high_with_standard_sigma_limit() -> None:
+    import inspect
+
+    src = inspect.getsource(calibration.derive_preset_budgets)
+    assert "high_sigma_limit = sigma_limit\n" in src
+    assert "sigma_limit / 2.0" not in src
+    assert calibration.MIN_ACTIVE_BATCHES_BEFORE_TRIGGER == 500

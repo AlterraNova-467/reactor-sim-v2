@@ -384,8 +384,8 @@ def _live_core() -> dict[str, Any]:
     design["radial_stack"]["core_outer_radius_cm"] = r_clip
     design["radial_stack"]["layers"][0]["inner_radius_cm"] = r_clip
     design["radial_stack"]["layers"][0]["outer_radius_cm"] = r_clip + 4.0
-    # The unused B4C blade sub-part is not placed in the lattice; it is dropped because the model
-    # builder exports every sub-part material and ENDF/B-VII.1 stores natural carbon as C0, not C12/C13.
+    # The unused B4C blade sub-part is not placed in the lattice, so it is dropped to keep this
+    # compact live core limited to fuel, moderator, and reflector materials.
     design["sub_parts"] = [p for p in design["sub_parts"] if p["component_id"] != "ctrl.bwr_blade"]
     return design
 

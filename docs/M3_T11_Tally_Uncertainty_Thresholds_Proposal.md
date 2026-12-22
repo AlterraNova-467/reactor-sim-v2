@@ -1,6 +1,10 @@
 # M3-T11 Proposed Tally Uncertainty Thresholds (tally_uncertainty_thresholds_v1)
 
-Status: proposed_pending_nuclear_engineer_review (review ticket M3-T22)
+Status: approved_advisory_warning_flags_only (Nuclear engineer M3-T22 review and Nova final sign-off, recorded in M3-T23)
+
+Sign-off record (M3-T22 / M3-T23):
+- tally_uncertainty_thresholds_v1 (M3-T11): approved by Nuclear engineer and by Nova as advisory thresholds with explicit per-tally warning flags and badges. They are not enforced as a hard gate on verified.value, because peripheral low-power pins and tail spectrum bins can exceed 2 percent / 5 percent even on valid 6-sigma runs.
+- shannon_entropy_stationarity_v1 (M3-T08): approved by Nuclear engineer in M3-T22 and given final sign-off by Nova.
 
 Per Section 2.5 ("Calibration and tallies"), the builder proposes the following relative 1-sigma uncertainty targets for neutronics tallies in Reactor Sim v2. These are advisory targets stored in PROPOSED_TALLY_UNCERTAINTY_THRESHOLDS (physics/neutronics/tallies.py) and recorded in tally_summary.json; they are not enforced as a silent pass/fail gate until Nuclear engineer signs off in M3-T22.
 

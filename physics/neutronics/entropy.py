@@ -2,8 +2,9 @@
 
 Stores per-batch Shannon entropy in full float64, builds plot data for the
 entropy-by-batch chart, and evaluates fission-source convergence at the end of
-inactive batches using a single named, reviewable criterion proposed for
-Nuclear engineer review in M3-T22 (Section 2.5).
+inactive batches using the single named criterion shannon_entropy_stationarity_v1
+(Section 2.5), approved by Nuclear engineer in the M3-T22 read-only review and given
+final sign-off by Nova (recorded in M3-T23).
 """
 
 from __future__ import annotations
@@ -27,10 +28,10 @@ class ShannonEntropyCriterion:
     literature_reference: str
 
 
-# Proposed criterion for Nuclear engineer review in M3-T22 (not treated as approved prior to review).
+# shannon_entropy_stationarity_v1: approved by Nuclear engineer (M3-T22) and Nova (final sign-off).
 PROPOSED_SHANNON_ENTROPY_CRITERION = ShannonEntropyCriterion(
     criterion_id="shannon_entropy_stationarity_v1",
-    review_status="proposed_for_m3_t22_review",
+    review_status="approved_by_nuclear_engineer_and_nova_m3_t22",
     min_inactive_batches=5,
     min_active_batches=5,
     sigma_band_multiplier=2.0,

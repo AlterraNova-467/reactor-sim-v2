@@ -543,6 +543,9 @@ def predict_runtime_s(overhead_s: float, seconds_per_history: float, batches: in
     return float(overhead_s + seconds_per_history * batches * particles)
 
 
+MIN_ACTIVE_BATCHES_BEFORE_TRIGGER = 500
+
+
 def required_active_histories(c_stat: float, sigma_limit: float) -> int:
     return math.ceil((c_stat / sigma_limit) ** 2)
 
@@ -715,8 +718,10 @@ def derive_preset_budgets(
     std_cap = std_inactive + 2 * std_active
 
     # ---------------- High ----------------
-    # Tighter statistical margin: half the Standard 1-sigma limit (four times the active histories).
-    high_sigma_limit = sigma_limit / 2.0
+    # M3-T23 (M3-T22 Item 12, approved by Nuclear engineer and Nova): High uses the same per-run
+    # 1-sigma limit as Standard, sigma_k <= 8.333e-5 (6*sigma_k <= 0.0005, Section 2.5). High is
+    # distinguished by automatically running all 6 reactivity coefficients.
+    high_sigma_limit = sigma_limit
     high_histories = required_active_histories(design_c, high_sigma_limit)
     high_particles = TRAJECTORY_PARTICLES
     high_active = math.ceil(high_histories / high_particles)
@@ -756,6 +761,9 @@ def derive_preset_budgets(
             "required_active_histories": std_histories,
             "sigma_limit": sigma_limit,
             "predicted_runtime_s_by_fixture": runtime_by_fixture(std_total, std_particles),
+            "min_active_batches_before_trigger": min(std_active, MIN_ACTIVE_BATCHES_BEFORE_TRIGGER),
+            "nominal_expected_active_batches": std_active,
+            "settings_batches_floor": std_inactive + min(std_active, MIN_ACTIVE_BATCHES_BEFORE_TRIGGER),
         },
         "high": {
             "particles": high_particles,
@@ -769,6 +777,9 @@ def derive_preset_budgets(
             "predicted_runtime_s_note": (
                 "single eigenvalue run; High also runs the 6 reactivity coefficients automatically"
             ),
+            "min_active_batches_before_trigger": min(high_active, MIN_ACTIVE_BATCHES_BEFORE_TRIGGER),
+            "nominal_expected_active_batches": high_active,
+            "settings_batches_floor": high_inactive + min(high_active, MIN_ACTIVE_BATCHES_BEFORE_TRIGGER),
         },
     }
 

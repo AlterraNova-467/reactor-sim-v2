@@ -105,7 +105,9 @@ class EigenvalueRunConfig:
     keff_trigger_std_dev: float | None = None
     trigger_max_batches: int | None = None
     trigger_batch_interval: int = 5
-    timeout_s: float = 600.0
+    # Wall-clock limit in seconds for the OpenMC process; None disables the timeout.
+    # Calibrated Standard and High verification presets resolve to None (M3-T23).
+    timeout_s: float | None = 600.0
     openmc_exec: str | None = None
     tally_config: TallyConfig | None = None
     thermal_power_W: float | None = None
@@ -186,6 +188,19 @@ def classify_openmc_failure(returncode: int, output_text: str) -> tuple[str, str
             "solver_timeout",
             "OpenMC exceeded the configured execution timeout",
         )
+    if (
+        "too few source sites satisfied the constraints" in lower
+        or "minimum source rejection fraction" in lower
+        or "exceeded maximum number of source rejections" in lower
+    ):
+        return (
+            "source_rejection",
+            ("OpenMC source initialization failed: the fraction of source samples landing in "
+            "fissionable material inside the source box fell below settings "
+            "source_rejection_fraction = 0.001 (production default set by the model builder). "
+            "The core has an extremely low fissionable volume fraction in its source box, or the "
+            "source box does not cover the fuel; inspect the source definition and worker.log"),
+        )
     return (
         "openmc_nonzero_exit",
         f"OpenMC exited with non-zero status code {returncode}; inspect worker.log for details",
@@ -238,6 +253,9 @@ def _write_executed_provenance(
         "toolchain_versions": existing.get("toolchain_versions") or collect_toolchain_versions(),
         "layout_version": JOB_LAYOUT_VERSION,
     }
+    # Keep the source_rejection_fraction recorded by the model builder at XML export (M3-T23).
+    if "source_rejection_fraction" in existing:
+        prov["source_rejection_fraction"] = existing["source_rejection_fraction"]
     job_folder.provenance_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
     return prov
 
@@ -363,7 +381,14 @@ def run_openmc_eigenvalue(
             particles=config.particles,
             seed=config.seed,
             entropy_mesh_dimension=config.entropy_mesh_dimension,
-            statepoint_batches=[run_batches],
+            statepoint_batches=(
+                # With the keff trigger active the run can extend past run_batches up to
+                # trigger_max_batches; an explicit <state_point> batch list would suppress the
+                # final statepoint, so leave it unset and let OpenMC write the final one (M3-T23).
+                None
+                if (config.keff_trigger_std_dev is not None and pause_after_batch is None)
+                else [run_batches]
+            ),
             keff_trigger_std_dev=config.keff_trigger_std_dev,
             trigger_max_batches=config.trigger_max_batches,
             trigger_batch_interval=config.trigger_batch_interval,
@@ -491,7 +516,7 @@ def run_openmc_eigenvalue(
                             proc.wait(timeout=5.0)
                         break
 
-                    if (time.monotonic() - start_monotonic) > config.timeout_s:
+                    if config.timeout_s is not None and (time.monotonic() - start_monotonic) > config.timeout_s:
                         proc.terminate()
                         try:
                             proc.wait(timeout=5.0)

@@ -197,7 +197,20 @@ def extract_flux_spectrum(
 
     e_lo = edges[:-1]
     e_hi = edges[1:]
-    e_lo_eff = np.maximum(e_lo, LETHARGY_LOWER_CLAMP_EV)
+    # Clamp only a zero lower edge (OpenMC built-in thermal cutoff at 0.0 eV). Non-zero custom
+    # edges below 1e-5 eV keep their own value so ln(E_hi / E_lo) stays positive (M3-T23, M3-T22 Item 3).
+    e_lo_eff = np.where(e_lo == 0.0, LETHARGY_LOWER_CLAMP_EV, e_lo)
+    if not np.all(e_hi > e_lo_eff):
+        bad = [
+            (float(lo), float(hi))
+            for lo, hi, ok in zip(e_lo_eff.tolist(), e_hi.tolist(), (e_hi > e_lo_eff).tolist(), strict=True)
+            if not ok
+        ]
+        raise ValueError(
+            f"Invalid spectrum bins for {resolved.name}: every upper edge must be strictly greater "
+            f"than its effective lower edge (zero lower edges are clamped to "
+            f"{LETHARGY_LOWER_CLAMP_EV} eV); invalid (E_lo_eff, E_hi) pairs: {bad}"
+        )
     delta_u = np.log(e_hi / e_lo_eff)
     e_mid_geom = np.sqrt(e_lo_eff * e_hi)
 

@@ -19,6 +19,11 @@ Every multi-run bundle executes through the serial job queue (M3-T06), rolls up 
 accuracy_tier and child_accuracy_tiers via M3-T14 (never silently upgrading to verification),
 warns on statistically insignificant paired-run differences, and writes a schema-valid
 coefficients_result.json.
+
+Sign convention: delta_rho = rho(pert) - rho(ref) = (1/k_ref - 1/k_pert), with rho = (k - 1)/k.
+A negative delta_rho means the perturbed state is less reactive than the reference state
+(for example a negative fuel Doppler coefficient when k_pert < k_ref). dk_over_k =
+(k_pert - k_ref) / k_ref follows the same sign.
 """
 
 from __future__ import annotations

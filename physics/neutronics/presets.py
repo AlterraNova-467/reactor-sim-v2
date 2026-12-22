@@ -17,11 +17,12 @@ Section 2.5 and 4.2 M3:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from physics.neutronics.runner import EigenvalueRunConfig
+from physics.neutronics.spectrum import SUPPORTED_GROUP_STRUCTURES
 from physics.neutronics.verification import (
     ONE_SIGMA_KEFF_THRESHOLD,
     AccuracyTier,
@@ -40,21 +41,20 @@ RUNTIME_TARGETS_SECONDS: dict[CalibratedPresetName, int] = {
     "high": 900,
 }
 
-VALID_SPECTRUM_GROUP_STRUCTURES: frozenset[str] = frozenset(
-    {
-        "CASMO-2",
-        "CASMO-4",
-        "CASMO-8",
-        "CASMO-16",
-        "CASMO-25",
-        "CASMO-40",
-        "CASMO-70",
-        "WIMS-69",
-        "VITAMIN-J-175",
-        "CCFE-709",
-        "SHEM-361",
-    }
-)
+# Single source of truth: physics.neutronics.spectrum.SUPPORTED_GROUP_STRUCTURES (M3-T23, M3-T22 Item 3).
+# The name VALID_SPECTRUM_GROUP_STRUCTURES is kept as an alias for existing imports.
+VALID_SPECTRUM_GROUP_STRUCTURES: frozenset[str] = frozenset(SUPPORTED_GROUP_STRUCTURES)
+
+# Standard and High verification presets: minimum active batches run before OpenMC checks the
+# keff std-dev trigger. settings.batches is this floor plus the inactive batches, so the trigger
+# can stop the run early once sigma_k <= 8.333e-5; trigger_max_batches stays the calibrated cap
+# (M3-T23, M3-T22 Item 12).
+MIN_ACTIVE_BATCHES_BEFORE_TRIGGER: int = 500
+
+# Presets whose calibrated verification runs have no wall-clock timeout by default.
+NO_DEFAULT_TIMEOUT_PRESETS: frozenset[str] = frozenset({"standard", "high"})
+DEFAULT_RUN_TIMEOUT_S: float = 600.0
+_TIMEOUT_UNSET: Any = object()
 
 
 class PresetCalibrationPendingError(RuntimeError):
@@ -296,19 +296,46 @@ def resolve_run_config(
     library_name: str | None = None,
     threads: int | None = None,
     calibration_path: Path = DEFAULT_PRESET_CALIBRATION_PATH,
+    timeout_s: float | None = _TIMEOUT_UNSET,
 ) -> EigenvalueRunConfig:
-    """Resolve either a calibrated preset or an explicit custom run into an EigenvalueRunConfig."""
+    """Resolve either a calibrated preset or an explicit custom run into an EigenvalueRunConfig.
+
+    timeout_s: wall-clock limit for the OpenMC process. The default 600.0 s applies to Quick and
+    custom runs. Calibrated Standard and High verification runs default to no timeout (None),
+    because their predicted runtimes exceed 10 minutes; passing timeout_s explicitly overrides
+    the default for any preset (M3-T23).
+    """
+    timeout_explicit = timeout_s is not _TIMEOUT_UNSET
+    if timeout_explicit and timeout_s is not None and not (float(cast(float, timeout_s)) > 0.0):
+        raise ValueError(f"timeout_s must be positive or None (no timeout), got {timeout_s!r}")
+    explicit_timeout: float | None = cast("float | None", timeout_s) if timeout_explicit else DEFAULT_RUN_TIMEOUT_S
     if preset == "custom":
         if custom_input is None:
             raise ValueError("preset='custom' requires an explicit CustomRunInput")
-        return validate_custom_run(custom_input)
+        custom_cfg = validate_custom_run(custom_input)
+        if timeout_explicit:
+            custom_cfg = replace(custom_cfg, timeout_s=explicit_timeout)
+        return custom_cfg
 
     resolution = resolve_preset(preset, calibration_path=calibration_path)
     if resolution.status == "calibration_pending" or resolution.budget is None:
         raise PresetCalibrationPendingError(preset, resolution.message)
 
     b = resolution.budget
-    total_batches = b.inactive_batches + b.active_batches
+    if resolution.requires_six_sigma_trigger:
+        # settings.batches is the minimum batch count before OpenMC checks keff_trigger, so use a
+        # floor of inactive + MIN_ACTIVE_BATCHES_BEFORE_TRIGGER (never above the nominal budget).
+        floor_active = min(b.active_batches, MIN_ACTIVE_BATCHES_BEFORE_TRIGGER)
+        total_batches = b.inactive_batches + floor_active
+    else:
+        total_batches = b.inactive_batches + b.active_batches
+
+    if timeout_explicit:
+        effective_timeout = explicit_timeout
+    elif preset in NO_DEFAULT_TIMEOUT_PRESETS:
+        effective_timeout = None
+    else:
+        effective_timeout = DEFAULT_RUN_TIMEOUT_S
     return EigenvalueRunConfig(
         batches=total_batches,
         inactive=b.inactive_batches,
@@ -320,4 +347,5 @@ def resolve_run_config(
         threads=threads,
         keff_trigger_std_dev=ONE_SIGMA_KEFF_THRESHOLD if resolution.requires_six_sigma_trigger else None,
         trigger_max_batches=b.max_batch_cap if resolution.requires_six_sigma_trigger else None,
+        timeout_s=effective_timeout,
     )
