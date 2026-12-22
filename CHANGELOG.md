@@ -2,6 +2,43 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [Milestone 3] - 2026-12-21
+
+OpenMC 3D Neutronics and Reactivity Suite (M3-T01 through M3-T24). Details and exit-check evidence are in docs/M3_Milestone_Report.md. M3-T25 (M2-T21 weapons-limit enforcement rules W1-W5) is held blocked_on_gate_4 until Astra grants Gate 4 sign-off.
+
+### Added
+- M3-T01: Explicit interior_fill support on annular channel sub-parts (Nuclear engineer watch item G2), including RBMK-1000 bore coolant.
+- M3-T02: Explicit cylindrical_clip boundary support for rectangular lattices and pre-run lattice-corner vs radial-layer overlap checks (watch items G4/A2).
+- M3-T03: Explicit square-annulus block wall support (B1, BWR channel box wall) and explicit top_entry/bottom_entry control insertion direction (B4).
+- M3-T04: Full-core 3D OpenMC model builder that writes materials.xml, geometry.xml, settings.xml and tallies.xml into the job folder.
+- M3-T05: Ordered pre-run gate registry running the existing M2 checks before job folder creation, with an extensible PreRunRule interface.
+- M3-T06: Serial job queue and multi-run job orchestration.
+- M3-T07: OpenMC 0.16.0 eigenvalue runner with live events.jsonl events, Pause/Resume checkpoints, Cancel, and error reporting.
+- M3-T08: Shannon entropy per batch, the shannon_entropy_stationarity_v1 convergence criterion, unconverged_source warning, and float64 entropy plot data.
+- M3-T09: 6-sigma k-effective std-dev trigger, maximum batch cap, float64 storage, and uncertainty-tied k-eff display; runs that miss the criterion are Unverified.
+- M3-T10: Quick/Standard/High preset registry and custom-run toggle (budgets calibrated in M3-T21).
+- M3-T11: Pin/cell/assembly power, 3D mesh flux and heating, radial and axial profiles, power normalization, and tally_summary schema; tally uncertainty thresholds are advisory warning flags.
+- M3-T12: Core flux energy spectrum group structures (SHEM-361, CASMO-70, CASMO-2, ECCO-33, VITAMIN-J-175, CCFE-709 and custom eV edges) and lethargy flux.
+- M3-T13: Peaking factors F_xy, F_dH, F_z and true 3D F_Q with correlated 1-sigma uncertainties, and hot-pin axial q'(z) in kW/m for the M4 thermal-hydraulics handoff.
+- M3-T14: Explicit accuracy_tier on every single-run and multi-run result, with no silent upgrades.
+- M3-T15: All 6 reactivity coefficients by exact paired OpenMC runs, automatic on High and selectable on Quick and Standard, plus N-1 shutdown margin.
+- M3-T16: Control curve sweeps from ARO to ARI, integral and differential worth curves, k-range bar, and N-1 shutdown margin parity.
+- M3-T17: Criticality search over enrichment, rod position, drum angle, core size and boron concentration through live OpenMC runs in SerialJobQueue.
+- M3-T18: Moderator-to-fuel ratio and reflector sizing optimizers, sensitivity sweeps, and optimizer toggle reactivity through live OpenMC runs.
+- M3-T19: Two-library k-eff sensitivity on ENDF/B-VIII.0 and ENDF/B-VII.1 with manifest verification, significance judgment, and worst-case selection.
+- M3-T20: Coupled neutron-photon shielding transport out to the external building, dose-rate tallies with ICRP-116 AP flux-to-dose coefficients, and radial (r, z) heatmap data.
+- M3-T21: Measured preset calibration on BiggestBlackbox with live OpenMC 0.16.0 runs on the hidden verification fixtures, calibrated preset budgets, and docs/M3_T21_Calibration_Report.md.
+- M3-T22: Nuclear engineer read-only physics and provenance review of M3 criteria and results (10 items approved, 3 approved with changes); outcome recorded in docs/M3_T22_Review_Outcome.md.
+- M3-T23: Live run progress, results and plot data through the localhost API and Tauri IPC from events.jsonl, five plot series for SVG and PNG export, cancellation that discards results, and typed frontend clients.
+- M3-T24: M3 exit check and docs/M3_Milestone_Report.md.
+
+### Changed
+- M3-T13: Pin power and hot-pin q'(z) tallies switched to true per-physical-pin-instance filtering (commit 4431dab).
+- M3-T23 (approved M3-T22 review feedback): spectrum lethargy clamp applies only to a zero lower edge, with validation that every upper edge exceeds its effective lower edge; preset group-structure list derived from spectrum SUPPORTED_GROUP_STRUCTURES; calibrated Standard and High runs have no default 600 s timeout; Standard and High settings.batches lowered to the trigger floor of inactive + 500 (937) with max batch cap 16943; High per-run budget aligned to sigma_k <= 8.333e-5; final statepoint written for trigger runs; production model builder sets source_rejection_fraction = 0.001 with provenance and a failure diagnostic; M3-T08 and M3-T11 sign-offs recorded; delta_rho = rho(pert) - rho(ref) sign convention documented.
+
+### Held
+- M3-T25: M2-T21 weapons-limit enforcement rules W1-W5 remain blocked_on_gate_4, awaiting Astra's Gate 4 sign-off on the M2-T21 proposal.
+
 ## [M2-T22] - 2026-12-18
 
 ### Added
@@ -48,16 +85,6 @@ All notable changes to Reactor Sim v2 are documented in this file.
 - M2-T20: Added docs/M2_T20_Geometry_Feasibility_Report.md with the feasibility matrix, documented approximations, and gaps (RBMK-1000 annular bounding-radius false overlap in the block web check; coolant inside the RBMK pressure tube; Zr-Nb alloys absent from the clad catalog).
 
 ## [Unreleased]
-
-- M3-T05: Added ordered pre-run gate registry (physics/prerun/) running existing M2 blank-cell, geometry/overlap, missing-material, and mandatory S(alpha,beta) checks in fixed order before job folder creation, with a single extensible PreRunRule interface.
-
-- M3-T04: Added full-core 3D OpenMC model builder (physics/neutronics/) that reloads catalog materials and nuclear_data_manifest.json fresh per run, evaluates M2 density correlations, enforces mandatory S(alpha,beta) attachment, preserves blank cells as void, and writes materials.xml, geometry.xml, settings.xml, and tallies.xml into jobs/<run_id>/openmc_xml/.
-
-- M3-T03: Added explicit square-annulus block wall support (B1, Zircaloy-4 BWR channel box wall) and explicit top_entry/bottom_entry control insertion direction (B4) with zero defaults, verified on the BWR/4 Mk1 hidden fixture.
-
-- M3-T02: Added explicit cylindrical_clip boundary support for rectangular lattices and pre-run lattice-corner vs radial-layer overlap checks (Nuclear engineer watch items G4/A2), verified on AP1000, BWR/4 Mk1, and RBMK-1000 hidden fixtures.
-
-- M3-T01: Added explicit interior_fill support on annular channel sub-parts (Nuclear engineer watch item G2) across shapes, sub-parts, OpenMC block universe builder, pre-run material checks, design schema, and the hidden RBMK-1000 feasibility fixture.
 
 ### Added
 - M2-T10: Implemented explicit mathematical overlap rules (`physics/geometry/checks/overlap_rules.py`: Euclidean pin/block clearances, exact square/hex hydraulic diameter, differential thermal-expansion gap, ASME BPVC Sec. III thin-wall hoop-stress clad thickness) and pre-run geometry checks (overlaps, undefined regions, missing materials) with suggested fixes and zero silent auto-adjust.
