@@ -3,8 +3,33 @@
 M4-T03 provides the full-core 3D TH mesh and channel map (mesh), power mapping from the
 M3 tally summary and statepoint (power_mapping), and explicit TH design input checks
 (inputs). No default TH design inputs are defined anywhere in this package.
+M4-T04 adds coolant property evaluation for all 10 coolants with explicit validity
+handling (coolant_properties).
 """
 
+from physics.thermal_hydraulics.coolant_properties import (
+    BLOCKED_COOLANTS,
+    H2O_CROSS_CHECK_BACKEND,
+    H2O_PRIMARY_BACKEND,
+    SUPPORTED_COOLANTS,
+    CoolantPropertyValue,
+    CoolantState,
+    SaturationNotApplicableError,
+    SaturationState,
+    T_from_h,
+    TemperatureFromEnthalpy,
+    UnknownCoolantError,
+    coolant_property,
+    coolant_validity_ranges,
+    enthalpy_reference_temperature_K,
+    evaluate_coolant_state,
+    resolve_coolant_id,
+    saturation_pressure_Pa,
+    saturation_properties,
+    saturation_temperature_K,
+    water_backend_cross_check,
+    water_saturation_backend_cross_check,
+)
 from physics.thermal_hydraulics.inputs import (
     CALCULATION_REQUIRED_INPUTS,
     MissingTHInputError,
@@ -39,19 +64,34 @@ from physics.thermal_hydraulics.power_mapping import (
 )
 
 __all__ = [
+    "BLOCKED_COOLANTS",
     "CALCULATION_REQUIRED_INPUTS",
+    "H2O_CROSS_CHECK_BACKEND",
+    "H2O_PRIMARY_BACKEND",
+    "SUPPORTED_COOLANTS",
     "TALLY_NORMALIZATION_RELATIVE_TOLERANCE",
+    "CoolantPropertyValue",
+    "CoolantState",
     "MappedCellPower",
     "MappedPowerField",
     "MissingTHInputError",
     "PinAxialPower",
     "PowerConservationError",
     "PowerMappingError",
+    "SaturationNotApplicableError",
+    "SaturationState",
     "THCell",
     "THColumn",
     "THMesh",
     "THMeshError",
+    "T_from_h",
+    "TemperatureFromEnthalpy",
+    "UnknownCoolantError",
     "build_th_mesh",
+    "coolant_property",
+    "coolant_validity_ranges",
+    "enthalpy_reference_temperature_K",
+    "evaluate_coolant_state",
     "geometry_type_for_design",
     "load_pin_axial_power_from_statepoint",
     "map_mesh_power",
@@ -65,4 +105,10 @@ __all__ = [
     "require_natural_circulation_loop",
     "require_surface_roughness_m",
     "require_th_inputs",
+    "resolve_coolant_id",
+    "saturation_pressure_Pa",
+    "saturation_properties",
+    "saturation_temperature_K",
+    "water_backend_cross_check",
+    "water_saturation_backend_cross_check",
 ]
