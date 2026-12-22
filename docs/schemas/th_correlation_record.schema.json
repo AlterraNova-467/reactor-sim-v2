@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/th_correlation_record.schema.json",
+  "title": "Reactor Sim v2 M4 approved thermal-hydraulics correlation records",
+  "description": "Schema for data/thermal_hydraulics/approved_correlations.json (M4-T01): the approved M4 thermal-hydraulics correlations, rules, limits and coupling criteria, each with formula reference, validity ranges, outside-range behavior, citation, page/table/equation and approval date.",
+  "type": "object",
+  "required": ["schema_version", "record_id", "record_type", "ticket", "date_added", "approval_date", "source_citation", "source_page_or_table", "proposal_sha256", "review_summary", "outside_range_rule", "correlations"],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "record_id": {"const": "approved_correlations"},
+    "record_type": {"const": "th_correlation_records"},
+    "ticket": {"const": "M4-T01"},
+    "date_added": {"type": "string"},
+    "approval_date": {"const": "2026-12-21"},
+    "source_citation": {"type": "string", "minLength": 1},
+    "source_page_or_table": {"type": "string", "minLength": 1},
+    "proposal_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "review_summary": {
+      "type": "object",
+      "required": ["approved", "approved_with_changes", "rejected", "approved_items", "approved_with_changes_items"],
+      "properties": {
+        "approved": {"const": 4},
+        "approved_with_changes": {"const": 17},
+        "rejected": {"const": 0},
+        "approved_items": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 21}},
+        "approved_with_changes_items": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 21}}
+      },
+      "additionalProperties": false
+    },
+    "outside_range_rule": {"type": "string", "minLength": 1},
+    "correlations": {"type": "array", "minItems": 21, "items": {"$ref": "#/$defs/correlation"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "validity_range": {
+      "type": "object",
+      "required": ["variable", "unit"],
+      "properties": {
+        "variable": {"type": "string", "minLength": 1},
+        "unit": {"type": "string", "minLength": 1},
+        "min": {"type": "number"},
+        "max": {"type": "number"},
+        "min_inclusive": {"type": "boolean"},
+        "max_inclusive": {"type": "boolean"},
+        "note": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    },
+    "correlation": {
+      "type": "object",
+      "required": ["correlation_id", "checklist_item", "domain", "name", "role", "formula_reference", "validity_ranges", "outside_range_behavior", "source_citation", "source_page_or_table", "date_added", "approval_date", "review_verdict", "implementation_ticket", "status"],
+      "properties": {
+        "correlation_id": {"type": "string", "pattern": "^[A-Z0-9][A-Za-z0-9_.-]*$"},
+        "checklist_item": {"type": "integer", "minimum": 1, "maximum": 21},
+        "domain": {"enum": ["coolant_properties", "validity_handling", "single_phase_heat_transfer", "friction", "gas_heat_transfer", "molten_salt_heat_transfer", "natural_mixed_circulation", "boiling", "critical_heat_flux", "safety_limits", "liquid_metal_boiling", "two_phase_flow", "fuel_conduction", "picard_coupling", "decay_heat", "power_conversion", "pebble_bed"]},
+        "name": {"type": "string", "minLength": 1},
+        "role": {"enum": ["primary", "cross_check", "alternative", "rule", "limit", "definition", "unit_test_reference", "replaced"]},
+        "status": {"enum": ["approved", "replaced", "approved_constants_transcribed_in_m4_t15"]},
+        "formula_reference": {"type": "string", "minLength": 1},
+        "applies_to": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "validity_ranges": {"type": "array", "items": {"$ref": "#/$defs/validity_range"}},
+        "transition_blending": {"type": "object"},
+        "outside_range_behavior": {"type": "string", "minLength": 1},
+        "parameters": {"type": "object"},
+        "source_citation": {"type": "string", "minLength": 1},
+        "source_page_or_table": {"type": "string", "minLength": 1},
+        "date_added": {"type": "string"},
+        "approval_date": {"const": "2026-12-21"},
+        "review_verdict": {"enum": ["approved", "approved with changes"]},
+        "implementation_ticket": {"type": "string", "pattern": "^M4-T[0-9]{2}$"},
+        "notes": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,1927 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "approved_correlations",
+  "record_type": "th_correlation_records",
+  "ticket": "M4-T01",
+  "date_added": "2026-12-21",
+  "approval_date": "2026-12-21",
+  "source_citation": "M4_TH_Correlations_Proposal.md (SHA-256 df3648b0fb2141e9a1c0aaed50bb183c2a0492cc57097788c4fffaa6edc1eab2) with the Nuclear engineer read-only pre-M4 thermal-hydraulics correlations sign-off of December 21, 2026 (main at 9371728; 4 approved, 17 approved with changes, 0 rejected) and Astra's approvals relayed by Nova on December 21, 2026; primary literature citations are recorded on each correlation record",
+  "source_page_or_table": "M4_TH_Correlations_Proposal.md Sections 3-10 and Section 11 checklist items 1-21; docs/M4_Correlation_Approval_Record.md",
+  "proposal_sha256": "df3648b0fb2141e9a1c0aaed50bb183c2a0492cc57097788c4fffaa6edc1eab2",
+  "review_summary": {
+    "approved": 4,
+    "approved_with_changes": 17,
+    "rejected": 0,
+    "approved_items": [
+      2,
+      12,
+      14,
+      15
+    ],
+    "approved_with_changes_items": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      13,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+    ]
+  },
+  "outside_range_rule": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+  "correlations": [
+    {
+      "correlation_id": "PROP-H2O-IF97",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "H2O properties, IAPWS-IF97 primary backend",
+      "role": "primary",
+      "formula_reference": "IF97::Water backend of CoolProp 8.1.0 (IAPWS Industrial Formulation 1997); CoolProp Water backend (IAPWS-95) as cross-check and fallback for properties IF97::Water lacks, for example surface tension sigma; backend logged per property",
+      "applies_to": [
+        "H2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 273.16,
+          "min_inclusive": true,
+          "max": 1073.15,
+          "max_inclusive": true,
+          "note": "catalog recorded CoolProp Water range"
+        }
+      ],
+      "parameters": {
+        "primary_backend": "IF97::Water",
+        "cross_check_backend": "Water",
+        "fallback_properties_example": [
+          "surface_tension"
+        ],
+        "log_backend_per_property": true
+      },
+      "source_citation": "CoolProp 8.1.0 (Bell, I.H., Wronski, J., Quoilin, S. and Lemort, V., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508); IAPWS Industrial Formulation 1997; IAPWS-95",
+      "source_page_or_table": "CoolProp 8.1.0 backend documentation for IF97::Water and Water; catalog coolant record data/materials coolants H2O",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-LBE-OECD-NEA-2015-ENTHALPY",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "LBE enthalpy from integrated OECD-NEA 2015 cp(T), with both missing integral terms restored",
+      "role": "primary",
+      "formula_reference": "h(T) - h(T_ref) = integral of cp(T) dT from T_ref = 398.0 K to T, including + (1.25e-5/3.0)*(T^3 - 398.0^3) + 4.56e5*(1.0/T - 1.0/398.0)",
+      "applies_to": [
+        "LBE"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 400,
+          "min_inclusive": true,
+          "max": 1100,
+          "max_inclusive": true,
+          "note": "catalog recorded LBE range"
+        }
+      ],
+      "parameters": {
+        "T_ref_K": 398.0,
+        "missing_terms_to_add": [
+          "(1.25e-5/3.0)*(T^3 - 398.0^3)",
+          "4.56e5*(1.0/T - 1.0/398.0)"
+        ]
+      },
+      "source_citation": "OECD-NEA (2015), Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies, NEA No. 7268",
+      "source_page_or_table": "Chapter 2, Table 2.19.3 (LBE specific heat)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T02",
+      "notes": "Fix is applied in M4-T02 in physics/materials/thermophysical.py lbe_oecd_nea_2015_state; all remaining catalog thermophysical model IDs (thermal_conductivity_model, specific_heat_model, viscosity_model) are wired into the registry in M4-T02.",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-D2O-COOLPROP",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "D2O properties, CoolProp HeavyWater",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "D2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 276.97,
+          "min_inclusive": true,
+          "max": 800,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "CoolProp 8.1.0 HeavyWater (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508; IAPWS heavy water formulation)",
+      "source_page_or_table": "CoolProp 8.1.0 HeavyWater backend",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-HE-COOLPROP",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "Helium properties, CoolProp Helium",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "He"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 100,
+          "min_inclusive": true,
+          "max": 2000,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "CoolProp 8.1.0 Helium (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508)",
+      "source_page_or_table": "CoolProp 8.1.0 Helium backend",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-CO2-COOLPROP",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "CO2/sCO2 properties, CoolProp CarbonDioxide (Span-Wagner)",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "CO2"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 220,
+          "min_inclusive": true,
+          "max": 1500,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "CoolProp 8.1.0 CarbonDioxide, Span-Wagner equation of state (Bell et al., 2014, Ind. Eng. Chem. Res. 53(6):2498-2508)",
+      "source_page_or_table": "CoolProp 8.1.0 CarbonDioxide backend",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-NA-FINK-1995",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "Sodium properties, Fink and Leibowitz (1995); enthalpy by integrating cited cp(T)",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "Na"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 371,
+          "min_inclusive": true,
+          "max": 1155,
+          "max_inclusive": true,
+          "note": "catalog transport range recorded to 1500 K; boiling point 1154.7 K"
+        }
+      ],
+      "source_citation": "Fink, J.K. and Leibowitz, L. (1995), Thermodynamic and Transport Properties of Sodium Liquid and Vapor, ANL-RE-95/2",
+      "source_page_or_table": "Sections 2.2, 2.4, 3.1, 3.2",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-PB-OECD-NEA-2015",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "Lead properties, OECD-NEA (2015)",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "Pb"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 600.6,
+          "min_inclusive": true,
+          "max": 1300,
+          "max_inclusive": true,
+          "note": "melting 600.6 K; k to 1300 K; mu to 1473 K"
+        }
+      ],
+      "source_citation": "OECD-NEA (2015), Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies, NEA No. 7268",
+      "source_page_or_table": "Chapter 2",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-NAK78-FOUST-1972",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "NaK-78 properties, Foust (1972)",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "NaK-78"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 260.5,
+          "min_inclusive": true,
+          "max": 1058,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "Foust, O.J. (1972), Sodium-NaK Engineering Handbook, Vol. 1",
+      "source_page_or_table": "Chapter 1",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-FLIBE-ORNL-2006",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "FLiBe properties, Williams, Toth and Clarno (2006)",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "FLiBe"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 732,
+          "min_inclusive": true,
+          "max": 1273,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "Williams, D.F., Toth, L.M. and Clarno, K.T. (2006), Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor (AHTR), ORNL/TM-2006/12",
+      "source_page_or_table": "Table 3",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-FLINAK-ORNL-2006",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "FLiNaK properties, Williams, Toth and Clarno (2006)",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "FLiNaK"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 727,
+          "min_inclusive": true,
+          "max": 1273,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "Williams, D.F., Toth, L.M. and Clarno, K.T. (2006), Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor (AHTR), ORNL/TM-2006/12",
+      "source_page_or_table": "Table 3 and Table 4",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PROP-FLIBE-UF4-CANTOR-1968",
+      "checklist_item": 1,
+      "domain": "coolant_properties",
+      "name": "FLiBe-UF4 fuel salt properties, Cantor et al. (1968)",
+      "role": "primary",
+      "formula_reference": "cited property correlations as recorded in the M2 catalog records",
+      "applies_to": [
+        "FLiBe-UF4"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 732,
+          "min_inclusive": true,
+          "max": 1200,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "Cantor, S. et al. (1968), Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts, ORNL-TM-2316",
+      "source_page_or_table": "ORNL-TM-2316 physical property tables for fuel salt",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T04",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "RULE-OUT-OF-VALIDITY-RANGE",
+      "checklist_item": 2,
+      "domain": "validity_handling",
+      "name": "Out-of-range rule for every correlation",
+      "role": "rule",
+      "formula_reference": "Every correlation evaluation checks its cited validity range; a point outside the range returns the value with an explicit out_of_validity_range flag naming the correlation, the variable, its value and the cited range; dependent margins set usable_for_final_margins = false",
+      "validity_ranges": [],
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "parameters": {
+        "flag_name": "out_of_validity_range",
+        "flag_fields": [
+          "correlation",
+          "variable",
+          "value",
+          "cited_range"
+        ],
+        "silent_extrapolation_allowed": false,
+        "dependent_margin_flag": "usable_for_final_margins = false"
+      },
+      "source_citation": "Reactor Sim v2 Builder's Instructions Rev 5, Section 0.2; M4_TH_Correlations_Proposal.md Section 1; Nuclear engineer pre-M4 sign-off item 2 (2026-12-21)",
+      "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 1, out-of-range rule; docs/M4_Correlation_Approval_Record.md item 2",
+      "review_verdict": "approved",
+      "implementation_ticket": "M4-T04",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "H1-LAMINAR-TUBE",
+      "checklist_item": 3,
+      "domain": "single_phase_heat_transfer",
+      "name": "Laminar fully developed circular tube Nusselt number",
+      "role": "primary",
+      "formula_reference": "Nu = 4.364 (uniform heat flux); Nu = 3.658 (uniform wall temperature)",
+      "applies_to": [
+        "H2O",
+        "D2O",
+        "He",
+        "CO2",
+        "FLiBe",
+        "FLiNaK",
+        "FLiBe-UF4"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "max": 2300,
+          "max_inclusive": true,
+          "note": "laminar, fully developed; thermally developing length flagged"
+        }
+      ],
+      "parameters": {
+        "Nu_uniform_heat_flux": 4.364,
+        "Nu_uniform_wall_temperature": 3.658
+      },
+      "source_citation": "Standard internal-flow solutions, as given in Kays, Crawford and Weigand, Convective Heat and Mass Transfer",
+      "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 5.1, row H1; exact edition and table to be confirmed at implementation in M4-T05",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "H2-GNIELINSKI-1976",
+      "checklist_item": 3,
+      "domain": "single_phase_heat_transfer",
+      "name": "Gnielinski (1976) turbulent pipe Nusselt number, primary",
+      "role": "primary",
+      "formula_reference": "Nu = (f/8) (Re - 1000) Pr / [1 + 12.7 sqrt(f/8) (Pr^(2/3) - 1)], with Petukhov f = (0.790 ln Re - 1.64)^-2; linear blending with H1 across 2300 < Re < 3000",
+      "applies_to": [
+        "H2O",
+        "D2O",
+        "He",
+        "CO2",
+        "FLiBe",
+        "FLiNaK",
+        "FLiBe-UF4"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "min": 3000,
+          "min_inclusive": true,
+          "max": 5000000.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "Pr",
+          "unit": "dimensionless",
+          "min": 0.5,
+          "min_inclusive": true,
+          "max": 2000,
+          "max_inclusive": true
+        }
+      ],
+      "transition_blending": {
+        "region": "2300 < Re < 3000",
+        "method": "linear blending between H1 laminar Nu at Re = 2300 and H2 Gnielinski Nu at Re = 3000"
+      },
+      "parameters": {
+        "transition_blend_Re_lower": 2300,
+        "transition_blend_Re_upper": 3000
+      },
+      "source_citation": "Gnielinski, V. (1976), New equations for heat and mass transfer in turbulent pipe and channel flow, Int. Chem. Eng. 16(2):359-368",
+      "source_page_or_table": "Gnielinski (1976) turbulent pipe equation; bounds 3000 <= Re <= 5e6 and 0.5 <= Pr <= 2000 as approved by Nuclear engineer item 3",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "H3-DITTUS-BOELTER-1930",
+      "checklist_item": 3,
+      "domain": "single_phase_heat_transfer",
+      "name": "Dittus-Boelter (1930), cross-check only",
+      "role": "cross_check",
+      "formula_reference": "Nu = 0.023 Re^0.8 Pr^n, n = 0.4 for heating, n = 0.33 for cooling",
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "min": 10000.0,
+          "min_inclusive": true,
+          "note": "lower bound fixed to Re >= 10^4 (IAEA 2024 text extraction misprinted 10^5)"
+        },
+        {
+          "variable": "Pr",
+          "unit": "dimensionless",
+          "min": 0.6,
+          "min_inclusive": true,
+          "max": 160,
+          "max_inclusive": true
+        },
+        {
+          "variable": "L_over_D",
+          "unit": "dimensionless",
+          "min": 10,
+          "min_inclusive": true
+        }
+      ],
+      "parameters": {
+        "coefficient": 0.023,
+        "Re_exponent": 0.8,
+        "Pr_exponent_heating": 0.4,
+        "Pr_exponent_cooling": 0.33
+      },
+      "source_citation": "Dittus, F.W. and Boelter, L.M.K. (1930), as given in IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna",
+      "source_page_or_table": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Section 3.2.1.1, Eq. (49)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "H4-WEISMAN-1959-BUNDLE",
+      "checklist_item": 3,
+      "domain": "single_phase_heat_transfer",
+      "name": "Weisman (1959) rod-bundle Nusselt multiplier",
+      "role": "primary",
+      "formula_reference": "Nu_bundle = Nu_tube * C / 0.023; square array C = 0.042 (P/D) - 0.024; triangular array C = 0.026 (P/D) - 0.006",
+      "validity_ranges": [
+        {
+          "variable": "P_over_D",
+          "unit": "dimensionless",
+          "min": 1.1,
+          "min_inclusive": true,
+          "max": 1.3,
+          "max_inclusive": true,
+          "note": "square array"
+        },
+        {
+          "variable": "P_over_D",
+          "unit": "dimensionless",
+          "min": 1.1,
+          "min_inclusive": true,
+          "max": 1.5,
+          "max_inclusive": true,
+          "note": "triangular array"
+        }
+      ],
+      "parameters": {
+        "square": {
+          "slope": 0.042,
+          "intercept": -0.024,
+          "P_over_D_min": 1.1,
+          "P_over_D_max": 1.3
+        },
+        "triangular": {
+          "slope": 0.026,
+          "intercept": -0.006,
+          "P_over_D_min": 1.1,
+          "P_over_D_max": 1.5
+        },
+        "divisor": 0.023
+      },
+      "source_citation": "Weisman, J. (1959), Heat transfer to water flowing parallel to tube bundles, Nuclear Science and Engineering 6(1):78-79",
+      "source_page_or_table": "Nucl. Sci. Eng. 6(1):78-79, square and triangular array coefficients",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F1-LAMINAR-PIPE",
+      "checklist_item": 4,
+      "domain": "friction",
+      "name": "Laminar pipe Darcy friction factor (handbook unit tests)",
+      "role": "unit_test_reference",
+      "formula_reference": "Darcy f = 64/Re",
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "max": 2000,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "Hagen-Poiseuille, as given in IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna",
+      "source_page_or_table": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Section 4.1.1.1-4.1.1.2, Eq. (307)-(308)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F2-COLEBROOK-WHITE-1939",
+      "checklist_item": 4,
+      "domain": "friction",
+      "name": "Colebrook-White (1939) (handbook unit tests)",
+      "role": "unit_test_reference",
+      "formula_reference": "1/sqrt(f) = -2 log10[eps/(3.7 D) + 2.51/(Re sqrt(f))]",
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "min": 4000.0,
+          "min_inclusive": true,
+          "max": 100000000.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "relative_roughness",
+          "unit": "dimensionless",
+          "min": 0,
+          "min_inclusive": true,
+          "max": 0.05,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "Colebrook, C.F. (1939), as given in IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna",
+      "source_page_or_table": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Section 4.1.1.7, Eq. (319)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F3-CHURCHILL-1977",
+      "checklist_item": 4,
+      "domain": "friction",
+      "name": "Churchill (1977) Darcy friction factor, all regimes",
+      "role": "primary",
+      "formula_reference": "f = 8 [(8/Re)^12 + 1/(A + B)^1.5]^(1/12); A = [2.457 ln(1/((7/Re)^0.9 + 0.27 eps/D))]^16; B = (37530/Re)^16 (Darcy form)",
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "note": "laminar, transition and turbulent pipe flow"
+        },
+        {
+          "variable": "relative_roughness",
+          "unit": "dimensionless",
+          "min": 0,
+          "min_inclusive": true,
+          "max": 0.05,
+          "max_inclusive": true,
+          "note": "roughness outside range flagged"
+        }
+      ],
+      "parameters": {
+        "churchill_A_coefficient": 2.457,
+        "note": "original-paper value 2.457, not the 2.475 printed by some secondary sources"
+      },
+      "source_citation": "Churchill, S.W. (1977), Friction-factor equation spans all fluid-flow regimes, Chemical Engineering 84(24):91-92, as given in IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna",
+      "source_page_or_table": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Section 4.1.1.17, Eq. (333)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F4-SUBBOTIN-1972-LAMINAR-BUNDLE",
+      "checklist_item": 4,
+      "domain": "friction",
+      "name": "Subbotin et al. (1972) laminar bare-rod bundle friction",
+      "role": "primary",
+      "formula_reference": "f = (64/Re) K; K from IAEA Table 33 (triangular and square, P/D 1.0-2.0) or K = 0.41 + 1.9 (P/D - 1)^(1/3) triangular, K = 0.41 + 1.9 (P/D - 1)^(1/2) square",
+      "validity_ranges": [
+        {
+          "variable": "P_over_D",
+          "unit": "dimensionless",
+          "min": 1.0,
+          "min_inclusive": true,
+          "max": 2.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "note": "laminar"
+        }
+      ],
+      "source_citation": "Subbotin, V.I. et al. (1972), as given in IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna",
+      "source_page_or_table": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Section 4.1.3.2, Eqs. (412)-(414), Table 33",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F5-BARE-ROD-BUNDLE-TURBULENT",
+      "checklist_item": 4,
+      "domain": "friction",
+      "name": "Turbulent bare-rod bundle friction: Cheng-Todreas (1986) or Rehme (1973) with Churchill, replacing Presser (1967)",
+      "role": "primary",
+      "formula_reference": "Cheng-Todreas (1986) bare-rod bundle friction factors as given in Todreas and Kazimi, Nuclear Systems Vol. I, Chapter 9; alternative Rehme (1973) bundle friction with Churchill (1977)",
+      "validity_ranges": [
+        {
+          "variable": "P_over_D",
+          "unit": "dimensionless",
+          "min": 1.0,
+          "min_inclusive": true,
+          "max": 1.42,
+          "max_inclusive": true,
+          "note": "Cheng-Todreas (1986) bare-rod bundle range"
+        }
+      ],
+      "parameters": {
+        "replaces": "Presser (1967) as given in IAEA (2024) Eqs. (406)-(411)",
+        "replacement_reason": "IAEA (2024) Eqs. (406)-(411) reuse A1 across Re^-0.25 and Re^-0.2, causing a 1.72x upward jump at Re = 50,000; triangular form limited to P/D <= 1.2"
+      },
+      "source_citation": "Cheng, S.K. and Todreas, N.E. (1986), Hydrodynamic models and correlations for bare and wire-wrapped hexagonal rod bundles, Nucl. Eng. Des. 92(2):227-251; Todreas, N.E. and Kazimi, M.S., Nuclear Systems Vol. I, Chapter 9; Rehme, K. (1973), Pressure drop correlations for fuel element spacers, Nucl. Technol. 17(1):15-23",
+      "source_page_or_table": "Todreas and Kazimi, Nuclear Systems Vol. I, Chapter 9, bare-rod bundle friction correlations",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F5-PRESSER-1967",
+      "checklist_item": 4,
+      "domain": "friction",
+      "name": "Presser (1967) turbulent bundle friction (rejected, replaced)",
+      "role": "replaced",
+      "status": "replaced",
+      "formula_reference": "Not used. Replaced by F5-BARE-ROD-BUNDLE-TURBULENT",
+      "validity_ranges": [],
+      "parameters": {
+        "replaced_by": "F5-BARE-ROD-BUNDLE-TURBULENT"
+      },
+      "source_citation": "Presser, K.H. (1967), as given in IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna",
+      "source_page_or_table": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Section 4.1.3.1, Eqs. (406)-(411)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T05",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21"
+    },
+    {
+      "correlation_id": "F8-IDELCHIK-1994-FORM-LOSSES",
+      "checklist_item": 4,
+      "domain": "friction",
+      "name": "Idelchik (1994) local form losses",
+      "role": "primary",
+      "formula_reference": "delta_p = K rho v^2 / 2 with cited K per geometry (inlet, outlet, spacer grids, bends)",
+      "validity_ranges": [
+        {
+          "variable": "geometry",
+          "unit": "per cited table",
+          "note": "per cited Idelchik diagram or table"
+        }
+      ],
+      "parameters": {
+        "log_smooth_wall_assumption": true,
+        "design_specific_K_without_citation": "explicit user input with citation or Unverified tag (Section 0.2)"
+      },
+      "source_citation": "Idelchik, I.E. (1994), Handbook of Hydraulic Resistance, 3rd ed.",
+      "source_page_or_table": "Idelchik (1994) diagrams and tables for the specific geometry, cited per loss element",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T09",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F6-CHENG-TODREAS-1986-WIRE-WRAP",
+      "checklist_item": 5,
+      "domain": "friction",
+      "name": "Cheng-Todreas (1986, updated 2018) wire-wrapped bundle friction, primary",
+      "role": "primary",
+      "formula_reference": "Cheng-Todreas detailed correlation for wire-wrapped hexagonal rod bundles, laminar, transition and turbulent regimes",
+      "validity_ranges": [
+        {
+          "variable": "geometry",
+          "unit": "wire-wrapped hexagonal rod bundle",
+          "note": "validity ranges transcribed from Cheng-Todreas (1986, updated 2018) at implementation in M4-T06"
+        }
+      ],
+      "source_citation": "Cheng, S.K. and Todreas, N.E. (1986), Hydrodynamic models and correlations for bare and wire-wrapped hexagonal rod bundles, Nucl. Eng. Des. 92(2):227-251; updated Cheng-Todreas correlation (2018)",
+      "source_page_or_table": "Nucl. Eng. Des. 92(2):227-251",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T06",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F6-REHME-1973-WIRE-WRAP",
+      "checklist_item": 5,
+      "domain": "friction",
+      "name": "Rehme (1973) wire-wrapped bundle friction, optional cross-check",
+      "role": "cross_check",
+      "formula_reference": "Rehme (1973) pressure drop correlation for wire-wrapped rod bundles",
+      "validity_ranges": [
+        {
+          "variable": "geometry",
+          "unit": "wire-wrapped rod bundle",
+          "note": "validity ranges transcribed from Rehme (1973) at implementation in M4-T06"
+        }
+      ],
+      "source_citation": "Rehme, K. (1973), Pressure drop correlations for fuel element spacers, Nuclear Technology 17(1):15-23",
+      "source_page_or_table": "Nucl. Technol. 17(1):15-23",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T06",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "GAS-VARIABLE-PROPERTY-CORRECTION",
+      "checklist_item": 6,
+      "domain": "gas_heat_transfer",
+      "name": "Gas regime heat transfer with variable-property correction",
+      "role": "primary",
+      "formula_reference": "H1, H2 and H4 with CoolProp gas properties (Helium, CarbonDioxide); multiply Nu by (T_b / T_w)^0.5 when T_w / T_b > 1.2 (temperatures in K)",
+      "applies_to": [
+        "He",
+        "CO2"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "T_w_over_T_b",
+          "unit": "dimensionless",
+          "note": "correction applied when T_w / T_b > 1.2"
+        }
+      ],
+      "parameters": {
+        "correction": "(T_b / T_w)^0.5",
+        "apply_when": "T_w / T_b > 1.2"
+      },
+      "source_citation": "Gnielinski, V. (1976), Int. Chem. Eng. 16(2):359-368; Weisman (1959), Nucl. Sci. Eng. 6(1):78-79; CoolProp 8.1.0",
+      "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 5.3; Nuclear engineer pre-M4 sign-off item 6",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "CO2-NEAR-CRITICAL-FLAG-BAND",
+      "checklist_item": 6,
+      "domain": "gas_heat_transfer",
+      "name": "Near-critical CO2 flag band for constant-property Gnielinski",
+      "role": "rule",
+      "formula_reference": "Constant-property Gnielinski flagged out_of_validity_range for CO2 when 0.95 P_c <= P <= 1.5 P_c (7.01-11.07 MPa) AND abs(T - T_pc(P)) <= 30 K; Jackson (2002) supercritical correlation required if sCO2 core cooling is exercised inside that band",
+      "applies_to": [
+        "CO2"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "pressure",
+          "unit": "MPa",
+          "min": 7.01,
+          "min_inclusive": true,
+          "max": 11.07,
+          "max_inclusive": true,
+          "note": "0.95 P_c to 1.5 P_c"
+        },
+        {
+          "variable": "abs_T_minus_T_pc",
+          "unit": "K",
+          "max": 30,
+          "max_inclusive": true
+        }
+      ],
+      "parameters": {
+        "P_c_fraction_lower": 0.95,
+        "P_c_fraction_upper": 1.5,
+        "band_pressure_MPa": [
+          7.01,
+          11.07
+        ],
+        "pseudocritical_temperature_half_width_K": 30,
+        "required_inside_band": "Jackson (2002) supercritical correlation"
+      },
+      "source_citation": "Jackson, J.D. (2002) supercritical heat transfer correlation; Nuclear engineer pre-M4 sign-off item 6 (2026-12-21)",
+      "source_page_or_table": "docs/M4_Correlation_Approval_Record.md item 6",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "MOLTEN-SALT-SIEDER-TATE",
+      "checklist_item": 7,
+      "domain": "molten_salt_heat_transfer",
+      "name": "Molten salt heat transfer with Sieder-Tate viscosity correction",
+      "role": "primary",
+      "formula_reference": "H1 and H2 with ORNL salt properties, multiplied by (mu_b / mu_w)^0.14 (or (Pr_b / Pr_w)^0.11)",
+      "applies_to": [
+        "FLiBe",
+        "FLiNaK",
+        "FLiBe-UF4"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "Pr",
+          "unit": "dimensionless",
+          "min": 0.5,
+          "min_inclusive": true,
+          "max": 2000,
+          "max_inclusive": true,
+          "note": "Gnielinski Pr range; molten salts typically Pr > 5"
+        }
+      ],
+      "parameters": {
+        "viscosity_ratio_exponent": 0.14,
+        "prandtl_ratio_exponent": 0.11
+      },
+      "source_citation": "Sieder, E.N. and Tate, G.E. (1936), Ind. Eng. Chem. 28(12):1429-1435; Williams, Toth and Clarno (2006), ORNL/TM-2006/12; Gnielinski (1976)",
+      "source_page_or_table": "ORNL/TM-2006/12 Table 3 and Table 4; Nuclear engineer pre-M4 sign-off item 7",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "MOLTEN-SALT-INTERNAL-HEAT-GENERATION",
+      "checklist_item": 7,
+      "domain": "molten_salt_heat_transfer",
+      "name": "Internal heat generation in fuel salt by analytic superposition",
+      "role": "primary",
+      "formula_reference": "Analytic superposition of the internal-generation temperature rise; example laminar circular channel with adiabatic wall and uniform volumetric generation: T_w - T_b = 11 q''' R^2 / (48 k)",
+      "applies_to": [
+        "FLiBe-UF4"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "note": "laminar circular channel form shown; other geometries use the corresponding cited analytic solution"
+        }
+      ],
+      "parameters": {
+        "laminar_circular_adiabatic_wall_coefficient": "11/48"
+      },
+      "source_citation": "Poppendiek, H.F. (1954), Forced-convection heat transfer in pipes with volume-heat sources within the fluids, Chem. Eng. Prog. Symp. Ser. 50(11):93-104; Sparrow, E.M. and Siegel, R. (1958)",
+      "source_page_or_table": "Chem. Eng. Prog. Symp. Ser. 50(11):93-104",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "NC-LOOP-MOMENTUM-BALANCE",
+      "checklist_item": 8,
+      "domain": "natural_mixed_circulation",
+      "name": "Closed-loop buoyancy momentum balance and parallel-channel distribution",
+      "role": "primary",
+      "formula_reference": "Steady state: closed-loop integral of rho g dz = sum over segments of (f L / D_h + sum K) rho v^2 / 2, with local densities; parallel channels solved for equal pressure drop together with the loop balance",
+      "validity_ranges": [],
+      "parameters": {
+        "missing_loop_geometry": "blocks the natural-circulation calculation; nothing defaulted"
+      },
+      "outside_range_behavior": "missing loop geometry blocks the calculation; out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "source_citation": "Reactor Sim v2 Builder's Instructions Rev 5, Section 2.6 (explicit loop buoyancy/momentum balance); M4_TH_Correlations_Proposal.md Section 5.6",
+      "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 5.6 items 1, 2 and 4",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T09",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "NC-CHURCHILL-CHU-1975",
+      "checklist_item": 8,
+      "domain": "natural_mixed_circulation",
+      "name": "Churchill and Chu (1975) natural convection",
+      "role": "primary",
+      "formula_reference": "Churchill and Chu (1975) correlating equations for laminar and turbulent free convection from a vertical plate; used for Nu_N when Ri > 10.0 and in the mixed-convection combination",
+      "validity_ranges": [
+        {
+          "variable": "Ri",
+          "unit": "dimensionless",
+          "min": 10.0,
+          "min_inclusive": false,
+          "note": "natural convection dominant for Ri > 10.0"
+        }
+      ],
+      "source_citation": "Churchill, S.W. and Chu, H.H.S. (1975), Correlating equations for laminar and turbulent free convection from a vertical plate, Int. J. Heat Mass Transfer 18:1323-1329",
+      "source_page_or_table": "Int. J. Heat Mass Transfer 18:1323-1329",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T09",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "MC-CHURCHILL-1977-COMBINATION",
+      "checklist_item": 8,
+      "domain": "natural_mixed_circulation",
+      "name": "Richardson-number regime boundaries and Churchill (1977) mixed-convection combination",
+      "role": "primary",
+      "formula_reference": "Ri = Gr / Re^2. Forced Ri < 0.1: Nu = Nu_F. Mixed 0.1 <= Ri <= 10.0: assisting (Nu_F^3 + Nu_N^3)^(1/3); opposing (abs(Nu_F^3 - Nu_N^3))^(1/3) floored at max(Nu_laminar, 0.5 Nu_N) with opposing-buoyancy degradation warning. Natural Ri > 10.0: Nu = Nu_N",
+      "validity_ranges": [
+        {
+          "variable": "Ri",
+          "unit": "dimensionless",
+          "note": "forced Ri < 0.1; mixed 0.1 <= Ri <= 10.0; natural Ri > 10.0"
+        }
+      ],
+      "parameters": {
+        "forced_Ri_upper": 0.1,
+        "natural_Ri_lower": 10.0,
+        "combination_exponent_n": 3,
+        "opposing_floor": "max(Nu_laminar, 0.5*Nu_N)",
+        "opposing_floor_natural_fraction": 0.5
+      },
+      "source_citation": "Churchill, S.W. (1977), A comprehensive correlating equation for laminar, assisting, forced and free convection, AIChE J. 23(1):10-16; Churchill and Chu (1975), Int. J. Heat Mass Transfer 18:1323-1329",
+      "source_page_or_table": "AIChE J. 23(1):10-16, n = 3 combination rule; Ri boundaries as approved by Nuclear engineer item 8",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T09",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "B1-BERGLES-ROHSENOW-1964-ONB",
+      "checklist_item": 9,
+      "domain": "boiling",
+      "name": "Bergles-Rohsenow (1964) onset of nucleate boiling",
+      "role": "primary",
+      "formula_reference": "q''_ONB = 1082 * P[bar]^1.156 * (1.8 * dT_sat)^(2.16 / P[bar]^0.0234)",
+      "applies_to": [
+        "H2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "pressure",
+          "unit": "MPa",
+          "min": 0.1,
+          "min_inclusive": true,
+          "max": 13.8,
+          "max_inclusive": true
+        }
+      ],
+      "parameters": {
+        "coefficient": 1082,
+        "pressure_exponent": 1.156,
+        "dT_multiplier": 1.8,
+        "exponent_numerator": 2.16,
+        "exponent_pressure_coefficient": 0.0234
+      },
+      "source_citation": "Bergles, A.E. and Rohsenow, W.M. (1964), The determination of forced-convection surface-boiling heat transfer, J. Heat Transfer 86(3):365-372",
+      "source_page_or_table": "J. Heat Transfer 86(3):365-372; validity 0.1 <= P <= 13.8 MPa as approved by Nuclear engineer item 9",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T08",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "B2-THOM-1965-SUBCOOLED",
+      "checklist_item": 9,
+      "domain": "boiling",
+      "name": "Thom (1965) subcooled boiling wall superheat, SI form",
+      "role": "primary",
+      "formula_reference": "q'' [W/m^2] = 1.0e6 * (dT_sat[K] / 22.65)^2 * exp(2 * P[MPa] / 8.7)",
+      "applies_to": [
+        "H2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "pressure",
+          "unit": "MPa",
+          "min": 5.2,
+          "min_inclusive": true,
+          "max": 13.8,
+          "max_inclusive": true
+        }
+      ],
+      "parameters": {
+        "leading_factor_W_m2": 1000000.0,
+        "dT_divisor_K": 22.65,
+        "pressure_divisor_MPa": 8.7,
+        "pressure_coefficient": 2
+      },
+      "source_citation": "Thom, J.R.S. et al. (1965), Boiling in sub-cooled water during flow up heated tubes or annuli, Proc. Inst. Mech. Eng. 180(3C):226-246; as given in Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125",
+      "source_page_or_table": "Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125, Section 12.7.4, Eq. (511); OCR typo 722^2 corrected to 72^2 before SI conversion (Nuclear engineer item 9)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T08",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "B3-CHEN-1966-SATURATED",
+      "checklist_item": 9,
+      "domain": "boiling",
+      "name": "Chen (1966) saturated flow boiling",
+      "role": "primary",
+      "formula_reference": "h = h_fc + h_nb with Reynolds-number factor F and suppression factor S",
+      "applies_to": [
+        "H2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "pressure",
+          "unit": "MPa",
+          "min": 0.055,
+          "min_inclusive": true,
+          "max": 3.48,
+          "max_inclusive": true,
+          "note": "original Chen range; extension to 7-15.5 MPa only as documented in CTF/RELAP5"
+        }
+      ],
+      "parameters": {
+        "extended_pressure_range_MPa": [
+          7,
+          15.5
+        ],
+        "extension_citation": "Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125, Section 12.7.3"
+      },
+      "source_citation": "Chen, J.C. (1966), Correlation for boiling heat transfer to saturated fluids in convective flow, Ind. Eng. Chem. Process Des. Dev. 5(3):322-329",
+      "source_page_or_table": "Ind. Eng. Chem. Process Des. Dev. 5(3):322-329; Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125, Section 12.7.3 for the 7-15.5 MPa extension",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T08",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "C1-GROENEVELD-2006-LUT",
+      "checklist_item": 10,
+      "domain": "critical_heat_flux",
+      "name": "2006 Groeneveld CHF look-up table (24 pressures) with correction factors K1-K8",
+      "role": "primary",
+      "formula_reference": "CHF_8mm(P, G, X) by trilinear interpolation in data/thermal_hydraulics/groeneveld_2006_chf_lut.json, multiplied by published correction factors K1-K8 (diameter, bundle, grid spacer, heated length, axial flux distribution, radial or circumferential flux distribution, flow orientation, vertical low flow)",
+      "applies_to": [
+        "H2O",
+        "D2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "pressure",
+          "unit": "MPa",
+          "min": 0.1,
+          "min_inclusive": true,
+          "max": 21.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "mass_flux",
+          "unit": "kg/(m^2 s)",
+          "min": 0,
+          "min_inclusive": true,
+          "max": 8000,
+          "max_inclusive": true
+        },
+        {
+          "variable": "quality",
+          "unit": "dimensionless",
+          "min": -0.5,
+          "min_inclusive": true,
+          "max": 1.0,
+          "max_inclusive": true
+        }
+      ],
+      "parameters": {
+        "pressures": 24,
+        "mass_fluxes": 21,
+        "qualities": 23,
+        "entries": 11592,
+        "reference_tube_diameter_mm": 8.0,
+        "data_file": "data/thermal_hydraulics/groeneveld_2006_chf_lut.json",
+        "correction_factors": [
+          "K1",
+          "K2",
+          "K3",
+          "K4",
+          "K5",
+          "K6",
+          "K7",
+          "K8"
+        ]
+      },
+      "source_citation": "Groeneveld, D.C. et al. (2007), The 2006 CHF look-up table, Nucl. Eng. Des. 237(15):1909-1922, doi:10.1016/j.nucengdes.2007.02.014; Groeneveld, D.C. (2019), NUREG/KM-0011; Feldman, E.E. (2014), ANL/GTRI/TM-14/1",
+      "source_page_or_table": "NUREG/KM-0011 Appendix C (complete 24-pressure table); Groeneveld et al. (2007) Appendix B and correction factor sections; Feldman (2014) Figure 1",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T11",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "C1-D2O-FLUID-SCALING",
+      "checklist_item": 10,
+      "domain": "critical_heat_flux",
+      "name": "D2O CHF by Groeneveld/Ahmad fluid-to-fluid scaling",
+      "role": "primary",
+      "formula_reference": "Fluid-to-fluid modelling with matched P/P_c, X_e and G*(D/(rho_l*sigma))^0.5, using CoolProp HeavyWater properties; log fluid_scaling_applied; otherwise flag out_of_validity_range",
+      "applies_to": [
+        "D2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "pressure_over_critical_pressure",
+          "unit": "dimensionless",
+          "note": "scaling evaluated at matched reduced pressure within the water table limits"
+        }
+      ],
+      "parameters": {
+        "scaling_groups": [
+          "P/P_c",
+          "X_e",
+          "G*(D/(rho_l*sigma))^0.5"
+        ],
+        "property_backend": "CoolProp HeavyWater",
+        "log_flag": "fluid_scaling_applied"
+      },
+      "source_citation": "Groeneveld fluid-to-fluid modelling; Ahmad, S.Y. (1973), Fluid to fluid modeling of critical heat flux: a compensated distortion model, Int. J. Heat Mass Transfer 16:641-662; Groeneveld et al. (2007)",
+      "source_page_or_table": "Nuclear engineer pre-M4 sign-off item 10; Groeneveld et al. (2007) fluid-to-fluid scaling discussion",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T11",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "C1-RBMK-MCPR-PRIMARY",
+      "checklist_item": 10,
+      "domain": "critical_heat_flux",
+      "name": "RBMK-1000 dryout metric selection",
+      "role": "rule",
+      "formula_reference": "For RBMK-1000 (about 7 MPa boiling channels) MCPR is the primary dryout metric and local DNBR is secondary, with bundle correction K2 and spacer correction K3",
+      "applies_to": [
+        "RBMK-1000"
+      ],
+      "validity_ranges": [],
+      "parameters": {
+        "primary_metric": "MCPR",
+        "secondary_metric": "local DNBR",
+        "correction_factors": [
+          "K2",
+          "K3"
+        ]
+      },
+      "source_citation": "Groeneveld et al. (2007), Nucl. Eng. Des. 237(15):1909-1922, correction factors K2 and K3; Nuclear engineer pre-M4 sign-off item 10",
+      "source_page_or_table": "Groeneveld et al. (2007) correction factor K2 (bundle) and K3 (grid spacer)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T11",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "C2-W3-TONG-1967",
+      "checklist_item": 10,
+      "domain": "critical_heat_flux",
+      "name": "W-3 (Tong, 1967) PWR CHF cross-check",
+      "role": "cross_check",
+      "formula_reference": "q''_w3/(1e6) = {(2.022 - 0.0004302 p) + (0.1722 - 0.0000984 p) exp[(18.177 - 0.004129 p) x_e]} [(0.1484 - 1.596 x_e + 0.1729 x_e abs(x_e)) G/1e6 + 1.037] (1.157 - 0.869 x_e) [0.2664 + 0.8357 exp(-3.151 D_heated)] [0.8258 + 0.000794 (h_f - h_in)], with p in psia, G in lbm/(hr ft^2), D in in, h in BTU/lbm; cold-wall factor and Tong F-factor for non-uniform axial flux",
+      "applies_to": [
+        "H2O"
+      ],
+      "validity_ranges": [
+        {
+          "variable": "pressure",
+          "unit": "psia",
+          "min": 800,
+          "min_inclusive": true,
+          "max": 2300,
+          "max_inclusive": true
+        },
+        {
+          "variable": "G_over_1e6",
+          "unit": "lbm/(hr ft^2)",
+          "min": 1.0,
+          "min_inclusive": true,
+          "max": 5.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "D_heated",
+          "unit": "in",
+          "min": 0.2,
+          "min_inclusive": true,
+          "max": 0.7,
+          "max_inclusive": true
+        },
+        {
+          "variable": "x_e",
+          "unit": "dimensionless",
+          "min": -0.15,
+          "min_inclusive": true,
+          "max": 0.15,
+          "max_inclusive": true
+        },
+        {
+          "variable": "heated_length",
+          "unit": "in",
+          "min": 10,
+          "min_inclusive": true,
+          "max": 144,
+          "max_inclusive": true
+        }
+      ],
+      "outside_range_behavior": "W-3 cross-check reported as not applicable outside its range; out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "source_citation": "Tong, L.S. (1967), Prediction of departure from nucleate boiling for an axially non-uniform heat flux distribution, J. Nucl. Energy 21(3):241-248; equations and ranges as given in Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125",
+      "source_page_or_table": "Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125, Section 12.9.3, Eqs. (544)-(549)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T11",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "C3-DNBR-MCPR-DEFINITIONS",
+      "checklist_item": 10,
+      "domain": "critical_heat_flux",
+      "name": "DNBR and iterative MCPR definitions",
+      "role": "definition",
+      "formula_reference": "DNBR(z) = q''_CHF(z) / q''_local(z) on the hot pin along z with local quality from the energy balance; MDNBR = minimum over z and pins. Channel CPR = channel power at which CHF is first reached divided by operating power, found iteratively by increasing channel power at fixed inlet conditions until min DNBR = 1; MCPR = minimum CPR over channels",
+      "validity_ranges": [],
+      "source_citation": "Groeneveld et al. (2007), Nucl. Eng. Des. 237(15):1909-1922; Tong (1967); NRC NUREG-0800 Standard Review Plan Section 4.4",
+      "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 6.2, definitions",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T11",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "LIMIT-DNBR-DEFAULT",
+      "checklist_item": 11,
+      "domain": "safety_limits",
+      "name": "Default DNBR limit and warning level (Rev 5, read-only)",
+      "role": "limit",
+      "formula_reference": "DNBR >= 1.30 required; warning below 1.50",
+      "validity_ranges": [],
+      "parameters": {
+        "limit": 1.3,
+        "warning_below": 1.5,
+        "warning_level_tag": "Rev 5 engineering warning level"
+      },
+      "source_citation": "Tong (1967) W-3 95/95 limit; NRC NUREG-0800 Standard Review Plan Section 4.4; Reactor Sim v2 Builder's Instructions Rev 5 Section 2.6 (1.50 warning level)",
+      "source_page_or_table": "NUREG-0800 SRP Section 4.4 acceptance criteria; Rev 5 Section 2.6 CHF/DNBR/MCPR",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T12",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "LIMIT-MCPR-DEFAULT",
+      "checklist_item": 11,
+      "domain": "safety_limits",
+      "name": "Default MCPR limit and warning level (Rev 5, read-only)",
+      "role": "limit",
+      "formula_reference": "MCPR >= 1.20 required; warning below 1.30",
+      "validity_ranges": [],
+      "parameters": {
+        "limit": 1.2,
+        "warning_below": 1.3,
+        "warning_level_tag": "Rev 5 engineering warning level"
+      },
+      "source_citation": "NRC NUREG-0800 Standard Review Plan Section 4.4; GE BWR Technical Specifications operating limit MCPR (OLMCPR); Reactor Sim v2 Builder's Instructions Rev 5 Section 2.6 (1.30 warning level)",
+      "source_page_or_table": "NUREG-0800 SRP Section 4.4 acceptance criteria; Rev 5 Section 2.6 CHF/DNBR/MCPR",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T12",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "LM-MS-BOILING-FLAG",
+      "checklist_item": 12,
+      "domain": "liquid_metal_boiling",
+      "name": "Liquid-metal and molten-salt boiling treated as a flag",
+      "role": "rule",
+      "formula_reference": "Liquid metals and molten salts treated as single-phase while below the cited boiling or saturation temperature at system pressure; crossing it raises an explicit boiling flag and the affected margin is not usable for final margins unless a reviewed two-phase model is approved",
+      "applies_to": [
+        "Na",
+        "Pb",
+        "LBE",
+        "NaK-78",
+        "FLiBe",
+        "FLiNaK",
+        "FLiBe-UF4"
+      ],
+      "validity_ranges": [],
+      "source_citation": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Sections 3.4 and 4.2 (two-phase sodium); Nuclear engineer pre-M4 sign-off item 12",
+      "source_page_or_table": "IAEA (2024), Sodium Coolant Handbook: Thermal Hydraulic Correlations, IAEAL 24-01660, Vienna, Section 3.4 and Section 4.2",
+      "review_verdict": "approved",
+      "implementation_ticket": "M4-T06",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "TP-FRIEDEL-1979",
+      "checklist_item": 13,
+      "domain": "two_phase_flow",
+      "name": "Friedel (1979) two-phase friction multiplier",
+      "role": "primary",
+      "formula_reference": "Friedel (1979) two-phase friction multiplier phi_lo^2",
+      "validity_ranges": [
+        {
+          "variable": "mu_l_over_mu_g",
+          "unit": "dimensionless",
+          "max": 1000,
+          "max_inclusive": false,
+          "note": "mu_l/mu_g < 1000"
+        }
+      ],
+      "source_citation": "Friedel, L. (1979), Improved friction pressure drop correlations for horizontal and vertical two-phase pipe flow, European Two-Phase Flow Group Meeting, Ispra",
+      "source_page_or_table": "Friedel (1979) multiplier equations; Rev 5 Section 2.6 pressure-drop correlations",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T08",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "TP-CHEXAL-LELLOUCHE-1992-VOID",
+      "checklist_item": 13,
+      "domain": "two_phase_flow",
+      "name": "Chexal-Lellouche (1992) drift-flux void fraction",
+      "role": "primary",
+      "formula_reference": "Chexal-Lellouche (1992) drift-flux void fraction; Dix (1971) drift-flux void fraction is the approved alternative",
+      "validity_ranges": [
+        {
+          "variable": "flow",
+          "unit": "two-phase",
+          "note": "validity ranges transcribed from Chexal-Lellouche (1992) at implementation in M4-T08"
+        }
+      ],
+      "parameters": {
+        "alternative": "Dix (1971)",
+        "HEM_allowed_for_BWR_RBMK_buoyancy": false
+      },
+      "source_citation": "Chexal, B. and Lellouche, G. (1992), A full-range drift-flux correlation for vertical flows, Nuclear Technology 98:116-130; Dix, G.E. (1971)",
+      "source_page_or_table": "Nucl. Technol. 98:116-130",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T08",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "TP-SAHA-ZUBER-1974-OSV",
+      "checklist_item": 13,
+      "domain": "two_phase_flow",
+      "name": "Saha-Zuber (1974) onset of significant void",
+      "role": "primary",
+      "formula_reference": "Saha-Zuber (1974) point of net vapor generation (onset of significant void)",
+      "validity_ranges": [
+        {
+          "variable": "flow",
+          "unit": "subcooled boiling",
+          "note": "validity ranges transcribed from Saha-Zuber (1974) at implementation in M4-T08"
+        }
+      ],
+      "source_citation": "Saha, P. and Zuber, N. (1974), Point of net vapor generation and vapor void fraction in subcooled boiling, Proc. 5th International Heat Transfer Conference, Tokyo",
+      "source_page_or_table": "Saha and Zuber (1974) OSV criterion",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T08",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "GAP-CONDUCTANCE-CTF",
+      "checklist_item": 14,
+      "domain": "fuel_conduction",
+      "name": "Explicit fuel-clad gap conductance (gas, contact, radiation, temperature jump)",
+      "role": "primary",
+      "formula_reference": "h_gap = h_gas + h_contact + h_rad; h_gas = k_gas / (t_gap + 1.845 (g1 + g2)) for an open gap; closed-gap, contact and radiation terms per CTF Theory Manual 4.4; CTF US units converted to SI and unit-tested against CTF handbook values",
+      "validity_ranges": [],
+      "parameters": {
+        "required_inputs": [
+          "fill-gas composition and pressure",
+          "as-fabricated gap width",
+          "surface roughness",
+          "emissivities"
+        ],
+        "default_inputs_allowed": false,
+        "missing_input_behavior": "block the gap calculation"
+      },
+      "outside_range_behavior": "missing required gap input blocks the gap calculation; out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "source_citation": "Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125, Section 11.2, citing Ross and Stoute (1962) AECL-1552, Lanning and Hann (GAPCON-2) and Mikic-Todreas",
+      "source_page_or_table": "Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125, Section 11.2, Eqs. (443)-(454)",
+      "review_verdict": "approved",
+      "implementation_ticket": "M4-T10",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "BONDED-METALLIC-FUEL",
+      "checklist_item": 15,
+      "domain": "fuel_conduction",
+      "name": "Bonded metallic fuel (sodium- or lead-bonded U-10Zr)",
+      "role": "primary",
+      "formula_reference": "Bond replaces the gas gap; bond conductivity used directly in the radial conduction solution",
+      "validity_ranges": [],
+      "source_citation": "Hofman, Walters and Bauer (1997, Prog. Nucl. Energy 31(1-2):83-110) and Kim et al. (2014, J. Nucl. Mater. 445:272-280), U-10Zr metallic fuel catalog sources",
+      "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 7 item 6",
+      "review_verdict": "approved",
+      "implementation_ticket": "M4-T10",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "TRISO-PEBBLE-MULTILAYER-CONDUCTION",
+      "checklist_item": 15,
+      "domain": "fuel_conduction",
+      "name": "TRISO and pebble multilayer spherical conduction",
+      "role": "primary",
+      "formula_reference": "Multilayer spherical conduction through kernel, buffer, IPyC, SiC and OPyC with cited layer properties; pebble-to-coolant heat transfer from the pebble-bed correlations",
+      "validity_ranges": [],
+      "source_citation": "IAEA-TECDOC-1674 (2012) and INL/EXT-10-18097 (AGR-1), TRISO layer catalog sources",
+      "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 7 item 7",
+      "review_verdict": "approved",
+      "implementation_ticket": "M4-T10",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "RADIAL-CONDUCTION-TEMPERATURE-DEPENDENT-K",
+      "checklist_item": 15,
+      "domain": "fuel_conduction",
+      "name": "Radial fuel and clad conduction with temperature-, burnup- and porosity-dependent conductivity",
+      "role": "primary",
+      "formula_reference": "(1/r) d/dr (r k(T, Bu, p) dT/dr) + q'''(r) = 0, finite volumes per axial zone, temperature-dependent k iterated; constant conductivity banned (NN-46)",
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 298,
+          "min_inclusive": true,
+          "max": 3120,
+          "max_inclusive": true,
+          "note": "UO2 catalog conductivity range; porosity 0-0.25"
+        }
+      ],
+      "source_citation": "IAEA-TECDOC-1496 (2006) Sections 6.1.1.7 and 6.1.2 (UO2) and Section 6.2.1.4 (Zircaloy); Reactor Sim v2 Builder's Instructions Rev 5 Section 2.6 and NN-46",
+      "source_page_or_table": "IAEA-TECDOC-1496 Sections 6.1.1.7, 6.1.2 and 6.2.1.4",
+      "review_verdict": "approved",
+      "implementation_ticket": "M4-T10",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "PICARD-CONVERGENCE-CRITERIA",
+      "checklist_item": 16,
+      "domain": "picard_coupling",
+      "name": "OpenMC <-> 3D TH Picard convergence criteria",
+      "role": "rule",
+      "formula_reference": "Converged when, for 2 consecutive iterations: max relative pin-zone power change <= epsilon_P = max(0.01, 2.0 * median_sigma_P_rel); max fuel temperature change <= epsilon_T_fuel = 5.0 K; max coolant and clad temperature change <= epsilon_T_coolant_clad = 1.0 K; abs(k^(n) - k^(n-1)) <= max(2.0 * sqrt(s_n^2 + s_(n-1)^2), 2.0e-4)",
+      "validity_ranges": [],
+      "parameters": {
+        "epsilon_P_floor": 0.01,
+        "epsilon_P_sigma_multiplier": 2.0,
+        "epsilon_P_hard_ceiling": 0.05,
+        "epsilon_P_ceiling_behavior": "flag insufficient tally precision",
+        "epsilon_T_fuel_K": 5.0,
+        "epsilon_T_coolant_clad_K": 1.0,
+        "k_eff_sigma_multiplier": 2.0,
+        "k_eff_floor": 0.0002,
+        "consecutive_iterations": 2,
+        "iteration_cap": 15,
+        "iteration_cap_behavior": "Unverified with reason",
+        "under_relaxation_omega_boiling_or_oscillation": 0.5,
+        "under_relaxation_omega_single_phase": 1.0,
+        "under_relaxation_omega_single_phase_alternative": 0.7,
+        "log_omega_in_provenance": true
+      },
+      "source_citation": "Reactor Sim v2 Builder's Instructions Rev 5 Sections 2.5 and 4.2 M4; Nuclear engineer pre-M4 sign-off item 16 (2026-12-21)",
+      "source_page_or_table": "docs/M4_Correlation_Approval_Record.md item 16",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T14",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "THERMAL-LIMITS-3-TIER",
+      "checklist_item": 17,
+      "domain": "safety_limits",
+      "name": "Built-in cited read-only 3-tier thermal limits and margins",
+      "role": "limit",
+      "formula_reference": "Tiers: Normal Operating (default active), Design-Basis Accident (upper ceiling), Melting/Boiling/Freezing (emergency or severe-accident runs only). Margin difference = T_limit - T_val; percent margin = (T_limit - T_val) / T_limit, evaluated in Kelvin",
+      "validity_ranges": [],
+      "parameters": {
+        "lwr_dba_clad_limit_K": 1477.59,
+        "triso_normal_limit_K": 1523,
+        "triso_dba_limit_K": 1873,
+        "zircaloy_waterside_corrosion_outer_K": [
+          620,
+          650
+        ],
+        "zircaloy_waterside_corrosion_peak_K": 700,
+        "lbe_steel_corrosion_K": [
+          773,
+          823
+        ],
+        "margin_temperature_unit": "K"
+      },
+      "source_citation": "NRC 10 CFR 50.46(b)(1) (1477.59 K LWR DBA clad); IAEA-TECDOC-1496 (UO2 burnup-adjusted melt and Zircaloy/ZIRLO waterside corrosion); ASME BPVC Section III Division 5 (SS316H, Alloy 800H, HT-9, Hastelloy-N); OECD-NEA (2015) NEA No. 7268 (LBE steel corrosion); IAEA-TECDOC-1645 and NUREG/CR-6844 (TRISO)",
+      "source_page_or_table": "10 CFR 50.46(b)(1); IAEA-TECDOC-1496 fuel and clad sections; ASME BPVC Section III Division 5; NEA No. 7268 materials compatibility chapter; IAEA-TECDOC-1645 and NUREG/CR-6844 TRISO temperature limits",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T12",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "DECAY-HEAT-ANS-5-1-2014",
+      "checklist_item": 18,
+      "domain": "decay_heat",
+      "name": "ANSI/ANS-5.1-2014 decay heat and required cooling time",
+      "role": "primary",
+      "status": "approved_constants_transcribed_in_m4_t15",
+      "formula_reference": "ANSI/ANS-5.1-2014 decay heat with fission fractions computed from OpenMC nuclide fission tallies (U-235, U-238, Pu-239, Pu-241), never defaulted to 100 percent U-235; erratum cutoff t <= 10^4 s applied in Eq. 28; explicit LWR-only applicability warning for fast reactors, thorium/U-233 cores and circulating-fuel MSRs",
+      "validity_ranges": [],
+      "parameters": {
+        "fission_fraction_nuclides": [
+          "U-235",
+          "U-238",
+          "Pu-239",
+          "Pu-241"
+        ],
+        "erratum_eq28_cutoff_s": 10000.0,
+        "constants_staged": false
+      },
+      "source_citation": "ANSI/ANS-5.1-2014 (R2023), Decay Heat Power in Light Water Reactors, with erratum; public DOE/NRC code tables (TRACE, RELAP5, ORNL SCALE-ORIGEN) approved by Astra for transcription in M4-T15 with exact version provenance",
+      "source_page_or_table": "ANSI/ANS-5.1-2014 Eq. 28 and erratum; 23-group constants are not staged in M4-T01 and are transcribed only in M4-T15 from an authoritative public table, otherwise M4-T15 pauses and reports to Nova",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T15",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21"
+    },
+    {
+      "correlation_id": "WMP-TEMPERATURE-TREATMENT",
+      "checklist_item": 19,
+      "domain": "picard_coupling",
+      "name": "Windowed multipole and temperature interpolation settings",
+      "role": "rule",
+      "formula_reference": "settings.temperature = {'method': 'interpolation', 'multipole': True, 'range': (250.0, 2500.0)}; full WMP on-the-fly Doppler broadening on ENDF/B-VII.1 (423 WMP nuclides); continuous linear temperature interpolation, never nearest-temperature, on ENDF/B-VIII.0",
+      "validity_ranges": [
+        {
+          "variable": "temperature",
+          "unit": "K",
+          "min": 250.0,
+          "min_inclusive": true,
+          "max": 2500.0,
+          "max_inclusive": true
+        }
+      ],
+      "parameters": {
+        "method": "interpolation",
+        "multipole": true,
+        "range_K": [
+          250.0,
+          2500.0
+        ],
+        "endfb71_wmp_nuclides": 423,
+        "endfb80_wmp_active": false,
+        "nearest_temperature_allowed": false,
+        "provenance_fields": [
+          "wmp_active",
+          "temperature_method"
+        ]
+      },
+      "source_citation": "OpenMC 0.16.0 temperature treatment documentation; OpenMC official data libraries (https://openmc.org/data/); mit-crpg/WMP_Library v1.1 for ENDF/B-VII.1; Astra approval relayed by Nova (2026-12-21)",
+      "source_page_or_table": "docs/M4_Correlation_Approval_Record.md item 19 and Astra approval 4",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T14",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "MWT-BOUNDS",
+      "checklist_item": 20,
+      "domain": "power_conversion",
+      "name": "Calculated MWt bounds",
+      "role": "definition",
+      "formula_reference": "Max operating MWt: highest core thermal power at which all active Normal Operating limits (including MDNBR/MCPR limits) are met; max safe MWt: highest achievable considering power, flow and control elements; both by calculated search, never user-given; one-way coupling default, two-way toggle",
+      "validity_ranges": [],
+      "source_citation": "Reactor Sim v2 Builder's Instructions Rev 5 Section 2.7",
+      "source_page_or_table": "Rev 5 Section 2.7; M4_TH_Correlations_Proposal.md Section 10 item 1",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T16",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "POWER-CONVERSION-COMPONENTS",
+      "checklist_item": 20,
+      "domain": "power_conversion",
+      "name": "Power conversion component models with cited efficiencies",
+      "role": "primary",
+      "formula_reference": "Turbine: h_out = h_in - eta_t * (h_in - h_out,s); pump/compressor: h_out = h_in + (h_out,s - h_in) / eta_p; recuperator effectiveness with pinch-point check T_hot(x) >= T_cold(x) + dT_pinch; condenser/cooler energy balance; piping Darcy-Weisbach pressure drop (F3 + F8) and heat loss U * A * dT_lm; net MWe = gross turbine work minus pump/compressor work minus losses",
+      "validity_ranges": [],
+      "parameters": {
+        "default_efficiencies_allowed": false,
+        "efficiency_sources": [
+          "Balje n_s-d_s",
+          "ASME PTC 6",
+          "Dostal 2004 MIT sCO2 report",
+          "explicit cited design inputs"
+        ]
+      },
+      "source_citation": "Balje, O.E., Turbomachines: A Guide to Design, Selection and Theory (n_s-d_s diagrams); ASME PTC 6, Steam Turbines; Dostal, V., Driscoll, M.J. and Hejzlar, P. (2004), A Supercritical Carbon Dioxide Cycle for Next Generation Nuclear Reactors, MIT-ANP-TR-100; CoolProp 8.1.0 / IAPWS-IF97",
+      "source_page_or_table": "Nuclear engineer pre-M4 sign-off item 20; Rev 5 Section 2.7",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T17",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "P1-WAKAO-PEBBLE-BED",
+      "checklist_item": 21,
+      "domain": "pebble_bed",
+      "name": "Wakao pebble-bed Nusselt number, primary",
+      "role": "primary",
+      "formula_reference": "Nu = 2 + 1.1 Re^0.6 Pr^(1/3), with Re = rho * u_s * D_p / mu and superficial velocity u_s = m_dot / (rho * A_bed)",
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "min": 15,
+          "min_inclusive": true,
+          "max": 8500,
+          "max_inclusive": true,
+          "note": "above Re = 8500 promote KTA 3102.2 or Gnielinski packed-bed P2"
+        }
+      ],
+      "parameters": {
+        "Re_definition": "rho * u_s * D_p / mu (superficial velocity)"
+      },
+      "source_citation": "Wakao, N. et al., as given with range in Yuan et al., High-Fidelity CFD Simulation of Mixed-Convection and Forced-Convection in a Pebble Bed Test Reactor Core, ANL/OSTI 2997217",
+      "source_page_or_table": "Yuan et al., ANL/OSTI 2997217, Eq. (9) and Table IV",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "P3-KTA-3102-2-PEBBLE-BED",
+      "checklist_item": 21,
+      "domain": "pebble_bed",
+      "name": "KTA pebble-bed Nusselt number, cross-check and high-flow promotion",
+      "role": "cross_check",
+      "formula_reference": "Nu = 1.27 Pr^(1/3) Re^0.36 / eps^1.18 + 0.033 Pr^0.5 Re^0.86 / eps^1.07, with Re based on superficial velocity; KTA 3102.2 promoted up to Re_m = 1e5",
+      "validity_ranges": [
+        {
+          "variable": "Re_m",
+          "unit": "dimensionless",
+          "min": 100,
+          "min_inclusive": false,
+          "max": 100000.0,
+          "max_inclusive": false,
+          "note": "Re_m = Re / (1 - eps)"
+        },
+        {
+          "variable": "eps",
+          "unit": "dimensionless",
+          "min": 0.36,
+          "min_inclusive": true,
+          "max": 0.42,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "KTA 3102.2 Reactor Core Design of High-Temperature Gas-Cooled Reactors, Part 2: Heat Transfer in Spherical Fuel Elements; as given in Yuan et al., ANL/OSTI 2997217",
+      "source_page_or_table": "Yuan et al., ANL/OSTI 2997217, Eq. (11) and Table IV",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "P2-GNIELINSKI-PACKED-BED",
+      "checklist_item": 21,
+      "domain": "pebble_bed",
+      "name": "Gnielinski packed-bed Nusselt number, high-flow promotion",
+      "role": "alternative",
+      "formula_reference": "Gnielinski packed-bed form, promoted when high-flow helium HTGRs exceed Wakao's Re = 8500 ceiling (valid up to Re = 7.7e5)",
+      "validity_ranges": [
+        {
+          "variable": "Re",
+          "unit": "dimensionless",
+          "max": 770000.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "Pr",
+          "unit": "dimensionless",
+          "min": 0.7,
+          "min_inclusive": true,
+          "max": 10000.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "eps",
+          "unit": "dimensionless",
+          "min": 0.26,
+          "min_inclusive": true,
+          "max": 0.935,
+          "max_inclusive": true
+        }
+      ],
+      "source_citation": "Gnielinski, as given in Yuan et al., ANL/OSTI 2997217",
+      "source_page_or_table": "Yuan et al., ANL/OSTI 2997217, Table IV",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    },
+    {
+      "correlation_id": "F7-KTA-3102-3-PEBBLE-BED-PRESSURE-DROP",
+      "checklist_item": 21,
+      "domain": "pebble_bed",
+      "name": "KTA 3102.3 pebble-bed pressure drop",
+      "role": "primary",
+      "formula_reference": "dP/L = [320/Re_m + 6/Re_m^0.1] * ((1 - eps) / eps^3) * (rho * u_s^2 / (2 * D_p)), with u_s superficial velocity, Re = rho * u_s * D_p / mu, Re_m = Re / (1 - eps); Ergun (1952) as comparison",
+      "validity_ranges": [
+        {
+          "variable": "Re_m",
+          "unit": "dimensionless",
+          "min": 1,
+          "min_inclusive": true,
+          "max": 100000.0,
+          "max_inclusive": true
+        },
+        {
+          "variable": "eps",
+          "unit": "dimensionless",
+          "min": 0.36,
+          "min_inclusive": true,
+          "max": 0.42,
+          "max_inclusive": true
+        }
+      ],
+      "parameters": {
+        "ocr_fix": "Yuan et al. Eq. (12) velocity term is u_s^2, not mu_s^2"
+      },
+      "source_citation": "KTA 3102.3 Reactor Core Design of High-Temperature Gas-Cooled Reactors, Part 3: Loss of Pressure through Friction in Pebble Bed Cores; Ergun, S. (1952), Fluid flow through packed columns, Chem. Eng. Prog. 48(2):89-94; Yuan et al., ANL/OSTI 2997217",
+      "source_page_or_table": "Yuan et al., ANL/OSTI 2997217, Eqs. (12)-(14)",
+      "review_verdict": "approved with changes",
+      "implementation_ticket": "M4-T07",
+      "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
+      "date_added": "2026-12-21",
+      "approval_date": "2026-12-21",
+      "status": "approved"
+    }
+  ]
+}

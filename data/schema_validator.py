@@ -11,6 +11,7 @@ Command line (from the repository root):
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import sys
@@ -446,6 +447,8 @@ def build_job_folder_listing(job_dir: Path) -> tuple[dict[str, Any], list[str]]:
 
 def record_kind(path: Path, record: Any) -> str:
     parts = {p.lower() for p in path.parts}
+    if THERMAL_HYDRAULICS_DIR in parts:
+        return "thermal_hydraulics"
     if path.name == "result_summary.json":
         return "result_summary"
     if "constants" in parts or "isotopics_presets" in parts or (isinstance(record, dict) and "constant_id" in record):
@@ -485,6 +488,14 @@ def validate_record(path: Path, record: Any) -> list[str]:
             errors.extend(prefix + e for e in schema_errors("material.schema.json", item))
             errors.extend(prefix + e for e in material_semantic_errors(item))
             errors.extend(prefix + e for e in provenance_scan_errors(item))
+    elif kind == "thermal_hydraulics":
+        record_type = record.get("record_type") if isinstance(record, dict) else None
+        schema_name = THERMAL_HYDRAULICS_SCHEMAS.get(record_type)
+        if schema_name is None:
+            errors.append(f"record_type: unknown thermal-hydraulics record_type {record_type!r}")
+        else:
+            errors.extend(schema_errors(schema_name, record))
+        errors.extend(thermal_hydraulics_semantic_errors(record))
     elif kind == "run_provenance":
         errors.extend(schema_errors("provenance.schema.json", record))
     elif kind == "constant":
@@ -504,6 +515,63 @@ def validate_record(path: Path, record: Any) -> list[str]:
             errors.extend(prefix + e for e in provenance_scan_errors(item))
     else:
         errors.extend(provenance_scan_errors(record))
+    return errors
+
+
+THERMAL_HYDRAULICS_DIR = "thermal_hydraulics"
+THERMAL_HYDRAULICS_SCHEMAS = {
+    "th_correlation_records": "th_correlation_record.schema.json",
+    "chf_lookup_table": "groeneveld_2006_chf_lut.schema.json",
+}
+GROENEVELD_LUT_SHAPE = (24, 21, 23)
+
+
+def thermal_hydraulics_semantic_errors(record: Any) -> list[str]:
+    """Semantic checks for M4 thermal-hydraulics records under data/thermal_hydraulics/ (M4-T01)."""
+    errors: list[str] = []
+    if not isinstance(record, dict):
+        return ["thermal-hydraulics record is not a JSON object"]
+    for key in ("source_citation", "source_page_or_table"):
+        if not (isinstance(record.get(key), str) and record[key].strip()):
+            errors.append(f"{key}: top-level {key} is required for every data/ file")
+    record_type = record.get("record_type")
+    if record_type == "th_correlation_records":
+        ids: set[str] = set()
+        items: set[int] = set()
+        for index, item in enumerate(record.get("correlations", []) or []):
+            if not isinstance(item, dict):
+                continue
+            cid = item.get("correlation_id")
+            if cid in ids:
+                errors.append(f"correlations/{index}: duplicate correlation_id {cid!r}")
+            ids.add(cid)
+            if isinstance(item.get("checklist_item"), int):
+                items.add(item["checklist_item"])
+            for r_index, rng in enumerate(item.get("validity_ranges", []) or []):
+                if isinstance(rng, dict) and "min" in rng and "max" in rng and rng["min"] > rng["max"]:
+                    errors.append(f"correlations/{index}/validity_ranges/{r_index}: min exceeds max")
+        missing = sorted(set(range(1, 22)) - items)
+        if missing:
+            errors.append(f"correlations: no record for checklist items {missing}")
+    elif record_type == "chf_lookup_table":
+        n_p, n_g, n_x = GROENEVELD_LUT_SHAPE
+        for key, expected in (("pressures_MPa", n_p), ("mass_fluxes_kg_m2_s", n_g), ("qualities", n_x)):
+            axis = record.get(key)
+            if isinstance(axis, list):
+                if len(axis) != expected:
+                    errors.append(f"{key}: expected {expected} nodes, found {len(axis)}")
+                elif any(b <= a for a, b in itertools.pairwise(axis)):
+                    errors.append(f"{key}: nodes must be strictly increasing")
+        values = record.get("chf_kW_m2")
+        if isinstance(values, list):
+            shape_ok = len(values) == n_p and all(
+                isinstance(block, list) and len(block) == n_g and all(
+                    isinstance(row, list) and len(row) == n_x for row in block
+                )
+                for block in values
+            )
+            if not shape_ok:
+                errors.append(f"chf_kW_m2: expected shape {list(GROENEVELD_LUT_SHAPE)}")
     return errors
 
 

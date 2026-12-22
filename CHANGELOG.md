@@ -2,6 +2,17 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [Milestone 4] - Unreleased
+
+Full-Core 3D TH, CHF/DNBR and Power Conversion (M4-T01 onward).
+
+### Added
+- M4-T01: Added docs/M4_Correlation_Approval_Record.md recording all 21 Nuclear engineer pre-M4 thermal-hydraulics correlations sign-off verdicts (4 approved, 17 approved with changes, 0 rejected) and Astra's recorded approvals relayed by Nova.
+- M4-T01: Staged data/thermal_hydraulics/approved_correlations.json with 60 approved correlation, rule, limit and coupling records covering all 21 checklist items, including the approved review changes (IF97::Water primary for H2O, LBE enthalpy integral terms, Gnielinski transition blending, Dittus-Boelter Re >= 10^4, Weisman bundle multiplier, Cheng-Todreas replacing Presser, Richardson-number boundaries, Thom SI form with 22.65, Picard criteria, WMP temperature settings and pebble-bed superficial-velocity definitions).
+- M4-T01: Added the 24-pressure 2006 Groeneveld CHF look-up table (11592 entries) as data/thermal_hydraulics/groeneveld_2006_chf_lut.json with the unmodified MIT-licensed raw source file, SHA-256 checksums, and cross-verification against Groeneveld et al. (2007) Appendix B, NUREG/KM-0011 Appendix C and the Feldman (2014) ANL/GTRI/TM-14/1 verification triads.
+- M4-T01: Added docs/schemas/th_correlation_record.schema.json and docs/schemas/groeneveld_2006_chf_lut.schema.json, and wired thermal-hydraulics record validation into data/schema_validator.py.
+- M4-T01: Added physics/tests/test_m4_correlation_records.py and M4 source entries in SOURCES.md.
+
 ## [Milestone 3] - 2026-12-21
 
 OpenMC 3D Neutronics and Reactivity Suite (M3-T01 through M3-T24). Details and exit-check evidence are in docs/M3_Milestone_Report.md. M3-T25 (M2-T21 weapons-limit enforcement rules W1-W5) is held blocked_on_gate_4 until Astra grants Gate 4 sign-off.

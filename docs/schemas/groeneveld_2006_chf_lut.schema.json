@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/groeneveld_2006_chf_lut.schema.json",
+  "title": "Reactor Sim v2 2006 Groeneveld CHF look-up table record",
+  "description": "Schema for data/thermal_hydraulics/groeneveld_2006_chf_lut.json (M4-T01): the 24-pressure 2006 Groeneveld CHF look-up table (24 pressures x 21 mass fluxes x 23 qualities = 11592 entries) with provenance, raw source SHA-256 and cross-verification results.",
+  "type": "object",
+  "required": ["schema_version", "record_id", "record_type", "ticket", "date_added", "approval_date", "source_citation", "source_page_or_table", "table_description", "units", "reference_tube_diameter_mm", "interpolation", "validity_ranges", "outside_range_behavior", "dimensions", "pressures_MPa", "mass_fluxes_kg_m2_s", "qualities", "values_layout", "chf_kW_m2", "raw_source_file", "cross_verification", "verified_by"],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "record_id": {"const": "groeneveld_2006_chf_lut"},
+    "record_type": {"const": "chf_lookup_table"},
+    "ticket": {"const": "M4-T01"},
+    "date_added": {"type": "string"},
+    "approval_date": {"const": "2026-12-21"},
+    "source_citation": {"type": "string", "minLength": 1},
+    "source_page_or_table": {"type": "string", "minLength": 1},
+    "table_description": {"type": "string", "minLength": 1},
+    "units": {"type": "object", "required": ["pressure", "mass_flux", "quality", "chf"]},
+    "reference_tube_diameter_mm": {"const": 8.0},
+    "interpolation": {"type": "string", "minLength": 1},
+    "validity_ranges": {"type": "array", "minItems": 3},
+    "outside_range_behavior": {"type": "string", "minLength": 1},
+    "dimensions": {
+      "type": "object",
+      "required": ["pressures", "mass_fluxes", "qualities", "entries"],
+      "properties": {"pressures": {"const": 24}, "mass_fluxes": {"const": 21}, "qualities": {"const": 23}, "entries": {"const": 11592}},
+      "additionalProperties": false
+    },
+    "pressures_MPa": {"type": "array", "minItems": 24, "maxItems": 24, "items": {"type": "number"}},
+    "mass_fluxes_kg_m2_s": {"type": "array", "minItems": 21, "maxItems": 21, "items": {"type": "number"}},
+    "qualities": {"type": "array", "minItems": 23, "maxItems": 23, "items": {"type": "number"}},
+    "values_layout": {"const": "chf_kW_m2[pressure_index][mass_flux_index][quality_index]"},
+    "chf_kW_m2": {"type": "array", "minItems": 24, "maxItems": 24, "items": {"type": "array", "minItems": 21, "maxItems": 21, "items": {"type": "array", "minItems": 23, "maxItems": 23, "items": {"type": "integer", "minimum": 0}}}},
+    "raw_source_file": {
+      "type": "object",
+      "required": ["file_name", "url", "repository", "license", "sha256", "bytes", "format"],
+      "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+    },
+    "cross_verification": {"type": "object", "required": ["groeneveld_2007_appendix_b", "nureg_km_0011_appendix_c", "feldman_2014_figure_1"]},
+    "verified_by": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false
+}
