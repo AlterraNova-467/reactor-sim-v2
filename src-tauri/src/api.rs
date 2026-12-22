@@ -1,7 +1,7 @@
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
-        Path, State,
+        Path, Query, State,
     },
     http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
@@ -28,6 +28,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/runs/{run_id}/resume", post(post_resume_run))
         .route("/api/v1/runs/{run_id}/cancel", post(post_cancel_run))
         .route("/api/v1/runs/{run_id}/events", get(ws_run_events))
+        .route("/api/v1/runs/{run_id}/events/snapshot", get(get_run_events_snapshot))
+        .route("/api/v1/runs/{run_id}/progress", get(get_run_progress))
+        .route("/api/v1/runs/{run_id}/result", get(get_run_result))
+        .route("/api/v1/runs/{run_id}/plots", get(get_run_plots))
+        .route("/api/v1/runs/{run_id}/plots/{plot_id}", get(get_run_plot))
         .with_state(state)
 }
 
@@ -173,5 +178,157 @@ async fn stream_events_jsonl(
         }
 
         tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+// ---------------------------------------------------------------------------
+// M3-T23: live run progress, results and plot data
+// ---------------------------------------------------------------------------
+
+use crate::jobs::feedback::{self, FeedbackError, LocatedRun};
+use crate::state::RunRecord;
+use serde::Deserialize;
+
+/// Locate a run in the in-memory run table, falling back to an on-disk job folder
+/// under jobs_root (for example a parent multi-run folder written by the serial queue).
+pub async fn locate_run(state: &AppState, run_id: &str) -> Result<LocatedRun, FeedbackError> {
+    if !feedback::is_valid_run_id(run_id) {
+        return Err(FeedbackError::InvalidRequest(format!(
+            "invalid run_id: {}",
+            run_id
+        )));
+    }
+    if let Some(rec) = state.get_run(run_id).await {
+        return Ok(LocatedRun {
+            run_id: rec.run_id,
+            job_dir: PathBuf::from(rec.job_dir),
+            status: Some(rec.status),
+        });
+    }
+    feedback::locate_on_disk(&state.jobs_root, run_id)
+}
+
+/// 1-based position of a queued run among queued runs ordered by creation time.
+/// A run that is not queued has no queued position.
+pub async fn queued_position(state: &AppState, run_id: &str) -> Option<u64> {
+    let guard = state.runs.read().await;
+    let target = guard.get(run_id)?;
+    if target.status != RunState::Queued {
+        return None;
+    }
+    let mut queued: Vec<&RunRecord> = guard
+        .values()
+        .filter(|r| r.status == RunState::Queued)
+        .collect();
+    queued.sort_by(|a, b| {
+        a.created_at_utc
+            .cmp(&b.created_at_utc)
+            .then_with(|| a.run_id.cmp(&b.run_id))
+    });
+    queued
+        .iter()
+        .position(|r| r.run_id == run_id)
+        .map(|idx| idx as u64 + 1)
+}
+
+pub async fn run_progress_payload(
+    state: &AppState,
+    run_id: &str,
+) -> Result<serde_json::Value, FeedbackError> {
+    let run = locate_run(state, run_id).await?;
+    let queued = queued_position(state, run_id).await;
+    let progress = feedback::build_progress(&run, queued)?;
+    serde_json::to_value(progress)
+        .map_err(|e| FeedbackError::ReadFailure(format!("failed to encode progress: {}", e)))
+}
+
+pub async fn run_result_payload(
+    state: &AppState,
+    run_id: &str,
+) -> Result<serde_json::Value, FeedbackError> {
+    let run = locate_run(state, run_id).await?;
+    feedback::build_result(&run)
+}
+
+pub async fn run_plot_data_payload(
+    state: &AppState,
+    run_id: &str,
+    plot_id: Option<&str>,
+) -> Result<serde_json::Value, FeedbackError> {
+    let run = locate_run(state, run_id).await?;
+    feedback::build_plot_data(&run, plot_id)
+}
+
+fn feedback_err_response(run_id: &str, err: FeedbackError) -> Response {
+    let status =
+        StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    with_localhost_cors((status, Json(err.to_json(run_id))).into_response())
+}
+
+#[derive(Debug, Deserialize)]
+struct EventsQuery {
+    after: Option<usize>,
+}
+
+async fn get_run_progress(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    match run_progress_payload(&state, &run_id).await {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => feedback_err_response(&run_id, err),
+    }
+}
+
+/// Structured events.jsonl records as JSON (snapshot form of the events stream).
+/// Optional ?after=N skips the first N records.
+async fn get_run_events_snapshot(
+    State(state): State<AppState>,
+    Path(run_id): Path<String>,
+    Query(query): Query<EventsQuery>,
+) -> Response {
+    let run = match locate_run(&state, &run_id).await {
+        Ok(r) => r,
+        Err(err) => return feedback_err_response(&run_id, err),
+    };
+    match feedback::read_events_strict(&run.job_dir.join("events.jsonl")) {
+        Ok(events) => {
+            let after = query.after.unwrap_or(0).min(events.len());
+            let slice: Vec<&crate::jobs::events::WorkerEvent> = events.iter().skip(after).collect();
+            with_localhost_cors(
+                (
+                    StatusCode::OK,
+                    Json(json!({
+                        "run_id": run_id,
+                        "source": feedback::PROGRESS_SOURCE,
+                        "event_count": events.len(),
+                        "after": after,
+                        "events": slice,
+                    })),
+                )
+                    .into_response(),
+            )
+        }
+        Err(err) => feedback_err_response(&run_id, err),
+    }
+}
+
+async fn get_run_result(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    match run_result_payload(&state, &run_id).await {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => feedback_err_response(&run_id, err),
+    }
+}
+
+async fn get_run_plots(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    match run_plot_data_payload(&state, &run_id, None).await {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => feedback_err_response(&run_id, err),
+    }
+}
+
+async fn get_run_plot(
+    State(state): State<AppState>,
+    Path((run_id, plot_id)): Path<(String, String)>,
+) -> Response {
+    match run_plot_data_payload(&state, &run_id, Some(&plot_id)).await {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => feedback_err_response(&run_id, err),
     }
 }

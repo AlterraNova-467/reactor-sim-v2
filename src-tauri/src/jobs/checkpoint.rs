@@ -58,6 +58,9 @@ pub fn discard_partial_results(job_dir: &Path) -> Result<(), String> {
                 .map_err(|e| format!("failed to remove partial output {}: {}", name, e))?;
         }
     }
+    // M3-T23: also remove plot data, multi-run result files and OpenMC output files
+    // so a cancelled run cannot expose stale result or plot payloads.
+    crate::jobs::feedback::discard_cancelled_outputs(job_dir)?;
     Ok(())
 }
 

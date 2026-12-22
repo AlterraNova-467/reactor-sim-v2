@@ -118,3 +118,60 @@ pub async fn confirm_close_and_exit(
     app.exit(0);
     Ok(report)
 }
+// ---------------------------------------------------------------------------
+// M3-T23: live run progress, results and plot data (same payloads as the
+// localhost API; errors are returned as JSON text with error_code and status).
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn get_run_progress(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+) -> Result<serde_json::Value, String> {
+    crate::api::run_progress_payload(&state, &run_id)
+        .await
+        .map_err(|e| e.to_ipc_string(&run_id))
+}
+
+#[tauri::command]
+pub async fn get_run_events(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+    after: Option<usize>,
+) -> Result<serde_json::Value, String> {
+    let run = crate::api::locate_run(&state, &run_id)
+        .await
+        .map_err(|e| e.to_ipc_string(&run_id))?;
+    let events = crate::jobs::feedback::read_events_strict(&run.job_dir.join("events.jsonl"))
+        .map_err(|e| e.to_ipc_string(&run_id))?;
+    let start = after.unwrap_or(0).min(events.len());
+    let slice: Vec<&crate::jobs::events::WorkerEvent> = events.iter().skip(start).collect();
+    Ok(serde_json::json!({
+        "run_id": run_id,
+        "source": crate::jobs::feedback::PROGRESS_SOURCE,
+        "event_count": events.len(),
+        "after": start,
+        "events": slice,
+    }))
+}
+
+#[tauri::command]
+pub async fn get_run_result(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+) -> Result<serde_json::Value, String> {
+    crate::api::run_result_payload(&state, &run_id)
+        .await
+        .map_err(|e| e.to_ipc_string(&run_id))
+}
+
+#[tauri::command]
+pub async fn get_run_plot_data(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+    plot_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    crate::api::run_plot_data_payload(&state, &run_id, plot_id.as_deref())
+        .await
+        .map_err(|e| e.to_ipc_string(&run_id))
+}

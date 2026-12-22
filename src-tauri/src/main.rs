@@ -86,7 +86,11 @@ fn main() {
             ipc::resume_run,
             ipc::cancel_run,
             ipc::get_active_runs,
-            ipc::confirm_close_and_exit
+            ipc::confirm_close_and_exit,
+            ipc::get_run_progress,
+            ipc::get_run_events,
+            ipc::get_run_result,
+            ipc::get_run_plot_data
         ])
         .build(tauri::generate_context!())
         .expect("error while building Reactor Sim v2");
