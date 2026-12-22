@@ -12,6 +12,27 @@ from dataclasses import dataclass
 
 from CoolProp.CoolProp import PropsSI
 
+# M4-T02 cited thermophysical correlation registry (re-exported for callers of this module).
+from physics.materials.thermophysical_registry import (
+    THERMOPHYSICAL_REGISTRY,
+    PropertyEvaluation,
+    SourceCoefficientsUnavailableError,
+    ThermophysicalModel,
+    ValidityFlag,
+    evaluate_thermophysical_model,
+    get_thermophysical_model,
+)
+
+__all__ = [
+    "THERMOPHYSICAL_REGISTRY",
+    "PropertyEvaluation",
+    "SourceCoefficientsUnavailableError",
+    "ThermophysicalModel",
+    "ValidityFlag",
+    "evaluate_thermophysical_model",
+    "get_thermophysical_model",
+]
+
 
 @dataclass(frozen=True)
 class CoolantTransportState:
@@ -111,7 +132,14 @@ def lbe_oecd_nea_2015_state(temp_K: float) -> CoolantTransportState:
     k = 3.284 + 1.617e-2 * temp_K - 2.305e-6 * temp_K**2
     cp = 164.8 - 3.94e-2 * temp_K + 1.25e-5 * temp_K**2 - 4.56e5 / (temp_K**2)
     mu = 4.94e-4 * math.exp(754.1 / temp_K)
-    h = 164.8 * (temp_K - 398.0) - 1.97e-2 * (temp_K**2 - 398.0**2)
+    # OECD-NEA (2015) Eq. (2.55): h(T) - h(T_M,0) = integral of Eq. (2.51) cp(T) from T_M,0 = 398.0 K.
+    # The cubic and inverse terms are the integrals of the T**2 and -1/T**2 terms of cp(T).
+    h = (
+        164.8 * (temp_K - 398.0)
+        - 1.97e-2 * (temp_K**2 - 398.0**2)
+        + (1.25e-5 / 3.0) * (temp_K**3 - 398.0**3)
+        + 4.56e5 * (1.0 / temp_K - 1.0 / 398.0)
+    )
     return CoolantTransportState(
         density_g_cm3=rho_g_cm3,
         thermal_conductivity_W_mK=k,

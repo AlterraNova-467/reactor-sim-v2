@@ -12,6 +12,12 @@ Full-Core 3D TH, CHF/DNBR and Power Conversion (M4-T01 onward).
 - M4-T01: Added the 24-pressure 2006 Groeneveld CHF look-up table (11592 entries) as data/thermal_hydraulics/groeneveld_2006_chf_lut.json with the unmodified MIT-licensed raw source file, SHA-256 checksums, and cross-verification against Groeneveld et al. (2007) Appendix B, NUREG/KM-0011 Appendix C and the Feldman (2014) ANL/GTRI/TM-14/1 verification triads.
 - M4-T01: Added docs/schemas/th_correlation_record.schema.json and docs/schemas/groeneveld_2006_chf_lut.schema.json, and wired thermal-hydraulics record validation into data/schema_validator.py.
 - M4-T01: Added physics/tests/test_m4_correlation_records.py and M4 source entries in SOURCES.md.
+- M4-T02: Added physics/materials/thermophysical_registry.py, re-exported from physics/materials/thermophysical.py, registering all 89 catalog thermal_conductivity_model, specific_heat_model and viscosity_model IDs. 62 IDs evaluate cited formulas or tables with cited validity ranges; 27 IDs whose cited coefficients could not be verified are registered as source_coefficients_unavailable and refuse evaluation instead of using invented constants. Unknown IDs raise KeyError. Out-of-range evaluations return the cited-expression value with an explicit out_of_validity_range flag (correlation, variable, value, valid_range) and usable_for_final_margins False, with no clamping or table extrapolation. See docs/M4_T02_Thermophysical_Registry.md.
+- M4-T02: Fixed lbe_oecd_nea_2015_state h(T) by adding the missing cp(T) integral terms +(1.25e-5/3)*(T**3 - 398.0**3) + 4.56e5*(1/T - 1/398.0) (OECD-NEA 2015 Eq. 2.55). h(T) now matches numerical integration of cp(T) over [400, 1100] K; the previous relative error was 1.6e-3 at 500 K, 2.2e-2 at 800 K and 4.6e-2 at 1100 K.
+- M4-T02: Added physics/tests/test_m4_t02_thermophysical_registry.py.
+
+### Changed
+- M4-T02: Updated data/calibration/preset_budgets.json accuracy_criterion.shannon_entropy_criterion_review_status from proposed_for_m3_t22_review to approved_by_nuclear_engineer_and_nova_2026_12_21 (cosmetic label, approved by Nova).
 
 ## [Milestone 3] - 2026-12-21
 

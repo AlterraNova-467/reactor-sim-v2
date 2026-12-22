@@ -46,7 +46,7 @@
     "six_sigma_limit": 0.0005,
     "one_sigma_limit": 8.333333333333333e-05,
     "shannon_entropy_criterion_id": "shannon_entropy_stationarity_v1",
-    "shannon_entropy_criterion_review_status": "proposed_for_m3_t22_review"
+    "shannon_entropy_criterion_review_status": "approved_by_nuclear_engineer_and_nova_2026_12_21"
   },
   "c_stat_definition": "C_stat = sigma_k * sqrt(N_active), where sigma_k is the OpenMC combined k-effective standard deviation and N_active = particles * active_batches is the number of active particle histories.",
   "derived_scaling": {
