@@ -43,6 +43,13 @@ YH2_MOLAR_MASS_G_MOL = 90.922  # Shivprasad et al. (2020): Vm 2.17e-5 m3/mol at 
 
 CAL_TO_J = 4.184  # thermochemical calorie, unit conversion
 
+CITED_TEMPERATURE_INDEPENDENT = "cited_temperature_independent"
+
+# Models whose source publishes the property as a cited temperature-independent value.
+CITED_TEMPERATURE_INDEPENDENT_MODELS = frozenset(
+    {"flibe_ornl_2006_k", "flibe_ornl_2006_cp", "triso_pyc_k"}
+)
+
 
 @dataclass(frozen=True)
 class ValidityFlag:
@@ -83,6 +90,7 @@ class PropertyEvaluation:
     source_page_or_table: str
     status: str = "evaluated"
     notes: tuple[str, ...] = field(default_factory=tuple)
+    tags: tuple[str, ...] = field(default_factory=tuple)
 
 
 @dataclass(frozen=True)
@@ -101,6 +109,7 @@ class ThermophysicalModel:
     formula: str = ""
     unavailable_reason: str = ""
     extra_ranges: Mapping[str, tuple[float, float]] = field(default_factory=dict)
+    tags: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def implemented(self) -> bool:
@@ -378,34 +387,33 @@ def _be_cp(temp_K: float, **_: Any) -> float:
     return 1000.0 * (2.1097 + 0.985e-3 * temp_K)
 
 
-# MOX reference composition of the IAEA tutorial correlations: (U0.8Pu0.2)O2.
-_MOX_PUO2_MOLAR_FRACTION = 0.2
+# MOX (ORNL/TM-2000/351, Popov, Carbajo, Ivanov and Yoder 2000), Nuclear engineer M4-T02 review.
+# Catalog MOX composition: PuO2 molar fraction y = 0.0465 (4.1191 wt% Pu, 84.0347 wt% U).
+_MOX_PUO2_MOLAR_FRACTION = 0.0465
 _PUO2_MOLAR_MASS_G_MOL = 271.0  # Pu 239 + O2 32
 
 
-def _puo2_cp(temp_K: float) -> float:
-    """IAEA thermophysical tutorial Eq. (2.53), PuO2 specific heat, J/(kg*K)."""
-    gas_r = 8.3141
-    einstein = (
-        347.4
-        * 571.0**2
-        * math.exp(571.0 / temp_K)
-        / (temp_K**2 * (math.exp(571.0 / temp_K) - 1.0) ** 2)
-    )
-    return (
-        einstein
-        + 3.95e-4 * temp_K
-        + 3.860e7 * 1.967e5 / (gas_r * temp_K**2) * math.exp(-1.965e5 / (gas_r * temp_K))
-    )
+def _fink_solid_cp(temp_K: float, c1: float, c2: float, c3: float, theta: float, ea: float) -> float:
+    """ORNL/TM-2000/351 Eq. (4.2) solid UO2/PuO2 specific heat, J/(kg*K)."""
+    x = theta / temp_K
+    ex = math.exp(x)
+    cp = c1 * x**2 * ex / (ex - 1.0) ** 2 + 2.0 * c2 * temp_K
+    if c3:
+        cp += c3 * ea * math.exp(-ea / temp_K) / temp_K**2
+    return cp
 
 
-def _mox_cp(temp_K: float, **_: Any) -> float:
-    """Molar-fraction weighted UO2 (Eq. 2.20) and PuO2 (Eq. 2.53) heat capacities, (U0.8Pu0.2)O2."""
-    y = _MOX_PUO2_MOLAR_FRACTION
-    uo2_mol = _uo2_cp(temp_K) * UO2_MOLAR_MASS_G_MOL / 1000.0
-    puo2_mol = _puo2_cp(temp_K) * _PUO2_MOLAR_MASS_G_MOL / 1000.0
-    mix_mass = ((1.0 - y) * UO2_MOLAR_MASS_G_MOL + y * _PUO2_MOLAR_MASS_G_MOL) / 1000.0
-    return ((1.0 - y) * uo2_mol + y * puo2_mol) / mix_mass
+def _mox_cp(temp_K: float, *, puo2_molar_fraction: float = _MOX_PUO2_MOLAR_FRACTION, **_: Any) -> float:
+    """ORNL/TM-2000/351 Eq. (4.6) Kopp-Neumann rule, weighted by the PuO2 mole fraction y.
+
+    UO2 constants (Table 4.2): C1 302.27, C2 8.463e-3, C3 8.741e7, theta 548.68, Ea 18531.7.
+    PuO2 constants (Table 4.2): C1 322.49, C2 1.4679e-2, C3 0, theta 587.41.
+    Default y is the catalog MOX composition (0.0465), not the 0.20 of the IAEA tutorial form.
+    """
+    y = puo2_molar_fraction
+    uo2 = _fink_solid_cp(temp_K, 302.27, 8.463e-3, 8.741e7, 548.68, 18531.7)
+    puo2 = _fink_solid_cp(temp_K, 322.49, 1.4679e-2, 0.0, 587.41, 0.0)
+    return (1.0 - y) * uo2 + y * puo2
 
 
 def _mox_k(
@@ -413,17 +421,36 @@ def _mox_k(
     *,
     porosity: float = 0.05,
     stoichiometry_deviation: float = 0.0,
-    burnup_fraction: float = 0.0,
+    burnup_at_pct: float = 0.0,
+    irradiated: bool = False,
     **_: Any,
 ) -> float:
-    """IAEA thermophysical tutorial Eqs. (2.62)-(2.64), 500 K < T < melting.
+    """ORNL/TM-2000/351 Eqs. (6.1) and (6.3)-(6.7), 700-3100 K, 3-15% Pu/(Pu+U).
 
-    A = 1.528*sqrt(x + 0.00931) - 0.1055 + 0.44*u, verified against Table 2.27 at X = 0, u = 0, P = 0.05.
+    lambda_0 = 1.1579/(A + C*T) + 2.3434e11*T**(-2.5)*exp(-16350/T),
+    A = 2.85*x + 0.035, C = (-7.15*x + 2.86)*1e-4, x = 2 - O/M.
+    k = lambda_0 * FD * FP * FM * FR. FM = (1 - p)/(1 + 2*p) (Eq. 6.6).
+    FD, FP and FR (Lucuta, Eqs. 6.4, 6.5, 6.7) are applied when burnup_at_pct > 0 or
+    irradiated is True; fresh unirradiated fuel uses FM only (Table 6.3 burnup 0 column).
+    burnup_at_pct is in at% (1 at% = 9.375 MWd/kgU per the report).
     """
     x = stoichiometry_deviation
-    a = 1.528 * math.sqrt(x + 0.00931) - 0.1055 + 0.44 * burnup_fraction
-    f_p = (1.0 / 0.864) * (1.0 - porosity) / (1.0 + 2.0 * porosity)
-    return (1.0 / (a + 2.885e-4 * temp_K) + 76.38e-12 * temp_K**3) * f_p
+    a = 2.85 * x + 0.035
+    c = (-7.15 * x + 2.86) * 1.0e-4
+    k = 1.1579 / (a + c * temp_K) + 2.3434e11 * temp_K ** (-2.5) * math.exp(-16350.0 / temp_K)
+    k *= (1.0 - porosity) / (1.0 + 2.0 * porosity)
+    if burnup_at_pct < 0.0:
+        raise ValueError("burnup_at_pct must be non-negative")
+    if burnup_at_pct > 0.0 or irradiated:
+        fr = 1.0 - 0.2 / (1.0 + math.exp((temp_K - 900.0) / 80.0))
+        k *= fr
+    if burnup_at_pct > 0.0:
+        b = burnup_at_pct
+        sigma = 1.09 / b**3.265 + 0.0643 * math.sqrt(temp_K / b)
+        fd = sigma * math.atan(1.0 / sigma)
+        fp = 1.0 + (0.019 * b) / ((3.0 - 0.019 * b) * (1.0 + math.exp(-(temp_K - 1200.0) / 100.0)))
+        k *= fd * fp
+    return k
 
 
 # --------------------------------------------------------------------------------------
@@ -522,6 +549,238 @@ def _flinak_mu(temp_K: float, **_: Any) -> float:
 
 
 # --------------------------------------------------------------------------------------
+# Models unblocked by the Nuclear engineer M4-T02 consultation (Dec 21, 2026)
+# --------------------------------------------------------------------------------------
+class MissingModelParameterError(ValueError):
+    """Raised when a model needs an explicit material parameter that the caller did not pass."""
+
+
+def _require(kwargs: Mapping[str, Any], name: str, model_id: str) -> Any:
+    if name not in kwargs or kwargs[name] is None:
+        raise MissingModelParameterError(
+            f"{model_id} requires the explicit material parameter {name}; no default is assumed"
+        )
+    return kwargs[name]
+
+
+# TRISO buffer (PARFUME, INL/EXT-18-44631 Rev. 0 Section 6.6, p. 17)
+_BUFFER_K0 = 0.5  # W/(m*K) at rho_0
+_BUFFER_K_TH = 4.0  # W/(m*K) at theoretical density
+_BUFFER_RHO_TH = 2.25  # g/cm3
+_BUFFER_RHO_0 = 1.0  # g/cm3
+
+
+def _triso_buffer_k(temp_K: float, **kwargs: Any) -> float:
+    """k = k0*k_th*rho_th*(rho_th - rho_0) / (k_th*rho_th*(rho_th - rho) + k0*rho*(rho - rho_0)).
+
+    The numerator uses rho_0 (subscript 0), as printed on p. 17. rho_g_cm3 is the buffer density
+    and must be passed explicitly (catalog nominal density 1.05 g/cm3, IAEA-TECDOC-1674 Table 2-1).
+    """
+    del temp_K
+    rho = float(_require(kwargs, "rho_g_cm3", "triso_buffer_k"))
+    num = _BUFFER_K0 * _BUFFER_K_TH * _BUFFER_RHO_TH * (_BUFFER_RHO_TH - _BUFFER_RHO_0)
+    den = _BUFFER_K_TH * _BUFFER_RHO_TH * (_BUFFER_RHO_TH - rho) + _BUFFER_K0 * rho * (
+        rho - _BUFFER_RHO_0
+    )
+    return num / den
+
+
+# U-10Zr (INL/EXT-15-36520 Rev. 1, FCRD Metallic Fuels Handbook, 2016)
+_U10ZR_ZR_ATOMIC_FRACTION = 0.2248  # 10 wt% Zr: (10/91.224) / (10/91.224 + 90/238.02891)
+
+
+def _u10zr_k(temp_K: float, *, zr_atomic_fraction: float = _U10ZR_ZR_ATOMIC_FRACTION, **_: Any) -> float:
+    """Handbook Eq. 78 (Ogata): k = 16.309 + 0.02713*T - 46.27*C_Zr + 22.985*C_Zr**2."""
+    c = zr_atomic_fraction
+    return 16.309 + 0.02713 * temp_K - 46.27 * c + 22.985 * c**2
+
+
+def _u10zr_cp(temp_K: float, **_: Any) -> float:
+    """Handbook Eq. 27 (U-20 at% Zr, U-9 wt% Zr): cp = 37.99 + 0.2*T + 2.73e6/T**2, J/(kg*K)."""
+    return 37.99 + 0.2 * temp_K + 2.73e6 / temp_K**2
+
+
+# HT-9 specific heat (PNNL-39258, MatLib-1.2.2, May 2026, Eq. 3-40 and Table 3-11)
+def _ht9_cp(temp_K: float, **_: Any) -> float:
+    if temp_K < 800.15:
+        return 416.642 + 0.167 * temp_K
+    return 69.910 + 0.600 * temp_K
+
+
+# Carbon/vessel steel conductivity (MATPRO NUREG/CR-6150 Vol. 4 Rev. 2 Table 14-7)
+_RPV_STEEL_K_TABLE = (
+    (300.0, 51.6),
+    (400.0, 50.0),
+    (600.0, 47.5),
+    (800.0, 44.5),
+    (1000.0, 41.0),
+    (1200.0, 37.0),
+    (1400.0, 33.5),
+    (1600.0, 30.0),
+    (1699.0, 29.0),
+    (1700.0, 28.0),
+    (1800.0, 27.5),
+    (2000.0, 25.0),
+)
+
+
+def _rpv_steel_k(temp_K: float, **_: Any) -> float:
+    return _lin_interp(_RPV_STEEL_K_TABLE, temp_K)
+
+
+# Inconel 718 (MATPRO NUREG/CR-6150 Vol. 4 Rev. 2 Tables 10-1 and 10-2)
+_INCONEL_718_K_TABLE = (
+    (298.0, 11.45),
+    (373.0, 12.68),
+    (473.0, 14.27),
+    (573.0, 15.85),
+    (673.0, 17.44),
+    (773.0, 19.03),
+    (873.0, 20.62),
+    (973.0, 22.21),
+    (1073.0, 23.80),
+)
+# Solid-range enthalpy only; the table drops from 869,100 J/kg at 1663 K to 117,190 J/kg at
+# 1664 K across melting, so no slope is taken across 1663-1664 K.
+_INCONEL_718_ENTHALPY_TABLE = (
+    (298.0, 127420.0),
+    (373.0, 160100.0),
+    (473.0, 205550.0),
+    (573.0, 253170.0),
+    (673.0, 302950.0),
+    (773.0, 354910.0),
+    (873.0, 409030.0),
+    (973.0, 465320.0),
+    (1073.0, 523770.0),
+    (1533.0, 791700.0),
+    (1663.0, 869100.0),
+)
+
+
+def _inconel_718_k(temp_K: float, **_: Any) -> float:
+    return _lin_interp(_INCONEL_718_K_TABLE, temp_K)
+
+
+def _inconel_718_cp(temp_K: float, **_: Any) -> float:
+    """cp = dh/dT of the piecewise-linear MATPRO Table 10-1 enthalpy (interval slope)."""
+    pts = _INCONEL_718_ENTHALPY_TABLE
+    if temp_K < pts[0][0] or temp_K > pts[-1][0]:
+        raise ValueError("requested point is outside the cited solid enthalpy table; no extrapolation")
+    for (t0, h0), (t1, h1) in itertools.pairwise(pts):
+        if t0 <= temp_K < t1 or (temp_K == pts[-1][0] and t1 == pts[-1][0]):
+            return (h1 - h0) / (t1 - t0)
+    raise ValueError("enthalpy interval not found")
+
+
+# Nuclear graphite conductivity, grade specific
+_GRAPHITE_IG110_RANGE_K = (293.15, 1473.15)  # Fig. 2-10 axis, 20-1200 deg C
+_GR280_PARALLEL_TABLE = (  # IAEA 2008 tutorial Table 4.7, Ref. [17], parallel to pressing axis
+    (20.0, 103.0),
+    (100.0, 90.0),
+    (200.0, 77.0),
+    (300.0, 70.0),
+    (400.0, 65.0),
+    (500.0, 59.0),
+    (600.0, 53.0),
+    (700.0, 48.0),
+    (800.0, 45.0),
+    (900.0, 43.0),
+    (1000.0, 40.0),
+)
+_GR280_PERPENDICULAR_TABLE = (  # IAEA 2008 tutorial Table 4.7, Ref. [17], perpendicular
+    (20.0, 89.0),
+    (100.0, 74.0),
+    (200.0, 60.0),
+    (300.0, 54.0),
+    (400.0, 50.0),
+    (500.0, 46.0),
+    (600.0, 40.0),
+    (700.0, 37.0),
+    (800.0, 34.0),
+    (900.0, 32.0),
+    (1000.0, 30.0),
+)
+_GR280_RANGE_K = (293.15, 1273.15)  # 20-1000 deg C
+
+
+def _graphite_k(temp_K: float, **kwargs: Any) -> float:
+    grade = str(_require(kwargs, "grade", "graphite_iaea_1154_k")).lower()
+    t_c = temp_K - 273.15
+    if grade == "ig110":
+        return 126.77 - 0.123 * t_c + 5.0e-5 * t_c**2
+    if grade == "gr280":
+        orientation = str(_require(kwargs, "orientation", "graphite_iaea_1154_k (grade gr280)")).lower()
+        if orientation == "parallel":
+            return _lin_interp(_GR280_PARALLEL_TABLE, t_c)
+        if orientation == "perpendicular":
+            return _lin_interp(_GR280_PERPENDICULAR_TABLE, t_c)
+        raise ValueError(f"unknown GR-280 orientation {orientation!r}; use parallel or perpendicular")
+    raise ValueError(f"unknown graphite grade {grade!r}; use ig110 or gr280")
+
+
+# Zirconium hydride ZrHx (INL/RPT-22-68555 Rev. 2, MARVEL Reactor Fuel Performance Report, Apr 2024)
+_ZR_ATOMIC_MASS_G_MOL = 91.224
+_H_ATOMIC_MASS_G_MOL = 1.00794
+_ZRH_REFERENCE_TEMP_K = 293.0  # MARVEL Eq. 12 reference temperature TK,0
+
+
+def _zrh_cp_mass(temp_K: float, x: float) -> float:
+    cp_mol = (
+        25.02
+        + 4.746 * x
+        + (3.103e-3 + 2.008e-2 * x) * temp_K
+        - (1.943e5 + 6.358e5 * x) / temp_K**2
+    )
+    molar_mass_kg = (_ZR_ATOMIC_MASS_G_MOL + x * _H_ATOMIC_MASS_G_MOL) / 1000.0
+    return cp_mol / molar_mass_kg
+
+
+def _zrh_cp(temp_K: float, **kwargs: Any) -> float:
+    """MARVEL Eq. 14 (Yamanaka et al., JNM 294, 2001), molar cp converted with M_Zr + x*M_H."""
+    x = float(_require(kwargs, "h_zr_ratio", "zrh_simnad_1981_cp"))
+    return _zrh_cp_mass(temp_K, x)
+
+
+def _zrh_k(temp_K: float, **kwargs: Any) -> float:
+    """Derived k = alpha * rho * cp (MARVEL Eq. 7).
+
+    alpha: MARVEL Eq. 9 (Tsuchiya et al., JNM 289, 2001), x >= 1.6.
+    rho(T): catalog reference density at 293 K with MARVEL Eqs. 11-12,
+    alpha_L = 1.330e-5*x + 5.259e-6, rho(T) = rho(T0) / (1 + 3*alpha_L*(T - 293)).
+    cp: MARVEL Eq. 14.
+    """
+    x = float(_require(kwargs, "h_zr_ratio", "zrh_simnad_1981_k"))
+    rho0 = float(_require(kwargs, "reference_density_g_cm3", "zrh_simnad_1981_k"))
+    if x < 1.6:
+        raise ValueError("MARVEL Eq. 9 thermal diffusivity is stated for x >= 1.6")
+    alpha = (67.9 / (temp_K + 1.62 * (2.0 - x) * 1.0e3 - 118.0) - 1.16e-2) * 1.0e-4
+    alpha_l = 1.330e-5 * x + 5.259e-6
+    rho = rho0 * 1000.0 / (1.0 + 3.0 * alpha_l * (temp_K - _ZRH_REFERENCE_TEMP_K))
+    return alpha * rho * _zrh_cp_mass(temp_K, x)
+
+
+# BeO conductivity (IAEA 2008 tutorial Table 4.19, rho = 3010 kg/m3 column)
+_BEO_K_TABLE = (
+    (373.0, 220.0),
+    (473.0, 174.6),
+    (573.0, 133.8),
+    (673.0, 93.0),
+    (773.0, 69.6),
+    (873.0, 46.9),
+    (973.0, 36.9),
+    (1073.0, 27.01),
+    (1173.0, 20.3),
+    (1273.0, 17.25),
+    (1473.0, 16.3),
+    (1673.0, 15.4),
+)
+
+
+def _beo_k(temp_K: float, **_: Any) -> float:
+    return _lin_interp(_BEO_K_TABLE, temp_K)
+
+
+# --------------------------------------------------------------------------------------
 # CoolProp fluids (catalog model IDs cite CoolProp 8.1.0)
 # --------------------------------------------------------------------------------------
 _COOLPROP_FLUIDS = {"h2o": "Water", "d2o": "HeavyWater", "he": "Helium", "co2": "CarbonDioxide"}
@@ -552,6 +811,26 @@ def _coolprop(fluid_key: str, prop: str) -> Callable[..., float]:
 _DATA_DIR = __import__("pathlib").Path(__file__).resolve().parents[2] / "data" / "materials"
 
 _UNAVAILABLE = "source coefficients not verified from an available authoritative source; evaluation blocked rather than using invented constants"
+
+# Nuclear engineer M4-T02 consultation (Dec 21, 2026): kept source_coefficients_unavailable.
+_UNAVAILABLE_REASONS = {
+    "flibe_uf4_ornl_cp": "no verified correlation for LiF-BeF2-UF4 (66-33-1 mol%); ORNL-TM-2316 covers ThF4-bearing salts; pure FLiBe values are not substituted",
+    "flibe_uf4_ornl_k": "no verified correlation for LiF-BeF2-UF4 (66-33-1 mol%); ORNL-TM-2316 covers ThF4-bearing salts; pure FLiBe values are not substituted",
+    "flibe_uf4_ornl_mu": "no verified correlation for LiF-BeF2-UF4 (66-33-1 mol%); ORNL-TM-2316 covers ThF4-bearing salts; pure FLiBe values are not substituted",
+    "rpv_steel_asme_cp": "MATPRO Table 14-6 printed enthalpy is inconsistent (13,500 at 300 K, 18,500 at 400 K, 240,000 at 600 K)",
+    "tungsten_tprc_k": "MATPRO Table 15-2 has printed table errors; no verified open source",
+    "inconel_600_asme_cp": "no verified open source",
+    "inconel_600_asme_k": "no verified open source",
+    "hafnium_iaea_1496_k": "IAEA-TECDOC-1496 Section 6.3.1 omits conductivity",
+    "gd2o3_iaea_1496_k": "IAEA-TECDOC-1496 covers (U,Gd)O2 only",
+    "er2o3_crc_k": "no verified open source",
+    "eu2o3_crc_k": "no verified open source",
+    "zrb2_crc_k": "no verified open source",
+    "pyrex_corning_k": "no verified open source",
+    "lead_solid_tprc_k": "no verified open source",
+    "hastelloy_n_ornl_k": "Nuclear engineer recommended ORNL-TM-871 Section VII-C (INOR-8) conductivity table 212-1400 degF; that report could not be retrieved and its table values could not be verified, so the model stays blocked",
+    "hastelloy_n_ornl_cp": "Nuclear engineer recommended ORNL-TM-871 Section VII-C (INOR-8) specific heat table 140-1292 degF; that report could not be retrieved and its table values could not be verified, so the model stays blocked",
+}
 
 # model_id -> (evaluator, source validity T range or None to use catalog range, extra ranges, formula, note)
 _IMPL: dict[
@@ -780,17 +1059,96 @@ _impl(
 _impl(
     "mox_carbajo_2001_k",
     _mox_k,
-    (500.0, 3000.0),
-    "IAEA 2008 tutorial Eqs. (2.62)-(2.64)",
-    "catalog cites Carbajo et al. (2001) Eq. 17; tutorial correlation used, reference composition (U0.8Pu0.2)O2 at 95 percent density",
+    (700.0, 3100.0),
+    "ORNL/TM-2000/351 Eqs. (6.1), (6.3)-(6.7): lambda_0 = 1.1579/(A + C*T) + 2.3434e11*T**(-2.5)*exp(-16350/T), A = 2.85*x + 0.035, C = (-7.15*x + 2.86)*1e-4, with Lucuta FD, FP, FR and FM = (1 - p)/(1 + 2*p)",
+    "Nuclear engineer M4-T02 review: replaces the IAEA 2008 tutorial (U0.8Pu0.2)O2 form; valid 700-3100 K and 3-15% Pu/(Pu+U); points below 700 K are flagged out_of_validity_range",
     porosity=(0.0, 0.30),
 )
 _impl(
     "mox_carbajo_2001_cp",
     _mox_cp,
-    (298.0, 1800.0),
-    "molar-fraction weighted UO2 and PuO2 heat capacities",
-    "catalog cites Carbajo et al. (2001) Eq. 9; IAEA 2008 tutorial method for (U0.8Pu0.2)O2 used",
+    (298.15, 2701.0),
+    "ORNL/TM-2000/351 Eq. (4.6) Kopp-Neumann mole-fraction weighting of Eq. (4.2) UO2 and PuO2 heat capacities, y = 0.0465 (catalog MOX)",
+    "Nuclear engineer M4-T02 review: replaces the (U0.8Pu0.2)O2 weighting; PuO2 Eq. (4.2) is applicable 298.15-2701 K (PuO2 melting point); heat capacity uncertainty is +/-2 percent to 1800 K and +/-13 percent from 1800 K to melting",
+    puo2_molar_fraction=(0.03, 0.15),
+)
+_impl(
+    "triso_buffer_k",
+    _triso_buffer_k,
+    None,
+    "k = k0*k_th*rho_th*(rho_th - rho_0) / (k_th*rho_th*(rho_th - rho) + k0*rho*(rho - rho_0)), k0 = 0.5, k_th = 4.0 W/(m*K), rho_th = 2.25, rho_0 = 1.0 g/cm3 (PARFUME INL/EXT-18-44631 Rev. 0 Section 6.6 p. 17)",
+    "Nuclear engineer M4-T02 review: numerator uses rho_0; requires explicit rho_g_cm3 (catalog nominal 1.05 g/cm3)",
+)
+_impl(
+    "u10zr_kim_2014_k",
+    _u10zr_k,
+    (298.0, 1173.0),
+    "k = 16.309 + 0.02713*T - 46.27*C_Zr + 22.985*C_Zr**2 (INL/EXT-15-36520 Rev. 1 Eq. 78, Ogata)",
+    "Nuclear engineer M4-T02 review: source swap from Kim et al. (2014) to the Ogata equation; C_Zr = 0.2248 for 10 wt% Zr, valid C_Zr < 0.72 and T < 1173 K",
+    zr_atomic_fraction=(0.0, 0.72),
+)
+_impl(
+    "u10zr_metallic_cp",
+    _u10zr_cp,
+    (289.0, 852.0),
+    "cp = 37.99 + 0.2*T + 2.73e6/T**2 J/(kg*K) (INL/EXT-15-36520 Rev. 1 Eq. 27)",
+    "Nuclear engineer M4-T02 review: printed unit J/gram*K is a typo; valid for U-9 wt% Zr over 289-852 K; above 852 K is flagged out_of_validity_range",
+)
+_impl(
+    "ht9_leibowitz_1988_cp",
+    _ht9_cp,
+    (298.0, 873.0),
+    "cp = 416.642 + 0.167*T (T < 800.15 K), 69.910 + 0.600*T (T >= 800.15 K) J/(kg*K) (PNNL-39258 MatLib-1.2.2 Eq. 3-40, Table 3-11, Yamanouchi et al. 1992)",
+    "Nuclear engineer M4-T02 review: source swap from Leibowitz and Blomquist (1988), which reports no specific heat; valid 298-873 K, 873-1100 K flagged",
+)
+_impl(
+    "rpv_steel_asme_k",
+    _rpv_steel_k,
+    (300.0, 2000.0),
+    "linear interpolation of MATPRO NUREG/CR-6150 Vol. 4 Rev. 2 Table 14-7 carbon/vessel steel conductivity",
+    "Nuclear engineer M4-T02 review: MATPRO Table 14-7 used in place of ASME BPVC tables",
+)
+_impl(
+    "inconel_718_asme_k",
+    _inconel_718_k,
+    (298.0, 1073.0),
+    "linear interpolation of MATPRO NUREG/CR-6150 Vol. 4 Rev. 2 Table 10-2 Inconel conductivity",
+    "Nuclear engineer M4-T02 review: MATPRO Table 10-2 used in place of ASME BPVC tables",
+)
+_impl(
+    "inconel_718_asme_cp",
+    _inconel_718_cp,
+    (298.0, 1663.0),
+    "dh/dT of MATPRO NUREG/CR-6150 Vol. 4 Rev. 2 Table 10-1 Inconel solid enthalpy (piecewise-linear slope)",
+    "Nuclear engineer M4-T02 review: solid range only; the 1663-1664 K melting discontinuity is not crossed",
+)
+_impl(
+    "graphite_iaea_1154_k",
+    _graphite_k,
+    None,
+    "grade ig110: k = 126.77 - 0.123*T_C + 5e-5*T_C**2 (NRC TLR/RES/DE/REB-2021-08 Appendix A Section 2.20 Fig. 2-10, Windes et al. 2013b); grade gr280: linear interpolation of IAEA 2008 tutorial Table 4.7 Ref. [17], parallel or perpendicular to the pressing axis",
+    "Nuclear engineer M4-T02 review: requires explicit grade (ig110 or gr280); gr280 also requires orientation; IG-110 source choice recorded against IAEA-TECDOC-1154 Table 2.2 (78 W/(m*K))",
+)
+_impl(
+    "zrh_simnad_1981_cp",
+    _zrh_cp,
+    (300.0, 1000.0),
+    "cp = 25.02 + 4.746*x + (3.103e-3 + 2.008e-2*x)*T - (1.943e5 + 6.358e5*x)/T**2 J/(mol*K), divided by (91.224 + x*1.00794) g/mol (INL/RPT-22-68555 Rev. 2 Eq. 14, Yamanaka et al. 2001)",
+    "Nuclear engineer M4-T02 review: source swap from Simnad (1981); requires explicit h_zr_ratio (catalog ZrH1.6 x = 1.6, ZrH1.8 x = 1.8)",
+)
+_impl(
+    "zrh_simnad_1981_k",
+    _zrh_k,
+    (300.0, 1000.0),
+    "derived k = alpha*rho*cp from MARVEL Eq. 9 diffusivity, catalog density with MARVEL Eqs. 11-12 expansion, and MARVEL Eq. 14 cp",
+    "Nuclear engineer M4-T02 review: derived from cited relations, not a U-ZrH fuel equation; requires explicit h_zr_ratio and reference_density_g_cm3 (catalog nominal density at 293 K)",
+)
+_impl(
+    "beo_tprc_k",
+    _beo_k,
+    (373.0, 1673.0),
+    "linear interpolation of IAEA 2008 tutorial Table 4.19, rho = 3010 kg/m3 column",
+    "Nuclear engineer M4-T02 review: 3010 kg/m3 column matches catalog 3.01 g/cm3; 373-1673 K",
 )
 for _fk in sorted(_COOLPROP_FLUIDS):
     for _prop, _kind in (
@@ -845,7 +1203,7 @@ def _build_registry() -> dict[str, ThermophysicalModel]:
                 valid_temp_range_K=(t_lo, t_hi),
                 valid_pressure_range_MPa=(p_lo, p_hi),
                 evaluator=None,
-                unavailable_reason=_UNAVAILABLE,
+                unavailable_reason=_UNAVAILABLE_REASONS.get(model_id, _UNAVAILABLE),
             )
             continue
         fn, src_range, extra, formula, note = impl
@@ -864,6 +1222,9 @@ def _build_registry() -> dict[str, ThermophysicalModel]:
             pressure_dependent=kind is not None and model_id.startswith("coolprop_"),
             formula=formula,
             extra_ranges=extra,
+            tags=(CITED_TEMPERATURE_INDEPENDENT,)
+            if model_id in CITED_TEMPERATURE_INDEPENDENT_MODELS
+            else (),
         )
     return registry
 
@@ -885,6 +1246,42 @@ def get_thermophysical_model(model_id: str) -> ThermophysicalModel:
 
 class SourceCoefficientsUnavailableError(RuntimeError):
     """Raised when a registered model has no verified cited coefficients."""
+
+
+def _check_required_parameters(model_id: str, kwargs: Mapping[str, Any]) -> None:
+    required = {
+        "triso_buffer_k": ("rho_g_cm3",),
+        "graphite_iaea_1154_k": ("grade",),
+        "zrh_simnad_1981_cp": ("h_zr_ratio",),
+        "zrh_simnad_1981_k": ("h_zr_ratio", "reference_density_g_cm3"),
+    }.get(model_id, ())
+    for name in required:
+        _require(kwargs, name, model_id)
+    if model_id == "graphite_iaea_1154_k" and str(kwargs.get("grade", "")).lower() == "gr280":
+        _require(kwargs, "orientation", "graphite_iaea_1154_k (grade gr280)")
+
+
+def _conditional_range_flags(
+    model_id: str, temp_K: float, kwargs: Mapping[str, Any]
+) -> list[ValidityFlag]:
+    """Grade-specific graphite ranges and ZrHx H/Zr limits."""
+    out: list[ValidityFlag] = []
+    if model_id == "graphite_iaea_1154_k" and "grade" in kwargs:
+        grade = str(kwargs["grade"]).lower()
+        rng = {"ig110": _GRAPHITE_IG110_RANGE_K, "gr280": _GR280_RANGE_K}.get(grade)
+        if rng is not None and not (rng[0] <= temp_K <= rng[1]):
+            out.append(ValidityFlag(model_id, f"temperature_K ({grade})", temp_K, rng))
+    if model_id == "zrh_simnad_1981_k" and kwargs.get("h_zr_ratio") is not None:
+        x = float(kwargs["h_zr_ratio"])
+        if x < 1.6:
+            out.append(ValidityFlag(model_id, "h_zr_ratio", x, "x >= 1.6 (MARVEL Eq. 9)"))
+    if model_id == "triso_buffer_k" and kwargs.get("rho_g_cm3") is not None:
+        rho = float(kwargs["rho_g_cm3"])
+        if not (_BUFFER_RHO_0 <= rho <= _BUFFER_RHO_TH):
+            out.append(
+                ValidityFlag(model_id, "rho_g_cm3", rho, (_BUFFER_RHO_0, _BUFFER_RHO_TH))
+            )
+    return out
 
 
 def evaluate_thermophysical_model(
@@ -933,8 +1330,17 @@ def evaluate_thermophysical_model(
         )
 
     notes: list[str] = []
+    missing_required = False
+    try:
+        _check_required_parameters(model_id, kwargs)
+    except MissingModelParameterError as exc:
+        missing_required = True
+        notes.append(str(exc))
+    flags.extend(_conditional_range_flags(model_id, float(temp_K), kwargs))
     value: float | None
     try:
+        if missing_required:
+            raise MissingModelParameterError(notes[-1])
         call_kwargs = dict(kwargs)
         if model.pressure_dependent:
             call_kwargs["pressure_MPa"] = pressure_MPa
@@ -943,6 +1349,7 @@ def evaluate_thermophysical_model(
             value = None
             notes.append("cited expression returned a non-finite value at the requested point")
     except (
+        MissingModelParameterError,
         ValueError,
         RuntimeError,
         ArithmeticError,
@@ -966,4 +1373,5 @@ def evaluate_thermophysical_model(
         source_page_or_table=model.source_page_or_table,
         status=OUT_OF_VALIDITY_RANGE if flagged else "evaluated",
         notes=tuple(notes),
+        tags=model.tags,
     )

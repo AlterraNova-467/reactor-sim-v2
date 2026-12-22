@@ -21,6 +21,11 @@ Full-Core 3D TH, CHF/DNBR and Power Conversion (M4-T01 onward).
 - M4-T02: Added physics/tests/test_m4_t02_thermophysical_registry.py.
 
 ### Changed
+- M4-T02: Closeout per the Nuclear engineer read-only consultation of Dec 21, 2026. Unblocked 11 thermophysical model IDs with verified open sources: triso_buffer_k (PARFUME INL/EXT-18-44631 Rev. 0 Section 6.6, numerator with rho_0, explicit rho_g_cm3), u10zr_kim_2014_k (FCRD handbook Eq. 78, Ogata), u10zr_metallic_cp (FCRD handbook Eq. 27), ht9_leibowitz_1988_cp (PNNL-39258 MatLib-1.2.2 Eq. 3-40), rpv_steel_asme_k (MATPRO Table 14-7), inconel_718_asme_k (MATPRO Table 10-2), inconel_718_asme_cp (MATPRO Table 10-1 solid enthalpy slope), graphite_iaea_1154_k (grade ig110 from NRC TLR/RES/DE/REB-2021-08 Fig. 2-10, grade gr280 from IAEA 2008 tutorial Table 4.7 with orientation), zrh_simnad_1981_cp (MARVEL INL/RPT-22-68555 Rev. 2 Eq. 14), zrh_simnad_1981_k (derived from MARVEL Eqs. 7, 9, 11, 12 and 14) and beo_tprc_k (IAEA 2008 tutorial Table 4.19). hastelloy_n_ornl_k and hastelloy_n_ornl_cp stay source_coefficients_unavailable because the recommended ORNL-TM-871 tables could not be retrieved and verified. Registry now has 73 evaluating models and 16 unavailable models out of 89.
+- M4-T02: Replaced mox_carbajo_2001_k with ORNL/TM-2000/351 Eqs. (6.1) and (6.3)-(6.7) (700-3100 K, 3-15% Pu/(Pu+U), Lucuta FD, FP, FR and FM porosity factor) and mox_carbajo_2001_cp with ORNL/TM-2000/351 Eq. (4.6) mole-fraction weighting at the catalog y = 0.0465.
+- M4-T02: Tagged flibe_ornl_2006_k, flibe_ornl_2006_cp and triso_pyc_k as cited_temperature_independent and recorded the Nuclear engineer NN-46 findings, including the documented triso_pyc_k compromise for Nova.
+- M4-T02: Models shared by catalog materials with different grades or compositions (triso_buffer_k, graphite_iaea_1154_k, zrh_simnad_1981_cp, zrh_simnad_1981_k) require explicit material parameters and assume no default.
+- M4-T02: Updated physics/tests/test_m4_t02_thermophysical_registry.py and docs/M4_T02_Thermophysical_Registry.md for the closeout.
 - M4-T02: Updated data/calibration/preset_budgets.json accuracy_criterion.shannon_entropy_criterion_review_status from proposed_for_m3_t22_review to approved_by_nuclear_engineer_and_nova_2026_12_21 (cosmetic label, approved by Nova).
 
 ## [Milestone 3] - 2026-12-21
