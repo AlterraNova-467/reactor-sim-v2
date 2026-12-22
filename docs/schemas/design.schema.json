@@ -437,6 +437,207 @@
         "cfd_ignore_toggle": {
           "type": "boolean",
           "description": "Per-run ignore toggle for the reserved 3D CFD SolverAdapter slot (Section 2.6, M1)."
+        },
+        "natural_circulation_loop": {
+          "type": "object",
+          "description": "Optional explicit user-declared natural-circulation loop geometry (M4-T03). No field has a default; if a required loop input is absent, the natural-circulation calculation is blocked with MissingTHInputError.",
+          "properties": {
+            "delta_z_m": {
+              "type": "number",
+              "description": "Elevation difference between the thermal centres of the heat sink and the core, in m. Explicit user input, never defaulted."
+            },
+            "hot_leg_height_m": {
+              "type": "number",
+              "description": "Hot-leg elevation or height in m, explicit user input."
+            },
+            "cold_leg_height_m": {
+              "type": "number",
+              "description": "Cold-leg elevation or height in m, explicit user input."
+            },
+            "segments": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Loop segments used by the closed-loop momentum balance.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "segment_id"
+                ],
+                "properties": {
+                  "segment_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "core",
+                      "riser",
+                      "hot_leg",
+                      "heat_exchanger",
+                      "cold_leg",
+                      "downcomer",
+                      "other_user_defined"
+                    ]
+                  },
+                  "length_m": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "hydraulic_diameter_m": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "flow_area_m2": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "elevation_change_m": {
+                    "type": "number",
+                    "description": "Signed elevation change along the segment in the flow direction, in m."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "form_loss_coefficients": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Optional explicit user-declared form-loss K coefficients (inlet, outlet, spacer grid, bend or fitting) for delta_p = K rho v^2 / 2 (M4-T03). Each entry carries a citation or label. Never defaulted.",
+          "items": {
+            "type": "object",
+            "required": [
+              "location",
+              "K"
+            ],
+            "properties": {
+              "loss_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "location": {
+                "type": "string",
+                "enum": [
+                  "inlet",
+                  "outlet",
+                  "spacer_grid",
+                  "bend",
+                  "fitting",
+                  "other_user_defined"
+                ]
+              },
+              "K": {
+                "type": "number",
+                "minimum": 0
+              },
+              "citation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "citation"
+                ]
+              },
+              {
+                "required": [
+                  "label"
+                ]
+              }
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gap_fill_gas": {
+          "type": "object",
+          "description": "Optional explicit user-declared fuel-clad gap fill-gas state (M4-T03). Missing gap inputs block the gap conductance calculation; nothing is defaulted.",
+          "properties": {
+            "gas_species": {
+              "description": "Fill-gas species, or mole fractions per species for a fill-gas mixture.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "species",
+                      "mole_fraction"
+                    ],
+                    "properties": {
+                      "species": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mole_fraction": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              ]
+            },
+            "cold_fill_pressure_MPa": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "fill_temperature_K": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "fuel_surface_roughness_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "clad_surface_roughness_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fuel_emissivity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "clad_emissivity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "contact_pressure_MPa": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "surface_roughness_m": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Optional explicit channel wall surface roughness in m for rough-wall friction correlations (M4-T03). Never defaulted."
+        },
+        "emissivity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Optional explicit channel surface thermal radiation emissivity (M4-T03). Never defaulted."
         }
       },
       "additionalProperties": false
