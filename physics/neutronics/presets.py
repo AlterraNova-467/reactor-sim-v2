@@ -3,8 +3,11 @@
 Section 2.5 and 4.2 M3:
 - Preset budgets (particles, inactive batches, active batches, max batch cap) must come ONLY
   from measured calibration runs on BiggestBlackbox (M3-T21).
-- Until M3-T21 completes, presets have no numeric budgets and selecting one cleanly reports
-  'calibration_pending' (zero invented defaults anywhere).
+- M3-T21 recorded the measured budgets on BiggestBlackbox; the shipped record is 'calibrated'.
+  A preset whose record is still 'calibration_pending' has no numeric budgets and selecting it
+  cleanly reports 'calibration_pending' (zero invented defaults anywhere).
+- Presets that cannot meet both their runtime target and the accuracy criterion keep the full
+  accuracy-meeting budget and expose runtime_target_exceeded = True with accuracy_wins = True.
 - Custom runs remain immediately available with explicit user-entered particles, inactive and
   active batches, seed, optional max batch cap, and spectrum group structure.
 - Runtime targets (Quick 30 s, Standard 3 min / 180 s, High 15 min / 900 s) are recorded as
@@ -88,6 +91,7 @@ class PresetResolution:
     requires_six_sigma_trigger: bool
     budget: CalibratedPresetBudget | None
     message: str
+    runtime_target_exceeded: bool = False
 
 
 @dataclass(frozen=True)
@@ -187,6 +191,13 @@ def resolve_preset(
             f"Calibrated preset {preset!r} requires max_batch_cap >= inactive_batches + active_batches"
         )
 
+    runtime_target_exceeded = bool(entry.get("runtime_target_exceeded", False))
+    if runtime_target_exceeded and not accuracy_wins:
+        raise ValueError(
+            f"Calibrated preset {preset!r} is flagged runtime_target_exceeded but the record does not "
+            "apply the target_only_accuracy_wins policy"
+        )
+
     budget = CalibratedPresetBudget(
         preset=preset,
         particles=particles,
@@ -204,7 +215,15 @@ def resolve_preset(
         default_accuracy_tier=default_tier,
         requires_six_sigma_trigger=requires_trigger,
         budget=budget,
-        message=f"Preset '{preset}' calibrated from M3-T21 run {cal_run_id} on {measured_machine}",
+        message=(
+            f"Preset '{preset}' calibrated from M3-T21 run {cal_run_id} on {measured_machine}"
+            + (
+                "; runtime target exceeded, accuracy wins: the full accuracy-meeting budget is kept"
+                if runtime_target_exceeded
+                else ""
+            )
+        ),
+        runtime_target_exceeded=runtime_target_exceeded,
     )
 
 

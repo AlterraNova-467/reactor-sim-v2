@@ -1,4 +1,7 @@
-"""Tests for M3-T10 Quick/Standard/High preset registry and custom-run toggle."""
+"""Tests for M3-T10 Quick/Standard/High preset registry and custom-run toggle.
+
+Since M3-T21 the shipped preset record carries measured budgets calibrated on BiggestBlackbox.
+"""
 
 from __future__ import annotations
 
@@ -19,25 +22,55 @@ from physics.neutronics.presets import (
 from physics.neutronics.verification import ONE_SIGMA_KEFF_THRESHOLD
 
 
-def test_shipped_presets_are_calibration_pending_with_zero_invented_budgets() -> None:
+def test_shipped_presets_are_calibrated_from_m3_t21_measurements() -> None:
     assert DEFAULT_PRESET_CALIBRATION_PATH.exists()
     raw = json.loads(DEFAULT_PRESET_CALIBRATION_PATH.read_text(encoding="utf-8"))
-    assert raw["calibration_status"] == "calibration_pending"
+    assert raw["calibration_status"] == "calibrated"
     assert raw["calibration_ticket"] == "M3-T21"
     assert raw["runtime_policy"] == "target_only_accuracy_wins"
 
     for name, expected_s in (("quick", 30), ("standard", 180), ("high", 900)):
         assert RUNTIME_TARGETS_SECONDS[name] == expected_s
+        entry = raw["presets"][name]
         res = resolve_preset(name)
-        assert res.status == "calibration_pending"
-        assert res.budget is None
+        assert res.status == "calibrated"
+        assert res.budget is not None
         assert res.runtime_target_s == expected_s
         assert res.accuracy_wins is True
-        assert "calibration is pending" in res.message.lower()
+        assert res.budget.particles == entry["particles"] > 0
+        assert res.budget.inactive_batches == entry["inactive_batches"]
+        assert res.budget.active_batches == entry["active_batches"] > 0
+        assert res.budget.measured_machine == "BiggestBlackbox"
+        assert res.budget.calibration_run_id
 
-        with pytest.raises(PresetCalibrationPendingError) as exc_info:
-            resolve_run_config(name)
-        assert exc_info.value.status == "calibration_pending"
+
+def test_pending_preset_record_still_reports_calibration_pending(tmp_path: Path) -> None:
+    cal_file = tmp_path / "preset_budgets.json"
+    cal_file.write_text(
+        json.dumps(
+            {
+                "calibration_status": "calibration_pending",
+                "presets": {
+                    "quick": {
+                        "preset": "quick",
+                        "status": "calibration_pending",
+                        "runtime_target_s": 30,
+                        "runtime_target_policy": "target_only_accuracy_wins",
+                        "default_accuracy_tier": "screening",
+                        "requires_six_sigma_trigger": False,
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    res = resolve_preset("quick", calibration_path=cal_file)
+    assert res.status == "calibration_pending"
+    assert res.budget is None
+    assert "calibration is pending" in res.message.lower()
+    with pytest.raises(PresetCalibrationPendingError) as exc_info:
+        resolve_run_config("quick", calibration_path=cal_file)
+    assert exc_info.value.status == "calibration_pending"
 
 
 def test_calibrated_preset_record_resolves_with_m3_t21_provenance(tmp_path: Path) -> None:
