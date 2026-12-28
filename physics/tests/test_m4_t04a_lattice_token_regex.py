@@ -71,7 +71,7 @@ def _import_tallies_with_stubs(monkeypatch: pytest.MonkeyPatch):
 @pytest.fixture
 def tallies_module(monkeypatch: pytest.MonkeyPatch):
     if _openmc_importable():
-        import physics.neutronics.tallies as tallies
+        from physics.neutronics import tallies
 
         return tallies
     return _import_tallies_with_stubs(monkeypatch)
