@@ -7,6 +7,7 @@ All notable changes to Reactor Sim v2 are documented in this file.
 Full-Core 3D TH, CHF/DNBR and Power Conversion (M4-T01 onward).
 
 ### Added
+- M4-T11: Added physics/thermal_hydraulics/chf.py with 2006 Groeneveld look-up table CHF by trilinear interpolation and approved K1-K8 correction factors, D2O fluid-to-fluid scaling, pin DNBR and MDNBR, iterative BWR channel CPR and MCPR, the W-3 PWR cross-check inside its cited range, and built-in cited DNBR/MCPR limit selection that rejects free numeric entry. Table nodes and Feldman (2014) interpolated examples are reproduced from the M4-T01 staged table. See docs/M4_T11_CHF_DNBR_MCPR.md.
 - M4-T07: Added physics/thermal_hydraulics/gas_regime.py with H1/H2/H4 gas Nusselt numbers using CoolProp Helium and CarbonDioxide, the approved variable-property correction (T_b/T_w)^0.5 when T_w/T_b > 1.2, near-critical CO2 flags on the approved band, refusal of unstaged Jackson (2002) evaluation, and an axial gas-channel solver.
 - M4-T07: Added physics/thermal_hydraulics/molten_salt.py with H1/H2 molten-salt Nusselt numbers using ORNL FLiBe and FLiNaK properties, Sieder-Tate (mu_b/mu_w)^0.14 or (Pr_b/Pr_w)^0.11, freezing flags below the cited melting points, Poppendiek Eq. (15) fuel-salt internal generation, and refusal of FLiBe-UF4 property evaluation.
 - M4-T07: Added physics/thermal_hydraulics/pebble_bed_th.py with Wakao, KTA 3102.2, Gnielinski packed-bed and KTA 3102.3 correlations, Ergun comparison, superficial-velocity Reynolds number, and the M2 design packing fraction from the M4-T03 pebble-bed mesh.
