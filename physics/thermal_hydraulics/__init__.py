@@ -5,8 +5,18 @@ M3 tally summary and statepoint (power_mapping), and explicit TH design input ch
 (inputs). No default TH design inputs are defined anywhere in this package.
 M4-T04 adds coolant property evaluation for all 10 coolants with explicit validity
 handling (coolant_properties).
+M4-T10 adds radial fuel and clad conduction with temperature-, burnup- and
+porosity-dependent conductivity and an explicit fuel-clad gap conductance model
+(conduction, gap).
 """
 
+from physics.thermal_hydraulics.conduction import (
+    RadialConductionResult,
+    analytic_cylinder_temperature_K,
+    solve_pin_radial_conduction,
+    solve_triso_multilayer_conduction,
+    solve_verification_cylinder_constant_k,
+)
 from physics.thermal_hydraulics.coolant_properties import (
     BLOCKED_COOLANTS,
     H2O_CROSS_CHECK_BACKEND,
@@ -29,6 +39,11 @@ from physics.thermal_hydraulics.coolant_properties import (
     saturation_temperature_K,
     water_backend_cross_check,
     water_saturation_backend_cross_check,
+)
+from physics.thermal_hydraulics.gap import (
+    GapConductanceResult,
+    evaluate_gap_conductance,
+    meyer_hardness_zircaloy_Pa,
 )
 from physics.thermal_hydraulics.inputs import (
     CALCULATION_REQUIRED_INPUTS,
@@ -72,12 +87,14 @@ __all__ = [
     "TALLY_NORMALIZATION_RELATIVE_TOLERANCE",
     "CoolantPropertyValue",
     "CoolantState",
+    "GapConductanceResult",
     "MappedCellPower",
     "MappedPowerField",
     "MissingTHInputError",
     "PinAxialPower",
     "PowerConservationError",
     "PowerMappingError",
+    "RadialConductionResult",
     "SaturationNotApplicableError",
     "SaturationState",
     "THCell",
@@ -87,17 +104,20 @@ __all__ = [
     "T_from_h",
     "TemperatureFromEnthalpy",
     "UnknownCoolantError",
+    "analytic_cylinder_temperature_K",
     "build_th_mesh",
     "coolant_property",
     "coolant_validity_ranges",
     "enthalpy_reference_temperature_K",
     "evaluate_coolant_state",
+    "evaluate_gap_conductance",
     "geometry_type_for_design",
     "load_pin_axial_power_from_statepoint",
     "map_mesh_power",
     "map_pin_power",
     "map_power",
     "margin_status",
+    "meyer_hardness_zircaloy_Pa",
     "missing_th_inputs",
     "require_emissivity",
     "require_form_loss_coefficients",
@@ -109,6 +129,9 @@ __all__ = [
     "saturation_pressure_Pa",
     "saturation_properties",
     "saturation_temperature_K",
+    "solve_pin_radial_conduction",
+    "solve_triso_multilayer_conduction",
+    "solve_verification_cylinder_constant_k",
     "water_backend_cross_check",
     "water_saturation_backend_cross_check",
 ]
