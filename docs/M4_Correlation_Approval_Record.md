@@ -115,3 +115,17 @@ The Figure 1 interpolation corner values (5392, 6544, 10581, 11114, 8111, 0) are
 - The H1 Kays, Crawford and Weigand edition and table are confirmed at implementation in M4-T05.
 - The cosmetic proposed_for_m3_t22_review label in data/calibration/preset_budgets.json is cleaned up in M4-T02.
 - M3-T25 remains blocked_on_gate_4.
+
+## 7. M4-T15 owner decision, 28 December 2026
+
+Astra, relayed by Nova, directed M4-T15 to use the public ANSI/ANS-5.1-2005 23-group tables reproduced in NRC DG-3050 (ADAMS ML16139A215, December 2016, Table 1 and the other tables that guide contains). The later edition named in the 21 December 2026 approval is not available from NC State Libraries.
+
+This entry appends the deviation. Earlier sections are unchanged.
+
+- Model ID: `ans_5_1_2005`.
+- Correlation record updated to `DECAY-HEAT-ANS-5-1-2005`.
+- Coefficients staged in `data/thermal_hydraulics/ans_5_1_2005_decay_heat.json`, cited to DG-3050 Table 1, page 9.
+- G(t) for cooling time below 1e4 s is taken from RELAP-7 Theory Manual INL/EXT-14-31366 Revision 3, Section 10.2, Equation (931), which states that the 2005 standard uses that factor.
+- U-239/Np-239 constants, Gmax(t) at or above 1e4 s, and the 2005 uncertainty tables were not found as printed values in a public NRC/DOE source. Those items are `source_coefficients_unavailable` and evaluation refuses.
+- ANSI/ANS-5.1-2014 additions that are not part of this 2005 implementation (explicit Cs-134 for cooling time above 1e4 s, and other-actinide terms for long spent-fuel cooling) are not included. Results in that regime are flagged and are not usable for final margins.
+
