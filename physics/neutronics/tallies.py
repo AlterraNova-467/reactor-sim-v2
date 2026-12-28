@@ -47,7 +47,7 @@ DEFAULT_RADIAL_RINGS: int = 8
 RAW_TALLY_MAX_BINS: int = 4096
 TOP_PINS_LIMIT: int = 20
 
-_LATTICE_TOKEN_RE = re.compile(r"^l(d+)(([^)]+))$")
+_LATTICE_TOKEN_RE = re.compile(r"^l(\d+)\(([^)]+)\)$")
 
 # Tally relative 1-sigma uncertainty thresholds tally_uncertainty_thresholds_v1 (reviewed in M3-T22).
 # Approved by Nuclear engineer and Nova as advisory: per-tally warning flags/badges only,
