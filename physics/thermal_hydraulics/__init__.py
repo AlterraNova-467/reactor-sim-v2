@@ -11,9 +11,19 @@ correlations with the axial channel solver for H2O and D2O (forced_convection).
 M4-T06 adds liquid-metal heat transfer and flow for Na, Pb, LBE and NaK-78
 (liquid_metal): Mikityuk bundle and Skupinski tube Nusselt correlations, wire-wrapped
 bundle friction, freezing and boiling limit checks, and the axial channel solver.
+M4-T10 adds radial fuel and clad conduction with temperature-, burnup- and
+porosity-dependent conductivity and an explicit fuel-clad gap conductance model
+(conduction, gap).
 M4-T15 adds ANSI/ANS-5.1-2005 decay heat (model ans_5_1_2005) from NRC DG-3050.
 """
 
+from physics.thermal_hydraulics.conduction import (
+    RadialConductionResult,
+    analytic_cylinder_temperature_K,
+    solve_pin_radial_conduction,
+    solve_triso_multilayer_conduction,
+    solve_verification_cylinder_constant_k,
+)
 from physics.thermal_hydraulics.coolant_properties import (
     BLOCKED_COOLANTS,
     H2O_CROSS_CHECK_BACKEND,
@@ -85,6 +95,11 @@ from physics.thermal_hydraulics.friction import (
     solve_parallel_channel_flow,
     subbotin_form_factor_K,
     subbotin_laminar_bundle_friction_factor,
+)
+from physics.thermal_hydraulics.gap import (
+    GapConductanceResult,
+    evaluate_gap_conductance,
+    meyer_hardness_zircaloy_Pa,
 )
 from physics.thermal_hydraulics.inputs import (
     CALCULATION_REQUIRED_INPUTS,
@@ -183,6 +198,7 @@ __all__ = [
     "FormLossResult",
     "FrictionFactorResult",
     "FrictionInputError",
+    "GapConductanceResult",
     "LimitFlag",
     "LiquidMetalAxialCellResult",
     "LiquidMetalChannelResult",
@@ -199,6 +215,7 @@ __all__ = [
     "PowerConservationError",
     "PowerMappingError",
     "PressureDropSegment",
+    "RadialConductionResult",
     "SaturationNotApplicableError",
     "SaturationState",
     "THCell",
@@ -211,6 +228,7 @@ __all__ = [
     "WireWrapFrictionResult",
     "WireWrapGeometry",
     "acceleration_pressure_drop_Pa",
+    "analytic_cylinder_temperature_K",
     "bare_rod_bundle_friction_factor",
     "build_th_mesh",
     "channel_geometry_from_mesh",
@@ -231,6 +249,7 @@ __all__ = [
     "evaluate_coolant_state",
     "evaluate_decay_heat_uncertainty",
     "evaluate_fission_product_decay_heat",
+    "evaluate_gap_conductance",
     "evaluate_u239_np239_decay_heat",
     "form_loss_pressure_drop_Pa",
     "friction_pressure_drop_Pa",
@@ -249,6 +268,7 @@ __all__ = [
     "map_pin_power",
     "map_power",
     "margin_status",
+    "meyer_hardness_zircaloy_Pa",
     "mikityuk_bundle_nusselt",
     "missing_th_inputs",
     "peclet_number",
@@ -271,6 +291,9 @@ __all__ = [
     "solve_channel_liquid_metal",
     "solve_channel_single_phase",
     "solve_parallel_channel_flow",
+    "solve_pin_radial_conduction",
+    "solve_triso_multilayer_conduction",
+    "solve_verification_cylinder_constant_k",
     "subbotin_form_factor_K",
     "subbotin_laminar_bundle_friction_factor",
     "upgraded_cheng_todreas_regime_boundaries",
