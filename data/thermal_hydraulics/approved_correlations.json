@@ -1671,26 +1671,36 @@
       "status": "approved"
     },
     {
-      "correlation_id": "DECAY-HEAT-ANS-5-1-2014",
+      "correlation_id": "DECAY-HEAT-ANS-5-1-2005",
       "checklist_item": 18,
       "domain": "decay_heat",
-      "name": "ANSI/ANS-5.1-2014 decay heat and required cooling time",
+      "name": "ANSI/ANS-5.1-2005 decay heat and required cooling time",
       "role": "primary",
-      "status": "approved_constants_transcribed_in_m4_t15",
-      "formula_reference": "ANSI/ANS-5.1-2014 decay heat with fission fractions computed from OpenMC nuclide fission tallies (U-235, U-238, Pu-239, Pu-241), never defaulted to 100 percent U-235; erratum cutoff t <= 10^4 s applied in Eq. 28; explicit LWR-only applicability warning for fast reactors, thorium/U-233 cores and circulating-fuel MSRs",
-      "validity_ranges": [],
+      "status": "approved",
+      "formula_reference": "ANSI/ANS-5.1-2005 23-group fission-product decay heat as reproduced in NRC DG-3050 Table 1, with fission fractions required as inputs and never defaulted to 100 percent U-235; G(t) from RELAP-7 Eq. (931) for t < 1e4 s; explicit LWR-only applicability warning for fast reactors, thorium/U-233 cores and circulating-fuel MSRs",
+      "validity_ranges": [
+        {
+          "variable": "cooling_time_s_for_G",
+          "min": 0.0,
+          "max": 10000.0,
+          "unit": "s",
+          "note": "RELAP-7 Eq. (931) applies for t < 1e4 s. Gmax for longer times is source_coefficients_unavailable."
+        }
+      ],
       "parameters": {
+        "model_id": "ans_5_1_2005",
         "fission_fraction_nuclides": [
           "U-235",
           "U-238",
           "Pu-239",
           "Pu-241"
         ],
-        "erratum_eq28_cutoff_s": 10000.0,
-        "constants_staged": false
+        "g_cutoff_s": 10000.0,
+        "constants_staged": true,
+        "data_record": "data/thermal_hydraulics/ans_5_1_2005_decay_heat.json"
       },
-      "source_citation": "ANSI/ANS-5.1-2014 (R2023), Decay Heat Power in Light Water Reactors, with erratum; public DOE/NRC code tables (TRACE, RELAP5, ORNL SCALE-ORIGEN) approved by Astra for transcription in M4-T15 with exact version provenance",
-      "source_page_or_table": "ANSI/ANS-5.1-2014 Eq. 28 and erratum; 23-group constants are not staged in M4-T01 and are transcribed only in M4-T15 from an authoritative public table, otherwise M4-T15 pauses and reports to Nova",
+      "source_citation": "ANSI/ANS-5.1-2005 23-group coefficients as reproduced in NRC DG-3050, December 2016, ADAMS ML16139A215, Table 1, page 9. Owner decision Astra, 28 December 2026, substituted this public 2005 reproduction for the edition named in the M4-T01 approval.",
+      "source_page_or_table": "DG-3050 Table 1 and Table 2, DG 3050 page 9; RELAP-7 Theory Manual INL/EXT-14-31366 Rev. 3 Section 10.2 Eq. (931)",
       "review_verdict": "approved with changes",
       "implementation_ticket": "M4-T15",
       "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",

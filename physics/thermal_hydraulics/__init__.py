@@ -5,6 +5,7 @@ M3 tally summary and statepoint (power_mapping), and explicit TH design input ch
 (inputs). No default TH design inputs are defined anywhere in this package.
 M4-T04 adds coolant property evaluation for all 10 coolants with explicit validity
 handling (coolant_properties).
+M4-T15 adds ANSI/ANS-5.1-2005 decay heat (model ans_5_1_2005) from NRC DG-3050.
 """
 
 from physics.thermal_hydraulics.coolant_properties import (
@@ -29,6 +30,14 @@ from physics.thermal_hydraulics.coolant_properties import (
     saturation_temperature_K,
     water_backend_cross_check,
     water_saturation_backend_cross_check,
+)
+from physics.thermal_hydraulics.decay_heat import MODEL_ID as DECAY_HEAT_MODEL_ID
+from physics.thermal_hydraulics.decay_heat import (
+    MissingDecayHeatInputError,
+    evaluate_decay_heat_uncertainty,
+    evaluate_fission_product_decay_heat,
+    evaluate_u239_np239_decay_heat,
+    required_cooling_time_s,
 )
 from physics.thermal_hydraulics.inputs import (
     CALCULATION_REQUIRED_INPUTS,
@@ -66,6 +75,7 @@ from physics.thermal_hydraulics.power_mapping import (
 __all__ = [
     "BLOCKED_COOLANTS",
     "CALCULATION_REQUIRED_INPUTS",
+    "DECAY_HEAT_MODEL_ID",
     "H2O_CROSS_CHECK_BACKEND",
     "H2O_PRIMARY_BACKEND",
     "SUPPORTED_COOLANTS",
@@ -74,6 +84,7 @@ __all__ = [
     "CoolantState",
     "MappedCellPower",
     "MappedPowerField",
+    "MissingDecayHeatInputError",
     "MissingTHInputError",
     "PinAxialPower",
     "PowerConservationError",
@@ -92,6 +103,9 @@ __all__ = [
     "coolant_validity_ranges",
     "enthalpy_reference_temperature_K",
     "evaluate_coolant_state",
+    "evaluate_decay_heat_uncertainty",
+    "evaluate_fission_product_decay_heat",
+    "evaluate_u239_np239_decay_heat",
     "geometry_type_for_design",
     "load_pin_axial_power_from_statepoint",
     "map_mesh_power",
@@ -105,6 +119,7 @@ __all__ = [
     "require_natural_circulation_loop",
     "require_surface_roughness_m",
     "require_th_inputs",
+    "required_cooling_time_s",
     "resolve_coolant_id",
     "saturation_pressure_Pa",
     "saturation_properties",
