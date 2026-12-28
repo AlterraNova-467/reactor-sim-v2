@@ -217,8 +217,9 @@ def test_required_review_fixes_are_recorded(by_id: dict) -> None:
     assert limits["lwr_dba_clad_limit_K"] == 1477.59
     assert limits["margin_temperature_unit"] == "K"
 
-    decay = by_id["DECAY-HEAT-ANS-5-1-2014"]
-    assert decay["parameters"]["constants_staged"] is False
+    decay = by_id["DECAY-HEAT-ANS-5-1-2005"]
+    assert decay["parameters"]["constants_staged"] is True
+    assert decay["parameters"]["model_id"] == "ans_5_1_2005"
     assert decay["parameters"]["fission_fraction_nuclides"] == ["U-235", "U-238", "Pu-239", "Pu-241"]
 
     wmp = by_id["WMP-TEMPERATURE-TREATMENT"]["parameters"]

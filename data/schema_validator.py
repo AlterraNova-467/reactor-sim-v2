@@ -522,6 +522,7 @@ THERMAL_HYDRAULICS_DIR = "thermal_hydraulics"
 THERMAL_HYDRAULICS_SCHEMAS = {
     "th_correlation_records": "th_correlation_record.schema.json",
     "chf_lookup_table": "groeneveld_2006_chf_lut.schema.json",
+    "ans_5_1_2005_decay_heat": "ans_5_1_2005_decay_heat.schema.json",
 }
 GROENEVELD_LUT_SHAPE = (24, 21, 23)
 
@@ -572,6 +573,12 @@ def thermal_hydraulics_semantic_errors(record: Any) -> list[str]:
             )
             if not shape_ok:
                 errors.append(f"chf_kW_m2: expected shape {list(GROENEVELD_LUT_SHAPE)}")
+    elif record_type == "ans_5_1_2005_decay_heat":
+        groups = record.get("groups")
+        if isinstance(groups, dict):
+            for nuclide, rows in groups.items():
+                if isinstance(rows, list) and len(rows) != 23:
+                    errors.append(f"groups/{nuclide}: expected 23 groups, found {len(rows)}")
     return errors
 
 

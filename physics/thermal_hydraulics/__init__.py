@@ -14,6 +14,10 @@ bundle friction, freezing and boiling limit checks, and the axial channel solver
 M4-T08 adds boiling-regime identification, ONB, subcooled and saturated boiling wall
 temperatures (boiling), and two-phase quality, void fraction and pressure drop
 (two_phase).
+M4-T10 adds radial fuel and clad conduction with temperature-, burnup- and
+porosity-dependent conductivity and an explicit fuel-clad gap conductance model
+(conduction, gap).
+M4-T15 adds ANSI/ANS-5.1-2005 decay heat (model ans_5_1_2005) from NRC DG-3050.
 """
 
 from physics.thermal_hydraulics.boiling import (
@@ -31,6 +35,13 @@ from physics.thermal_hydraulics.boiling import (
     identify_boiling_regime,
     thom_subcooled_heat_flux,
     thom_wall_superheat_K,
+)
+from physics.thermal_hydraulics.conduction import (
+    RadialConductionResult,
+    analytic_cylinder_temperature_K,
+    solve_pin_radial_conduction,
+    solve_triso_multilayer_conduction,
+    solve_verification_cylinder_constant_k,
 )
 from physics.thermal_hydraulics.coolant_properties import (
     BLOCKED_COOLANTS,
@@ -54,6 +65,14 @@ from physics.thermal_hydraulics.coolant_properties import (
     saturation_temperature_K,
     water_backend_cross_check,
     water_saturation_backend_cross_check,
+)
+from physics.thermal_hydraulics.decay_heat import MODEL_ID as DECAY_HEAT_MODEL_ID
+from physics.thermal_hydraulics.decay_heat import (
+    MissingDecayHeatInputError,
+    evaluate_decay_heat_uncertainty,
+    evaluate_fission_product_decay_heat,
+    evaluate_u239_np239_decay_heat,
+    required_cooling_time_s,
 )
 from physics.thermal_hydraulics.forced_convection import (
     AxialCellResult,
@@ -95,6 +114,11 @@ from physics.thermal_hydraulics.friction import (
     solve_parallel_channel_flow,
     subbotin_form_factor_K,
     subbotin_laminar_bundle_friction_factor,
+)
+from physics.thermal_hydraulics.gap import (
+    GapConductanceResult,
+    evaluate_gap_conductance,
+    meyer_hardness_zircaloy_Pa,
 )
 from physics.thermal_hydraulics.inputs import (
     CALCULATION_REQUIRED_INPUTS,
@@ -185,6 +209,7 @@ __all__ = [
     "BOILING_RULE_ID",
     "CALCULATION_REQUIRED_INPUTS",
     "CITED_BOILING_POINTS",
+    "DECAY_HEAT_MODEL_ID",
     "FREEZING_RULE_ID",
     "H2O_CROSS_CHECK_BACKEND",
     "H2O_PRIMARY_BACKEND",
@@ -213,6 +238,7 @@ __all__ = [
     "FrictionFactorResult",
     "FrictionInputError",
     "FriedelResult",
+    "GapConductanceResult",
     "LimitFlag",
     "LiquidMetalAxialCellResult",
     "LiquidMetalChannelResult",
@@ -221,6 +247,7 @@ __all__ = [
     "LiquidMetalNusseltResult",
     "MappedCellPower",
     "MappedPowerField",
+    "MissingDecayHeatInputError",
     "MissingTHInputError",
     "NusseltResult",
     "OsvResult",
@@ -229,6 +256,7 @@ __all__ = [
     "PowerConservationError",
     "PowerMappingError",
     "PressureDropSegment",
+    "RadialConductionResult",
     "SaturationNotApplicableError",
     "SaturationState",
     "THCell",
@@ -244,6 +272,7 @@ __all__ = [
     "WireWrapFrictionResult",
     "WireWrapGeometry",
     "acceleration_pressure_drop_Pa",
+    "analytic_cylinder_temperature_K",
     "bare_rod_bundle_friction_factor",
     "bergles_rohsenow_onb_heat_flux",
     "bergles_rohsenow_onb_superheat_K",
@@ -271,6 +300,10 @@ __all__ = [
     "equilibrium_quality",
     "evaluate_boiling_zone",
     "evaluate_coolant_state",
+    "evaluate_decay_heat_uncertainty",
+    "evaluate_fission_product_decay_heat",
+    "evaluate_gap_conductance",
+    "evaluate_u239_np239_decay_heat",
     "form_loss_pressure_drop_Pa",
     "friction_pressure_drop_Pa",
     "friedel_two_phase_multiplier",
@@ -290,6 +323,7 @@ __all__ = [
     "map_pin_power",
     "map_power",
     "margin_status",
+    "meyer_hardness_zircaloy_Pa",
     "mikityuk_bundle_nusselt",
     "missing_th_inputs",
     "peclet_number",
@@ -301,6 +335,7 @@ __all__ = [
     "require_natural_circulation_loop",
     "require_surface_roughness_m",
     "require_th_inputs",
+    "required_cooling_time_s",
     "resolve_coolant_id",
     "saha_zuber_osv",
     "saturation_pressure_Pa",
@@ -313,6 +348,9 @@ __all__ = [
     "solve_channel_liquid_metal",
     "solve_channel_single_phase",
     "solve_parallel_channel_flow",
+    "solve_pin_radial_conduction",
+    "solve_triso_multilayer_conduction",
+    "solve_verification_cylinder_constant_k",
     "subbotin_form_factor_K",
     "subbotin_laminar_bundle_friction_factor",
     "superficial_velocities_from_quality",
