@@ -523,6 +523,7 @@ THERMAL_HYDRAULICS_SCHEMAS = {
     "th_correlation_records": "th_correlation_record.schema.json",
     "chf_lookup_table": "groeneveld_2006_chf_lut.schema.json",
     "ans_5_1_2005_decay_heat": "ans_5_1_2005_decay_heat.schema.json",
+    "thermal_limits_3_tier": "thermal_limits.schema.json",
 }
 GROENEVELD_LUT_SHAPE = (24, 21, 23)
 
@@ -579,6 +580,74 @@ def thermal_hydraulics_semantic_errors(record: Any) -> list[str]:
             for nuclide, rows in groups.items():
                 if isinstance(rows, list) and len(rows) != 23:
                     errors.append(f"groups/{nuclide}: expected 23 groups, found {len(rows)}")
+    elif record_type == "thermal_limits_3_tier":
+        errors.extend(thermal_limits_semantic_errors(record))
+    return errors
+
+
+def thermal_limits_semantic_errors(record: dict[str, Any]) -> list[str]:
+    """Semantic checks for M4-T12 built-in cited 3-tier thermal limits."""
+    errors: list[str] = []
+    if record.get("default_active_tier") != "normal_operating":
+        errors.append("default_active_tier: Normal Operating must be the default active tier")
+    if record.get("read_only") is not True:
+        errors.append("read_only: built-in thermal limits must be read-only")
+    materials = record.get("materials")
+    if not isinstance(materials, list):
+        return errors + ["materials: expected a list"]
+    seen: set[str] = set()
+    expected_tiers = ("normal_operating", "design_basis_accident", "melting_boiling_freezing")
+    for index, item in enumerate(materials):
+        if not isinstance(item, dict):
+            errors.append(f"materials/{index}: expected an object")
+            continue
+        mid = item.get("material_id")
+        if mid in seen:
+            errors.append(f"materials/{index}: duplicate material_id {mid!r}")
+        if isinstance(mid, str):
+            seen.add(mid)
+        tiers = item.get("tiers")
+        if not isinstance(tiers, dict):
+            errors.append(f"materials/{index}: tiers object is required")
+            continue
+        for tier_name in expected_tiers:
+            tier = tiers.get(tier_name)
+            if not isinstance(tier, dict):
+                errors.append(f"materials/{index}/tiers/{tier_name}: tier record is required")
+                continue
+            status = tier.get("status")
+            limits = tier.get("limits")
+            if status == "available" and (not isinstance(limits, list) or not limits):
+                errors.append(
+                    f"materials/{index}/tiers/{tier_name}: available tier must carry cited limits"
+                )
+            if status == "data_gap" and isinstance(limits, list) and limits:
+                errors.append(
+                    f"materials/{index}/tiers/{tier_name}: data_gap tier must not invent limit values"
+                )
+            if isinstance(limits, list):
+                for l_index, limit in enumerate(limits):
+                    if not isinstance(limit, dict):
+                        continue
+                    for key in ("source_citation", "source_page_or_table", "hover_note"):
+                        if not (isinstance(limit.get(key), str) and limit[key].strip()):
+                            errors.append(
+                                f"materials/{index}/tiers/{tier_name}/limits/{l_index}: "
+                                f"{key} is required for the hover note"
+                            )
+                    if limit.get("read_only") is not True:
+                        errors.append(
+                            f"materials/{index}/tiers/{tier_name}/limits/{l_index}: "
+                            "built-in limits must be read-only"
+                        )
+                    if (
+                        not limit.get("pressure_dependent")
+                        and not isinstance(limit.get("value_K"), (int, float))
+                    ):
+                        errors.append(
+                            f"materials/{index}/tiers/{tier_name}/limits/{l_index}: "
+                            "cited numeric value_K is required unless the limit is pressure-dependent"
+                        )
     return errors
 
 
