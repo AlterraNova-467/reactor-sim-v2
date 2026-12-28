@@ -1,0 +1,563 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "ans_5_1_2005_decay_heat",
+  "record_type": "ans_5_1_2005_decay_heat",
+  "ticket": "M4-T15",
+  "model_id": "ans_5_1_2005",
+  "date_added": "2026-12-28",
+  "source_citation": "ANSI/ANS-5.1-2005 23-group fission-product coefficients as reproduced in NRC Draft Regulatory Guide DG-3050, Spent Fuel Heat Generation in an Independent Spent Fuel Storage Installation, December 2016, ADAMS Accession No. ML16139A215, Table 1, DG 3050 page 9. Table 1 footnote a: Tabulated values from ANSI/ANS-5.1-2005. Recoverable energy per fission from the same guide Table 2, DG 3050 page 9, footnote a: Values from ISO 10645:1992(E). Neutron-capture factor G(t) from RELAP-7 Theory Manual, INL/EXT-14-31366 Revision 3, printed March 2018, Section 10.2, Equation (931), pages 218-219, which states that the 1979, 1994, and 2005 standards use that correction factor.",
+  "source_page_or_table": "DG-3050 Table 1 and Table 2, DG 3050 page 9; DG-3050 Appendix A Tables A.2, A.3 and A.4, pages A-1 and A-2; DG-3050 Appendix B, unit conversion 1 W = 6.243e12 MeV/s; RELAP-7 Theory Manual INL/EXT-14-31366 Rev. 3 Section 10.2 Eq. (931) and Section 10.3 Eqs. (933)-(935), pages 218-219",
+  "owner_deviation": "Owner decision Astra, 28 December 2026, relayed by Nova: implement M4-T15 with the public ANSI/ANS-5.1-2005 tables reproduced in NRC DG-3050 because the later edition named in the ticket plan is not available. This record is labeled ANSI/ANS-5.1-2005 only.",
+  "nuclides": [
+    "U-235",
+    "Pu-239",
+    "U-238",
+    "Pu-241"
+  ],
+  "group_count": 23,
+  "alpha_units": "(MeV/s)/fission",
+  "lambda_units": "1/s",
+  "groups": {
+    "U-235": [
+      {
+        "j": 1,
+        "alpha": 0.000528,
+        "lambda_per_s": 2.7216
+      },
+      {
+        "j": 2,
+        "alpha": 0.68588,
+        "lambda_per_s": 1.0256
+      },
+      {
+        "j": 3,
+        "alpha": 0.40752,
+        "lambda_per_s": 0.31419
+      },
+      {
+        "j": 4,
+        "alpha": 0.21937,
+        "lambda_per_s": 0.11788
+      },
+      {
+        "j": 5,
+        "alpha": 0.057701,
+        "lambda_per_s": 0.034365
+      },
+      {
+        "j": 6,
+        "alpha": 0.02253,
+        "lambda_per_s": 0.011762
+      },
+      {
+        "j": 7,
+        "alpha": 0.0033392,
+        "lambda_per_s": 0.0036065
+      },
+      {
+        "j": 8,
+        "alpha": 0.00093667,
+        "lambda_per_s": 0.0013963
+      },
+      {
+        "j": 9,
+        "alpha": 0.00080899,
+        "lambda_per_s": 0.00062608
+      },
+      {
+        "j": 10,
+        "alpha": 0.00019572,
+        "lambda_per_s": 0.00018924
+      },
+      {
+        "j": 11,
+        "alpha": 3.2609e-05,
+        "lambda_per_s": 5.5074e-05
+      },
+      {
+        "j": 12,
+        "alpha": 7.5827e-06,
+        "lambda_per_s": 2.0971e-05
+      },
+      {
+        "j": 13,
+        "alpha": 2.5189e-06,
+        "lambda_per_s": 9.994e-06
+      },
+      {
+        "j": 14,
+        "alpha": 4.9836e-07,
+        "lambda_per_s": 2.5401e-06
+      },
+      {
+        "j": 15,
+        "alpha": 1.8523e-07,
+        "lambda_per_s": 6.6332e-07
+      },
+      {
+        "j": 16,
+        "alpha": 2.6592e-08,
+        "lambda_per_s": 1.2281e-07
+      },
+      {
+        "j": 17,
+        "alpha": 2.2356e-09,
+        "lambda_per_s": 2.7163e-08
+      },
+      {
+        "j": 18,
+        "alpha": 8.9582e-12,
+        "lambda_per_s": 3.2955e-09
+      },
+      {
+        "j": 19,
+        "alpha": 8.5968e-11,
+        "lambda_per_s": 7.4225e-10
+      },
+      {
+        "j": 20,
+        "alpha": 2.1072e-14,
+        "lambda_per_s": 2.4681e-10
+      },
+      {
+        "j": 21,
+        "alpha": 7.1219e-16,
+        "lambda_per_s": 1.5596e-13
+      },
+      {
+        "j": 22,
+        "alpha": 8.1126e-17,
+        "lambda_per_s": 2.2573e-14
+      },
+      {
+        "j": 23,
+        "alpha": 9.4678e-17,
+        "lambda_per_s": 2.0503e-14
+      }
+    ],
+    "Pu-239": [
+      {
+        "j": 1,
+        "alpha": 0.1654,
+        "lambda_per_s": 8.9246
+      },
+      {
+        "j": 2,
+        "alpha": 0.36928,
+        "lambda_per_s": 0.69005
+      },
+      {
+        "j": 3,
+        "alpha": 0.24006,
+        "lambda_per_s": 0.23618
+      },
+      {
+        "j": 4,
+        "alpha": 0.10269,
+        "lambda_per_s": 0.10118
+      },
+      {
+        "j": 5,
+        "alpha": 0.034916,
+        "lambda_per_s": 0.037193
+      },
+      {
+        "j": 6,
+        "alpha": 0.022961,
+        "lambda_per_s": 0.014319
+      },
+      {
+        "j": 7,
+        "alpha": 0.003907,
+        "lambda_per_s": 0.0045094
+      },
+      {
+        "j": 8,
+        "alpha": 0.001308,
+        "lambda_per_s": 0.0013211
+      },
+      {
+        "j": 9,
+        "alpha": 0.00070265,
+        "lambda_per_s": 0.00053481
+      },
+      {
+        "j": 10,
+        "alpha": 0.00014297,
+        "lambda_per_s": 0.00017297
+      },
+      {
+        "j": 11,
+        "alpha": 1.7642e-05,
+        "lambda_per_s": 4.8918e-05
+      },
+      {
+        "j": 12,
+        "alpha": 7.3646e-06,
+        "lambda_per_s": 2.0155e-05
+      },
+      {
+        "j": 13,
+        "alpha": 1.772e-06,
+        "lambda_per_s": 8.3687e-06
+      },
+      {
+        "j": 14,
+        "alpha": 5.4945e-07,
+        "lambda_per_s": 2.362e-06
+      },
+      {
+        "j": 15,
+        "alpha": 1.6736e-07,
+        "lambda_per_s": 6.4594e-07
+      },
+      {
+        "j": 16,
+        "alpha": 2.116e-08,
+        "lambda_per_s": 1.2822e-07
+      },
+      {
+        "j": 17,
+        "alpha": 2.9388e-09,
+        "lambda_per_s": 2.5166e-08
+      },
+      {
+        "j": 18,
+        "alpha": 1.3659e-10,
+        "lambda_per_s": 1.3176e-08
+      },
+      {
+        "j": 19,
+        "alpha": 5.745e-11,
+        "lambda_per_s": 7.3568e-10
+      },
+      {
+        "j": 20,
+        "alpha": 3.8422e-14,
+        "lambda_per_s": 2.4663e-10
+      },
+      {
+        "j": 21,
+        "alpha": 1.803e-16,
+        "lambda_per_s": 3.349e-13
+      },
+      {
+        "j": 22,
+        "alpha": 1.8342e-15,
+        "lambda_per_s": 1.8761e-13
+      },
+      {
+        "j": 23,
+        "alpha": 1.9884e-16,
+        "lambda_per_s": 3.1544e-14
+      }
+    ],
+    "U-238": [
+      {
+        "j": 1,
+        "alpha": 0.39368,
+        "lambda_per_s": 4.3427
+      },
+      {
+        "j": 2,
+        "alpha": 0.74588,
+        "lambda_per_s": 1.7114
+      },
+      {
+        "j": 3,
+        "alpha": 1.2169,
+        "lambda_per_s": 0.60572
+      },
+      {
+        "j": 4,
+        "alpha": 0.5282,
+        "lambda_per_s": 0.19429
+      },
+      {
+        "j": 5,
+        "alpha": 0.14805,
+        "lambda_per_s": 0.069788
+      },
+      {
+        "j": 6,
+        "alpha": 0.04598,
+        "lambda_per_s": 0.018809
+      },
+      {
+        "j": 7,
+        "alpha": 0.010406,
+        "lambda_per_s": 0.0061265
+      },
+      {
+        "j": 8,
+        "alpha": 0.0016991,
+        "lambda_per_s": 0.0013799
+      },
+      {
+        "j": 9,
+        "alpha": 0.00069102,
+        "lambda_per_s": 0.00052799
+      },
+      {
+        "j": 10,
+        "alpha": 0.00014736,
+        "lambda_per_s": 0.00016145
+      },
+      {
+        "j": 11,
+        "alpha": 2.4049e-05,
+        "lambda_per_s": 4.8419e-05
+      },
+      {
+        "j": 12,
+        "alpha": 6.9288e-06,
+        "lambda_per_s": 1.5644e-05
+      },
+      {
+        "j": 13,
+        "alpha": 6.4927e-07,
+        "lambda_per_s": 5.361e-06
+      },
+      {
+        "j": 14,
+        "alpha": 4.3556e-07,
+        "lambda_per_s": 2.1689e-06
+      },
+      {
+        "j": 15,
+        "alpha": 1.602e-07,
+        "lambda_per_s": 6.3343e-07
+      },
+      {
+        "j": 16,
+        "alpha": 2.3089e-08,
+        "lambda_per_s": 1.2879e-07
+      },
+      {
+        "j": 17,
+        "alpha": 2.5481e-09,
+        "lambda_per_s": 2.5604e-08
+      },
+      {
+        "j": 18,
+        "alpha": 3.5071e-11,
+        "lambda_per_s": 9.1544e-09
+      },
+      {
+        "j": 19,
+        "alpha": 6.3399e-11,
+        "lambda_per_s": 7.394e-10
+      },
+      {
+        "j": 20,
+        "alpha": 4.1599e-14,
+        "lambda_per_s": 2.4731e-10
+      },
+      {
+        "j": 21,
+        "alpha": 5.3295e-16,
+        "lambda_per_s": 1.9594e-13
+      },
+      {
+        "j": 22,
+        "alpha": 1.6695e-18,
+        "lambda_per_s": 6.4303e-14
+      },
+      {
+        "j": 23,
+        "alpha": 4.1058e-16,
+        "lambda_per_s": 6.4229e-14
+      }
+    ],
+    "Pu-241": [
+      {
+        "j": 1,
+        "alpha": 0.30934,
+        "lambda_per_s": 2.9049
+      },
+      {
+        "j": 2,
+        "alpha": 0.54434,
+        "lambda_per_s": 0.64911
+      },
+      {
+        "j": 3,
+        "alpha": 0.40782,
+        "lambda_per_s": 0.25569
+      },
+      {
+        "j": 4,
+        "alpha": 0.15828,
+        "lambda_per_s": 0.087123
+      },
+      {
+        "j": 5,
+        "alpha": 0.041577,
+        "lambda_per_s": 0.025068
+      },
+      {
+        "j": 6,
+        "alpha": 0.014818,
+        "lambda_per_s": 0.013323
+      },
+      {
+        "j": 7,
+        "alpha": 0.0058176,
+        "lambda_per_s": 0.0063772
+      },
+      {
+        "j": 8,
+        "alpha": 0.0019482,
+        "lambda_per_s": 0.0020221
+      },
+      {
+        "j": 9,
+        "alpha": 0.00095196,
+        "lambda_per_s": 0.00062933
+      },
+      {
+        "j": 10,
+        "alpha": 0.00018208,
+        "lambda_per_s": 0.00017462
+      },
+      {
+        "j": 11,
+        "alpha": 1.531e-05,
+        "lambda_per_s": 4.0172e-05
+      },
+      {
+        "j": 12,
+        "alpha": 4.5039e-06,
+        "lambda_per_s": 1.5289e-05
+      },
+      {
+        "j": 13,
+        "alpha": 9.8277e-07,
+        "lambda_per_s": 7.6113e-06
+      },
+      {
+        "j": 14,
+        "alpha": 5.1832e-07,
+        "lambda_per_s": 2.5083e-06
+      },
+      {
+        "j": 15,
+        "alpha": 2.3018e-08,
+        "lambda_per_s": 1.1312e-06
+      },
+      {
+        "j": 16,
+        "alpha": 1.5817e-07,
+        "lambda_per_s": 6.2987e-07
+      },
+      {
+        "j": 17,
+        "alpha": 1.8074e-08,
+        "lambda_per_s": 1.3149e-07
+      },
+      {
+        "j": 18,
+        "alpha": 3.6922e-09,
+        "lambda_per_s": 2.4237e-08
+      },
+      {
+        "j": 19,
+        "alpha": 5.3843e-11,
+        "lambda_per_s": 9.6433e-09
+      },
+      {
+        "j": 20,
+        "alpha": 5.3003e-11,
+        "lambda_per_s": 7.3467e-10
+      },
+      {
+        "j": 21,
+        "alpha": 4.8358e-14,
+        "lambda_per_s": 2.4827e-10
+      },
+      {
+        "j": 22,
+        "alpha": 9.8516e-16,
+        "lambda_per_s": 1.6873e-13
+      },
+      {
+        "j": 23,
+        "alpha": 1.3076e-16,
+        "lambda_per_s": 8.3639e-15
+      }
+    ]
+  },
+  "recoverable_energy_MeV_per_fission": {
+    "U-235": {
+      "value": 202.2,
+      "spectrum": "thermal",
+      "source": "DG-3050 Table 2, page 9, ISO 10645:1992(E)"
+    },
+    "U-238": {
+      "value": 205.5,
+      "spectrum": "fast",
+      "source": "DG-3050 Table 2, page 9, ISO 10645:1992(E)"
+    },
+    "Pu-239": {
+      "value": 211.2,
+      "spectrum": "thermal",
+      "source": "DG-3050 Table 2, page 9, ISO 10645:1992(E)"
+    },
+    "Pu-241": {
+      "value": 213.7,
+      "spectrum": "thermal",
+      "source": "DG-3050 Table 2, page 9, ISO 10645:1992(E)"
+    }
+  },
+  "watt_to_MeV_per_s": {
+    "value": 6243000000000.0,
+    "source": "DG-3050 Appendix B footnote b: 1 W = 6.243e12 MeV/s"
+  },
+  "seconds_per_day": {
+    "value": 86400.0,
+    "source": "DG-3050 Table 4 footnote a: 1 year = 3.1536e7 s, and 3.1536e7 / 365 = 86400"
+  },
+  "capture_correction_G": {
+    "status": "available",
+    "equation": "G(t) = 1.0 + (3.24e-6 + 5.23e-10*t) * T**0.4 * psi",
+    "coefficient_a": 3.24e-06,
+    "coefficient_b_per_s": 5.23e-10,
+    "operating_time_exponent": 0.4,
+    "psi_min": 1.0,
+    "psi_max": 3.0,
+    "operating_time_max_s": 126140000.0,
+    "cooling_time_max_exclusive_s": 10000.0,
+    "source": "RELAP-7 Theory Manual INL/EXT-14-31366 Revision 3, Section 10.2, Equation (931), pages 218-219"
+  },
+  "unavailable": {
+    "u239_np239_constants": {
+      "status": "source_coefficients_unavailable",
+      "reason": "RELAP-7 Section 10.3 prints the U-239/Np-239 production and decay equations and states that default lambda and eta values equal those in the 1979, 1994, or 2005 standards, but the manual does not print the numerical constants. DG-3050 does not reproduce the 2005 U-239/Np-239 constants. No other public NRC/DOE document located in this ticket prints those 2005 constants. Evaluation of the U-239/Np-239 term refuses."
+    },
+    "gmax_t_greater_than_1e4_s": {
+      "status": "source_coefficients_unavailable",
+      "reason": "RELAP-7 Equation (931) is limited to t < 1e4 s. The 2005 Gmax(t) table for longer cooling times was not found in DG-3050 or in another public NRC/DOE document. Capture correction for t >= 1e4 s refuses, and results in that regime are not usable for final margins."
+    },
+    "fission_product_uncertainty": {
+      "status": "source_coefficients_unavailable",
+      "reason": "DG-3050 does not reproduce the ANSI/ANS-5.1-2005 one-sigma uncertainty tables. RELAP-7 does not print them. No public NRC/DOE document located in this ticket reproduces those 2005 uncertainty tables. Uncertainty evaluation refuses."
+    }
+  },
+  "not_included": {
+    "explicit_cs134_for_cooling_time_above_1e4_s": "Not included. Results with cooling time greater than 1e4 s carry flag later_standard_additions_not_included and usable_for_final_margins false.",
+    "other_actinide_terms_for_long_spent_fuel_cooling": "Not included. The 2005 method implemented here does not add the later explicit other-actinide treatment. Results in the long spent-fuel cooling regime carry flag later_standard_additions_not_included and usable_for_final_margins false."
+  },
+  "dg3050_appendix_a_check": {
+    "assembly": "C-64",
+    "cooling_time_days": 1633,
+    "source": "DG-3050 Appendix A, Tables A.2, A.3 and A.4, pages A-1 and A-2",
+    "published_pf_W_per_kgU": {
+      "U-235": 0.7772,
+      "Pu-239": 0.513,
+      "U-238": 0.1029,
+      "Pu-241": 0.1123,
+      "sum": 1.5054
+    }
+  },
+  "verified_by": "Builder transcription of DG-3050 Table 1 checked against the page 9 image and against NUREG/CR-6999 Table 3.2, which cites the same ANSI/ANS-5.1-2005 coefficients. Appendix A Table A.4 fission-product values are the published check."
+}

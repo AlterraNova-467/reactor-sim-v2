@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/ans_5_1_2005_decay_heat.schema.json",
+  "title": "Reactor Sim v2 ANSI/ANS-5.1-2005 decay-heat coefficient record",
+  "description": "Schema for data/thermal_hydraulics/ans_5_1_2005_decay_heat.json (M4-T15). Coefficients are the ANSI/ANS-5.1-2005 23-group values reproduced in NRC DG-3050 Table 1.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_id",
+    "record_type",
+    "ticket",
+    "model_id",
+    "date_added",
+    "source_citation",
+    "source_page_or_table",
+    "owner_deviation",
+    "nuclides",
+    "group_count",
+    "groups",
+    "recoverable_energy_MeV_per_fission",
+    "capture_correction_G",
+    "unavailable",
+    "not_included",
+    "verified_by"
+  ],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "record_id": {"const": "ans_5_1_2005_decay_heat"},
+    "record_type": {"const": "ans_5_1_2005_decay_heat"},
+    "ticket": {"const": "M4-T15"},
+    "model_id": {"const": "ans_5_1_2005"},
+    "date_added": {"type": "string"},
+    "source_citation": {"type": "string", "minLength": 1},
+    "source_page_or_table": {"type": "string", "minLength": 1},
+    "owner_deviation": {"type": "string", "minLength": 1},
+    "nuclides": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {"enum": ["U-235", "Pu-239", "U-238", "Pu-241"]}
+    },
+    "group_count": {"const": 23},
+    "groups": {
+      "type": "object",
+      "required": ["U-235", "Pu-239", "U-238", "Pu-241"],
+      "additionalProperties": false,
+      "properties": {
+        "U-235": {"$ref": "#/$defs/group_list"},
+        "Pu-239": {"$ref": "#/$defs/group_list"},
+        "U-238": {"$ref": "#/$defs/group_list"},
+        "Pu-241": {"$ref": "#/$defs/group_list"}
+      }
+    },
+    "recoverable_energy_MeV_per_fission": {"type": "object"},
+    "capture_correction_G": {"type": "object"},
+    "unavailable": {"type": "object"},
+    "not_included": {"type": "object"},
+    "verified_by": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "group_list": {
+      "type": "array",
+      "minItems": 23,
+      "maxItems": 23,
+      "items": {
+        "type": "object",
+        "required": ["j", "alpha", "lambda_per_s"],
+        "properties": {
+          "j": {"type": "integer", "minimum": 1, "maximum": 23},
+          "alpha": {"type": "number", "exclusiveMinimum": 0},
+          "lambda_per_s": {"type": "number", "exclusiveMinimum": 0}
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
