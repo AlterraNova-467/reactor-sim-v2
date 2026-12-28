@@ -12,6 +12,7 @@ Formal JSON Schema files, Draft 2020-12, for the design file, the immutable per-
 | `result_summary.schema.json` | `result_summary.json`: `schema_version`, `run_id`, `status`, `verified`, `accuracy_tier`, `keff`, `shannon_entropy`, `peaking_factors`, `reactivity_coefficients`, `th_summary`, `power_conversion`, `provenance` | 1.4, 2.5, 0.8, 2.9 |
 | `provenance.schema.json` | Run-archive `provenance.json` (`schema_version`, `run_id`, `execution_state`, `solver`, `version`, `library`, `seed`, `batches`, `particles`, `hardware`, `input_design_sha256`, `created_utc`, `toolchain_versions`) and, under `#/$defs/property_provenance`, the property-level record (`value`, `unit`, `valid_temp_range_K`, `valid_pressure_range_MPa`, `source`, `page_or_table_ref`, `date_added`, `computed_by`, `verification_status`) | 0.2, 2.4, 2.9 |
 | `material.schema.json` | Material catalog record: `material_id`, `name`, `category`, `rank`, `ranking_basis`, `isotopics_or_composition`, `nominal_density_g_cm3`, `nominal_temp_K`, `density_correlation`, `valid_temp_range_K`, `valid_pressure_range_MPa`, `s_alpha_beta_table`, `source_citation`, `source_page_or_table`, `date_added`, `verified_by`, with provenance on every property | 0.2, 2.4 |
+| `thermal_limits.schema.json` | Built-in cited read-only 3-tier thermal limits (`data/thermal_hydraulics/limits/thermal_limits.json`): Normal Operating, Design-Basis Accident, Melting/Boiling/Freezing, hover citations, and recorded data gaps | 2.6, 0.2, NN-32 |
 
 ## Rules applied to every schema
 

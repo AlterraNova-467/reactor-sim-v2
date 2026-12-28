@@ -1,0 +1,2058 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "thermal_limits_3_tier",
+  "record_type": "thermal_limits_3_tier",
+  "ticket": "M4-T12",
+  "date_added": "2026-12-28",
+  "default_active_tier": "normal_operating",
+  "tiers": [
+    "normal_operating",
+    "design_basis_accident",
+    "melting_boiling_freezing"
+  ],
+  "read_only": true,
+  "user_override_policy": "Built-in cited limits are read-only. User overrides on built-in materials are rejected. The active tier changes only by selecting a built-in tier identifier.",
+  "margin_definition": {
+    "temperature_unit": "K",
+    "upper_bound_difference": "difference = T_limit - T_value",
+    "upper_bound_percent": "percent_margin = (T_limit - T_value) / T_limit",
+    "lower_bound_difference": "difference = T_value - T_limit",
+    "lower_bound_percent": "percent_margin = (T_value - T_limit) / T_limit",
+    "percent_definition": "difference divided by the limit",
+    "dnbr_mcpr_difference": "difference = value - limit (DNBR and MCPR are lower bounds)",
+    "dnbr_mcpr_percent": "percent_margin = (value - limit) / limit",
+    "positive_margin_means": "the evaluated value is on the safe side of the limit"
+  },
+  "source_citation": "NRC 10 CFR 50.46; IAEA-TECDOC-1496; IAEA-TECDOC-1645; NUREG/CR-6844 Vol. 1; OECD-NEA (2015) NEA No. 7268; catalog melting points; M4-T06 liquid-metal boiling points; M4-T04 saturation temperature; M4-T11 DNBR/MCPR built-in limits",
+  "source_page_or_table": "10 CFR 50.46(a)(1)(i) and (b)(1)-(b)(2); IAEA-TECDOC-1496 Sections 6.1.1.12 and 6.2.1.3; IAEA-TECDOC-1645 HTGR fuel-temperature statements; NUREG/CR-6844 Vol. 1 depressurized heatup; OECD-NEA 2015 Chapter 1 corrosion statement and Chapter 2 Eqs. (2.7) and (2.9); catalog thermophysical_properties melting_point_K",
+  "retrieved_sources": [
+    {
+      "id": "10CFR50.46",
+      "url": "https://www.nrc.gov/reading-rm/doc-collections/cfr/part050/part050-0046",
+      "retrieved": "2026-12-28",
+      "used_values": "2200 deg F PCT; 0.17 oxidation; zircaloy or ZIRLO applicability"
+    },
+    {
+      "id": "IAEA-TECDOC-1496",
+      "url": "https://www-pub.iaea.org/mtcd/publications/pdf/te_1496_web.pdf",
+      "retrieved": "2026-12-28",
+      "used_values": "UO2 Tm = 3120 +/- 30 K; Zircaloy-4 MATPRO solidus intercept 2098 K"
+    },
+    {
+      "id": "IAEA-TECDOC-1645",
+      "url": "https://www-pub.iaea.org/MTCD/publications/PDF/TE_1645_CD/PDF/TECDOC_1645.pdf",
+      "retrieved": "2026-12-28",
+      "used_values": "1250 degC normal operating fuel temperature; 1600 degC accident"
+    },
+    {
+      "id": "NUREG/CR-6844",
+      "url": "https://www.nrc.gov/docs/ml0423/ml042300668.pdf",
+      "retrieved": "2026-12-28",
+      "used_values": "TRISO designs keep fuel temperature from exceeding 1600 degC"
+    },
+    {
+      "id": "OECD-NEA-7268",
+      "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2015/11/handbook-on-lead-bismuth-eutectic-alloy-and-lead-properties-materials-compatibility-thermalhydraulics-and-technologies_44193663/42dcd531-en.pdf",
+      "retrieved": "2026-12-28",
+      "used_values": "Pb boiling 2021 K and LBE boiling 1927 K reused from M4-T06; 773 K corrosion statement recorded as not a Normal Operating limit"
+    },
+    {
+      "id": "ANL-21-27",
+      "url": "https://www.osti.gov/servlets/purl/1804300",
+      "retrieved": "2026-12-28",
+      "used_values": "ASME Division 5 Class A discussion for 316H/304H/800H; ASME code itself not retrieved; catalog SS316/SS304 are not H grades"
+    }
+  ],
+  "dnbr_mcpr_limits": {
+    "reuse": "physics.thermal_hydraulics.chf.select_thermal_limit",
+    "identifiers": [
+      "LIMIT-DNBR-DEFAULT",
+      "LIMIT-MCPR-DEFAULT",
+      "LIMIT-MCPR-GE-BWR4-SL-TWO-LOOP"
+    ],
+    "note": "M4-T12 does not reimplement DNBR or MCPR limits."
+  },
+  "materials": [
+    {
+      "material_id": "fuel.uo2",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/uo2.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "IAEA-TECDOC-1496 Section 6.1.1.12 recommends fresh UO2 melting 3120 +/- 30 K and states that Adamson et al. concluded the burnup effect on melting is not large. The TECDOC does not recommend a burnup-adjusted Normal Operating melting temperature. No other retrieved Normal Operating UO2 temperature limit.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "10 CFR 50.46(b)(1) is a cladding peak-temperature criterion, not a UO2 fuel temperature limit. No retrieved cited UO2 DBA temperature limit.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.uo2.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3120.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+              "source_page_or_table": "Section 6.1.1.12, Melting point of UO2 (3120 +/- 30 K); catalog data/materials/fuels/uo2.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.1.1.12, Melting point of UO2 (3120 +/- 30 K); catalog data/materials/fuels/uo2.json melting_point_K",
+              "read_only": true,
+              "source_value": 3120.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "retrieved_cross_check": "IAEA-TECDOC-1496 (2006) Section 6.1.1.12: recommended melting temperature of UO2.00 is Tm = 3120 +/- 30 K (IPTS-68). Retrieved 2026-12-28 from https://www-pub.iaea.org/mtcd/publications/pdf/te_1496_web.pdf"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.mox",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/mox.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.mox.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3023.0,
+              "unit": "K",
+              "source_citation": "Carbajo et al. (2001, J. Nucl. Mater. 299(3):181-198, A review of the thermophysical properties of MOX and UO2 fuels) and IAEA-TECDOC-1496 (2006)",
+              "source_page_or_table": "Section 2, Eq. 1, MOX solidus temperature (5-20 wt% PuO2); catalog data/materials/fuels/mox.json melting_point_K",
+              "hover_note": "Carbajo et al. (2001, J. Nucl. Mater. 299(3):181-198, A review of the thermophysical properties of MOX and UO2 fuels) and IAEA-TECDOC-1496 (2006); Section 2, Eq. 1, MOX solidus temperature (5-20 wt% PuO2); catalog data/materials/fuels/mox.json melting_point_K",
+              "read_only": true,
+              "source_value": 3023.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.u10zr",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/u10zr.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.u10zr.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1405.0,
+              "unit": "K",
+              "source_citation": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280)",
+              "source_page_or_table": "Table 1, Solidus temperature of U-10Zr (1405 K); catalog data/materials/fuels/u10zr.json melting_point_K",
+              "hover_note": "Hofman, Walters, and Bauer (1997, Progress in Nuclear Energy 31(1-2):83-110, Metallic Fast Reactor Fuels) and Kim et al. (2014, J. Nucl. Mater. 445:272-280); Table 1, Solidus temperature of U-10Zr (1405 K); catalog data/materials/fuels/u10zr.json melting_point_K",
+              "read_only": true,
+              "source_value": 1405.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.uc",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/uc.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.uc.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 2780.0,
+              "unit": "K",
+              "source_citation": "Storms (1967, The Refractory Carbides, Academic Press) and IAEA-TECDOC-1496 / MATPRO",
+              "source_page_or_table": "Chapter XI, Melting point of stoichiometric UC (2780 +/- 25 K); catalog data/materials/fuels/uc.json melting_point_K",
+              "hover_note": "Storms (1967, The Refractory Carbides, Academic Press) and IAEA-TECDOC-1496 / MATPRO; Chapter XI, Melting point of stoichiometric UC (2780 +/- 25 K); catalog data/materials/fuels/uc.json melting_point_K",
+              "read_only": true,
+              "source_value": 2780.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.un",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/un.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.un.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3035.0,
+              "unit": "K",
+              "source_citation": "Hayes, Thomas, and Peddicord (1990, J. Nucl. Mater. 171(2-3):262-308, Material property correlations for uranium mononitride)",
+              "source_page_or_table": "Part I, Table 1, Congruent melting temperature at >= 0.1 MPa N2; catalog data/materials/fuels/un.json melting_point_K",
+              "hover_note": "Hayes, Thomas, and Peddicord (1990, J. Nucl. Mater. 171(2-3):262-308, Material property correlations for uranium mononitride); Part I, Table 1, Congruent melting temperature at >= 0.1 MPa N2; catalog data/materials/fuels/un.json melting_point_K",
+              "read_only": true,
+              "source_value": 3035.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.triso_uo2_kernel",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/triso_uo2_kernel.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "available",
+          "reason": "IAEA-TECDOC-1645 retrieved normal operating fuel temperature.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_uo2_kernel.normal_operating",
+              "kind": "fuel_temperature",
+              "bound": "upper",
+              "value_K": 1523.15,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1645 (High Temperature Gas Cooled Reactor Fuels and Materials)",
+              "source_page_or_table": "Section 1 / HTGR design philosophy: the highest normal operating fuel temperature should not be greater than 1250 degC",
+              "hover_note": "IAEA-TECDOC-1645 (High Temperature Gas Cooled Reactor Fuels and Materials); Section 1 / HTGR design philosophy: the highest normal operating fuel temperature should not be greater than 1250 degC",
+              "read_only": true,
+              "source_value": 1250.0,
+              "source_unit": "degC",
+              "conversion": "T_K = T_degC + 273.15 = 1523.15 K",
+              "applicability": "TRISO UO2 kernel fuel temperature in HTGR designs"
+            }
+          ]
+        },
+        "design_basis_accident": {
+          "status": "available",
+          "reason": "IAEA-TECDOC-1645 and NUREG/CR-6844 retrieved accident fuel temperature.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_uo2_kernel.dba",
+              "kind": "fuel_temperature",
+              "bound": "upper",
+              "value_K": 1873.15,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1645; NUREG/CR-6844 Vol. 1 (TRISO-Coated Particle Fuel PIRTs), depressurized heatup scenario",
+              "source_page_or_table": "IAEA-TECDOC-1645: accident fuel temperature limit typically 1600 degC for a short period; NUREG/CR-6844 Vol. 1: current TRISO designs keep fuel temperature from exceeding 1600 degC",
+              "hover_note": "IAEA-TECDOC-1645; NUREG/CR-6844 Vol. 1 (TRISO-Coated Particle Fuel PIRTs), depressurized heatup scenario; IAEA-TECDOC-1645: accident fuel temperature limit typically 1600 degC for a short period; NUREG/CR-6844 Vol. 1: current TRISO designs keep fuel temperature from exceeding 1600 degC",
+              "read_only": true,
+              "source_value": 1600.0,
+              "source_unit": "degC",
+              "conversion": "T_K = T_degC + 273.15 = 1873.15 K",
+              "applicability": "TRISO UO2 kernel fuel temperature"
+            }
+          ]
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_uo2_kernel.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3120.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+              "source_page_or_table": "Section 6.1.1.12; catalog data/materials/fuels/triso_uo2_kernel.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.1.1.12; catalog data/materials/fuels/triso_uo2_kernel.json melting_point_K",
+              "read_only": true,
+              "source_value": 3120.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "retrieved_cross_check": "IAEA-TECDOC-1496 (2006) Section 6.1.1.12: recommended melting temperature of UO2.00 is Tm = 3120 +/- 30 K (IPTS-68). Retrieved 2026-12-28 from https://www-pub.iaea.org/mtcd/publications/pdf/te_1496_web.pdf"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.triso_uco_kernel",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/triso_uco_kernel.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "IAEA-TECDOC-1645 1250 degC and NUREG/CR-6844 1600 degC statements were retrieved for UO2 TRISO fuel. Those values are not applied to the UCO kernel because the retrieved pages discuss UO2 TRISO and later UCO tests separately.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "UO2 TRISO accident limit 1600 degC is not borrowed for the UCO kernel.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_uco_kernel.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 2720.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
+              "source_page_or_table": "IAEA-TECDOC-1674 Section 2.2, UCO solidus temperature; catalog data/materials/fuels/triso_uco_kernel.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Section 2.2, UCO solidus temperature; catalog data/materials/fuels/triso_uco_kernel.json melting_point_K",
+              "read_only": true,
+              "source_value": 2720.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.triso_buffer_pyc",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/triso_buffer_pyc.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_buffer_pyc.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3800.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
+              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, Buffer PyC density (1.05 g/cm^3); catalog data/materials/fuels/triso_buffer_pyc.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, Buffer PyC density (1.05 g/cm^3); catalog data/materials/fuels/triso_buffer_pyc.json melting_point_K",
+              "read_only": true,
+              "source_value": 3800.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.triso_ipyc",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/triso_ipyc.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_ipyc.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3800.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
+              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, IPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_ipyc.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, IPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_ipyc.json melting_point_K",
+              "read_only": true,
+              "source_value": 3800.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.triso_sic",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/triso_sic.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_sic.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3003.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
+              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, CVD SiC layer density (3.20 g/cm^3); catalog data/materials/fuels/triso_sic.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, CVD SiC layer density (3.20 g/cm^3); catalog data/materials/fuels/triso_sic.json melting_point_K",
+              "read_only": true,
+              "source_value": 3003.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.triso_opyc",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/triso_opyc.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "fuel.triso_opyc.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3800.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
+              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, OPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_opyc.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, OPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_opyc.json melting_point_K",
+              "read_only": true,
+              "source_value": 3800.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "fuel.flibe_uf4",
+      "th_role": "fuel",
+      "catalog_record": "data/materials/fuels/flibe_uf4.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited FLiBe-UF4 liquidus 732 K from the catalog. The fuel salt must remain above the liquidus, so this is a lower-bound freezing limit.",
+          "limits": [
+            {
+              "limit_id": "fuel.flibe_uf4.melting",
+              "kind": "liquidus",
+              "bound": "lower",
+              "value_K": 732.0,
+              "unit": "K",
+              "source_citation": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971)",
+              "source_page_or_table": "ORNL-TM-2316 Table 2.1, Liquidus temperature (732 K); catalog data/materials/fuels/flibe_uf4.json melting_point_K",
+              "hover_note": "Cantor et al. (1968, ORNL-TM-2316, Physical Properties of Molten-Salt Reactor Fuel, Coolant, and Flush Salts) and ORNL-4541 (1971); ORNL-TM-2316 Table 2.1, Liquidus temperature (732 K); catalog data/materials/fuels/flibe_uf4.json melting_point_K",
+              "read_only": true,
+              "source_value": 732.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.zircaloy_2",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/zircaloy_2.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "IAEA-TECDOC-1496 was retrieved and does not print a Zircaloy or ZIRLO Normal Operating waterside-corrosion temperature of 620-650 K outer or 700 K peak. Those approximate figures in the M4 approval record were not found in the retrieved TECDOC-1496 text and are not used.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "available",
+          "reason": "NRC 10 CFR 50.46(b)(1) peak cladding temperature, retrieved 2026-12-28.",
+          "limits": [
+            {
+              "limit_id": "clad.zircaloy_2.dba_pct",
+              "kind": "peak_cladding_temperature",
+              "bound": "upper",
+              "value_K": 1477.5944444444444,
+              "unit": "K",
+              "source_citation": "NRC 10 CFR 50.46 Acceptance criteria for emergency core cooling systems for light-water nuclear power reactors",
+              "source_page_or_table": "10 CFR 50.46(b)(1): The calculated maximum fuel element cladding temperature shall not exceed 2200 deg F. Applicability 50.46(a)(1)(i): BWR or PWR fueled with uranium oxide pellets within cylindrical zircaloy or ZIRLO cladding.",
+              "hover_note": "NRC 10 CFR 50.46 Acceptance criteria for emergency core cooling systems for light-water nuclear power reactors; 10 CFR 50.46(b)(1): The calculated maximum fuel element cladding temperature shall not exceed 2200 deg F. Applicability 50.46(a)(1)(i): BWR or PWR fueled with uranium oxide pellets within cylindrical zircaloy or ZIRLO cladding.",
+              "read_only": true,
+              "source_value": 2200.0,
+              "source_unit": "degF",
+              "conversion": "T_K = (T_degF - 32) * 5/9 + 273.15 = 1477.5944444444 K",
+              "applicability": "LWR zircaloy or ZIRLO cladding under 10 CFR 50.46"
+            }
+          ]
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.zircaloy_2.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 2098.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+              "source_page_or_table": "Section 6.2.1, Zircaloy-2/-4 thermophysical properties; catalog data/materials/clad_structure/zircaloy_2.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.2.1, Zircaloy-2/-4 thermophysical properties; catalog data/materials/clad_structure/zircaloy_2.json melting_point_K",
+              "read_only": true,
+              "source_value": 2098.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": [
+        {
+          "criterion_id": "clad.zircaloy_2.dba_ecr",
+          "kind": "maximum_cladding_oxidation",
+          "value": 0.17,
+          "unit": "fraction of cladding thickness before oxidation",
+          "source_citation": "NRC 10 CFR 50.46(b)(2)",
+          "source_page_or_table": "10 CFR 50.46(b)(2): calculated total oxidation of the cladding shall nowhere exceed 0.17 times the total cladding thickness before oxidation",
+          "hover_note": "NRC 10 CFR 50.46(b)(2): maximum cladding oxidation 0.17 (17 percent ECR). This is an oxidation criterion, not a temperature tier.",
+          "note": "Recorded as a related cited DBA criterion. M4-T12 temperature margins do not convert ECR into a temperature."
+        }
+      ]
+    },
+    {
+      "material_id": "clad.zircaloy_4",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/zircaloy_4.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "IAEA-TECDOC-1496 was retrieved and does not print a Zircaloy or ZIRLO Normal Operating waterside-corrosion temperature of 620-650 K outer or 700 K peak. Those approximate figures in the M4 approval record were not found in the retrieved TECDOC-1496 text and are not used.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "available",
+          "reason": "NRC 10 CFR 50.46(b)(1) peak cladding temperature, retrieved 2026-12-28.",
+          "limits": [
+            {
+              "limit_id": "clad.zircaloy_4.dba_pct",
+              "kind": "peak_cladding_temperature",
+              "bound": "upper",
+              "value_K": 1477.5944444444444,
+              "unit": "K",
+              "source_citation": "NRC 10 CFR 50.46 Acceptance criteria for emergency core cooling systems for light-water nuclear power reactors",
+              "source_page_or_table": "10 CFR 50.46(b)(1): The calculated maximum fuel element cladding temperature shall not exceed 2200 deg F. Applicability 50.46(a)(1)(i): BWR or PWR fueled with uranium oxide pellets within cylindrical zircaloy or ZIRLO cladding.",
+              "hover_note": "NRC 10 CFR 50.46 Acceptance criteria for emergency core cooling systems for light-water nuclear power reactors; 10 CFR 50.46(b)(1): The calculated maximum fuel element cladding temperature shall not exceed 2200 deg F. Applicability 50.46(a)(1)(i): BWR or PWR fueled with uranium oxide pellets within cylindrical zircaloy or ZIRLO cladding.",
+              "read_only": true,
+              "source_value": 2200.0,
+              "source_unit": "degF",
+              "conversion": "T_K = (T_degF - 32) * 5/9 + 273.15 = 1477.5944444444 K",
+              "applicability": "LWR zircaloy or ZIRLO cladding under 10 CFR 50.46"
+            }
+          ]
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.zircaloy_4.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 2098.0,
+              "unit": "K",
+              "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
+              "source_page_or_table": "Section 6.2.1, Zircaloy-4 thermophysical properties; catalog data/materials/clad_structure/zircaloy_4.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.2.1, Zircaloy-4 thermophysical properties; catalog data/materials/clad_structure/zircaloy_4.json melting_point_K",
+              "read_only": true,
+              "source_value": 2098.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "retrieved_cross_check": "IAEA-TECDOC-1496 Section 6.2.1.3 prints the MATPRO low-oxygen Zircaloy-O solidus Tsol = 2098 + 1150 y for y < 0.1 (Eq. 7). The catalog melting_point_K is 2098.0 K."
+            }
+          ]
+        }
+      },
+      "related_criteria": [
+        {
+          "criterion_id": "clad.zircaloy_4.dba_ecr",
+          "kind": "maximum_cladding_oxidation",
+          "value": 0.17,
+          "unit": "fraction of cladding thickness before oxidation",
+          "source_citation": "NRC 10 CFR 50.46(b)(2)",
+          "source_page_or_table": "10 CFR 50.46(b)(2): calculated total oxidation of the cladding shall nowhere exceed 0.17 times the total cladding thickness before oxidation",
+          "hover_note": "NRC 10 CFR 50.46(b)(2): maximum cladding oxidation 0.17 (17 percent ECR). This is an oxidation criterion, not a temperature tier.",
+          "note": "Recorded as a related cited DBA criterion. M4-T12 temperature margins do not convert ECR into a temperature."
+        }
+      ]
+    },
+    {
+      "material_id": "clad.zirlo",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/zirlo.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "IAEA-TECDOC-1496 was retrieved and does not print a Zircaloy or ZIRLO Normal Operating waterside-corrosion temperature of 620-650 K outer or 700 K peak. Those approximate figures in the M4 approval record were not found in the retrieved TECDOC-1496 text and are not used.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "available",
+          "reason": "NRC 10 CFR 50.46(b)(1) peak cladding temperature, retrieved 2026-12-28.",
+          "limits": [
+            {
+              "limit_id": "clad.zirlo.dba_pct",
+              "kind": "peak_cladding_temperature",
+              "bound": "upper",
+              "value_K": 1477.5944444444444,
+              "unit": "K",
+              "source_citation": "NRC 10 CFR 50.46 Acceptance criteria for emergency core cooling systems for light-water nuclear power reactors",
+              "source_page_or_table": "10 CFR 50.46(b)(1): The calculated maximum fuel element cladding temperature shall not exceed 2200 deg F. Applicability 50.46(a)(1)(i): BWR or PWR fueled with uranium oxide pellets within cylindrical zircaloy or ZIRLO cladding.",
+              "hover_note": "NRC 10 CFR 50.46 Acceptance criteria for emergency core cooling systems for light-water nuclear power reactors; 10 CFR 50.46(b)(1): The calculated maximum fuel element cladding temperature shall not exceed 2200 deg F. Applicability 50.46(a)(1)(i): BWR or PWR fueled with uranium oxide pellets within cylindrical zircaloy or ZIRLO cladding.",
+              "read_only": true,
+              "source_value": 2200.0,
+              "source_unit": "degF",
+              "conversion": "T_K = (T_degF - 32) * 5/9 + 273.15 = 1477.5944444444 K",
+              "applicability": "LWR zircaloy or ZIRLO cladding under 10 CFR 50.46"
+            }
+          ]
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.zirlo.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 2098.0,
+              "unit": "K",
+              "source_citation": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO)",
+              "source_page_or_table": "NUREG/CR-7024 Section 2; catalog data/materials/clad_structure/zirlo.json melting_point_K",
+              "hover_note": "ASTM B350/B811 and NUREG/CR-7024 (Geelhood et al., 2011, Material Property Correlations: Comparisons between FRAPCON-3.4, FRAPTRAN 1.4, and MATPRO); NUREG/CR-7024 Section 2; catalog data/materials/clad_structure/zirlo.json melting_point_K",
+              "read_only": true,
+              "source_value": 2098.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": [
+        {
+          "criterion_id": "clad.zirlo.dba_ecr",
+          "kind": "maximum_cladding_oxidation",
+          "value": 0.17,
+          "unit": "fraction of cladding thickness before oxidation",
+          "source_citation": "NRC 10 CFR 50.46(b)(2)",
+          "source_page_or_table": "10 CFR 50.46(b)(2): calculated total oxidation of the cladding shall nowhere exceed 0.17 times the total cladding thickness before oxidation",
+          "hover_note": "NRC 10 CFR 50.46(b)(2): maximum cladding oxidation 0.17 (17 percent ECR). This is an oxidation criterion, not a temperature tier.",
+          "note": "Recorded as a related cited DBA criterion. M4-T12 temperature margins do not convert ECR into a temperature."
+        }
+      ]
+    },
+    {
+      "material_id": "clad.m5",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/m5.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for M5 cladding.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "10 CFR 50.46(a)(1)(i) names cylindrical zircaloy or ZIRLO cladding. M5 is not named in the retrieved regulation text, so the 2200 deg F PCT is not applied.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.m5.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 2110.0,
+              "unit": "K",
+              "source_citation": "ASTM B350/B811 and Mardon et al. (2000, ASTM STP 1354:505-524, Influence of Composition and Fabrication Process on Out-of-Pile and In-Pile Properties of M5 Alloy)",
+              "source_page_or_table": "ASTM STP 1354 Section 2; catalog data/materials/clad_structure/m5.json melting_point_K",
+              "hover_note": "ASTM B350/B811 and Mardon et al. (2000, ASTM STP 1354:505-524, Influence of Composition and Fabrication Process on Out-of-Pile and In-Pile Properties of M5 Alloy); ASTM STP 1354 Section 2; catalog data/materials/clad_structure/m5.json melting_point_K",
+              "read_only": true,
+              "source_value": 2110.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.ht9",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/ht9.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved INL/CON-23-71326 lists HT-9 among materials identified for future Division 5 incorporation, not as a current Class A material. No HT-9 Division 5 temperature limit is used.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.ht9.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1700.0,
+              "unit": "K",
+              "source_citation": "Leibowitz and Blomquist (1988, Int. J. Thermophys. 9(5):873-883, Thermal conductivity and thermal expansion of stainless steels D9 and HT9)",
+              "source_page_or_table": "Table II, Thermal expansion and density of HT9; catalog data/materials/clad_structure/ht9.json melting_point_K",
+              "hover_note": "Leibowitz and Blomquist (1988, Int. J. Thermophys. 9(5):873-883, Thermal conductivity and thermal expansion of stainless steels D9 and HT9); Table II, Thermal expansion and density of HT9; catalog data/materials/clad_structure/ht9.json melting_point_K",
+              "read_only": true,
+              "source_value": 1700.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.hastelloy_n",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/hastelloy_n.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved Messner IAEA 2022 slides list Hastelloy N as a missing Division 5 material. No Hastelloy-N Division 5 temperature limit is used.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.hastelloy_n.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1573.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program)",
+              "source_page_or_table": "ORNL-4541 solidus temperature (1573 K); catalog data/materials/clad_structure/hastelloy_n.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part B (SB-575 UNS N10003) and ORNL-4541 (1971, Molten-Salt Reactor Program); ORNL-4541 solidus temperature (1573 K); catalog data/materials/clad_structure/hastelloy_n.json melting_point_K",
+              "read_only": true,
+              "source_value": 1573.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.ss304",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/ss304.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.ss304.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1673.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+              "source_page_or_table": "Table TCD Group J (18Cr-8Ni) and IAEA-TECDOC-1496 Sec. 6.4; catalog data/materials/clad_structure/ss304.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM); Table TCD Group J (18Cr-8Ni) and IAEA-TECDOC-1496 Sec. 6.4; catalog data/materials/clad_structure/ss304.json melting_point_K",
+              "read_only": true,
+              "source_value": 1673.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.ss304l",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/ss304l.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.ss304l.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1673.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+              "source_page_or_table": "Table TCD Group J (18Cr-8Ni); catalog data/materials/clad_structure/ss304l.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM); Table TCD Group J (18Cr-8Ni); catalog data/materials/clad_structure/ss304l.json melting_point_K",
+              "read_only": true,
+              "source_value": 1673.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.ss316",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/ss316.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.ss316.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1648.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+              "source_page_or_table": "Table TCD Group K (16Cr-12Ni-2Mo) and IAEA-TECDOC-1496 Sec. 6.4; catalog data/materials/clad_structure/ss316.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM); Table TCD Group K (16Cr-12Ni-2Mo) and IAEA-TECDOC-1496 Sec. 6.4; catalog data/materials/clad_structure/ss316.json melting_point_K",
+              "read_only": true,
+              "source_value": 1648.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.ss316l",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/ss316l.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.ss316l.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1648.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+              "source_page_or_table": "Table TCD Group K (16Cr-12Ni-2Mo); catalog data/materials/clad_structure/ss316l.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM); Table TCD Group K (16Cr-12Ni-2Mo); catalog data/materials/clad_structure/ss316l.json melting_point_K",
+              "read_only": true,
+              "source_value": 1648.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.inconel_600",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/inconel_600.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.inconel_600.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1627.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+              "source_page_or_table": "Table TCD / TE-4 (UNS N06600); catalog data/materials/clad_structure/inconel_600.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM); Table TCD / TE-4 (UNS N06600); catalog data/materials/clad_structure/inconel_600.json melting_point_K",
+              "read_only": true,
+              "source_value": 1627.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.inconel_718",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/inconel_718.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.inconel_718.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1533.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM)",
+              "source_page_or_table": "Table TCD / TE-4 (UNS N07718); catalog data/materials/clad_structure/inconel_718.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part D (Properties - Metric, Tables TCD and TM); Table TCD / TE-4 (UNS N07718); catalog data/materials/clad_structure/inconel_718.json melting_point_K",
+              "read_only": true,
+              "source_value": 1533.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.sa508_gr3",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/sa508_gr3.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.sa508_gr3.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1783.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+              "source_page_or_table": "Low-alloy Mn-Mo-Ni steel solidus; catalog data/materials/clad_structure/sa508_gr3.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B); Low-alloy Mn-Mo-Ni steel solidus; catalog data/materials/clad_structure/sa508_gr3.json melting_point_K",
+              "read_only": true,
+              "source_value": 1783.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.sa533b_cl1",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/sa533b_cl1.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.sa533b_cl1.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 1783.0,
+              "unit": "K",
+              "source_citation": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B)",
+              "source_page_or_table": "Low-alloy Mn-Mo-Ni steel solidus; catalog data/materials/clad_structure/sa533b_cl1.json melting_point_K",
+              "hover_note": "ASME BPVC Section II Part A (Ferrous Material Specifications) and Part D (Table TCD Group B); Low-alloy Mn-Mo-Ni steel solidus; catalog data/materials/clad_structure/sa533b_cl1.json melting_point_K",
+              "read_only": true,
+              "source_value": 1783.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "clad.sic_sic",
+      "th_role": "clad",
+      "catalog_record": "data/materials/clad_structure/sic_sic.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "clad.sic_sic.melting",
+              "kind": "melting",
+              "bound": "upper",
+              "value_K": 3003.0,
+              "unit": "K",
+              "source_citation": "Snead et al. (2007, J. Nucl. Mater. 371(1-3):329-377, Handbook of SiC properties for fuel performance modeling)",
+              "source_page_or_table": "Section 3.1, Decomposition temperature of SiC (3003 K); catalog data/materials/clad_structure/sic_sic.json melting_point_K",
+              "hover_note": "Snead et al. (2007, J. Nucl. Mater. 371(1-3):329-377, Handbook of SiC properties for fuel performance modeling); Section 3.1, Decomposition temperature of SiC (3003 K); catalog data/materials/clad_structure/sic_sic.json melting_point_K",
+              "read_only": true,
+              "source_value": 3003.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.h2o",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/h2o.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "partial",
+          "reason": "Boiling is the pressure-dependent saturation temperature from M4-T04. No catalog freezing or melting point is recorded, and IAPWS freezing-point tables were not retrieved for this ticket.",
+          "limits": [
+            {
+              "limit_id": "coolant.h2o.boiling_saturation",
+              "kind": "boiling",
+              "bound": "upper",
+              "unit": "K",
+              "pressure_dependent": true,
+              "evaluation": "physics.thermal_hydraulics.coolant_properties.saturation_temperature_K",
+              "source_citation": "IAPWS saturation temperature evaluated live by M4-T04 saturation_temperature_K; boiling is pressure-dependent and is not a single catalog temperature",
+              "source_page_or_table": "M4-T04 coolant_properties.saturation_temperature_K; docs/M4_T04_Coolant_Properties.md",
+              "hover_note": "Boiling limit is the saturation temperature at the local pressure, computed by M4-T04 saturation_temperature_K. No single boiling temperature is stored.",
+              "read_only": true
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.d2o",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/d2o.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "partial",
+          "reason": "Boiling is the pressure-dependent saturation temperature from M4-T04. No catalog freezing or melting point is recorded, and IAPWS freezing-point tables were not retrieved for this ticket.",
+          "limits": [
+            {
+              "limit_id": "coolant.d2o.boiling_saturation",
+              "kind": "boiling",
+              "bound": "upper",
+              "unit": "K",
+              "pressure_dependent": true,
+              "evaluation": "physics.thermal_hydraulics.coolant_properties.saturation_temperature_K",
+              "source_citation": "IAPWS saturation temperature evaluated live by M4-T04 saturation_temperature_K; boiling is pressure-dependent and is not a single catalog temperature",
+              "source_page_or_table": "M4-T04 coolant_properties.saturation_temperature_K; docs/M4_T04_Coolant_Properties.md",
+              "hover_note": "Boiling limit is the saturation temperature at the local pressure, computed by M4-T04 saturation_temperature_K. No single boiling temperature is stored.",
+              "read_only": true
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.helium",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/helium.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "data_gap",
+          "reason": "Catalog records for helium and CO2/sCO2 have no melting or boiling point. Cryogenic phase-change temperatures were not retrieved and are not invented.",
+          "limits": []
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.co2_sco2",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/co2_sco2.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "data_gap",
+          "reason": "Catalog records for helium and CO2/sCO2 have no melting or boiling point. Cryogenic phase-change temperatures were not retrieved and are not invented.",
+          "limits": []
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.sodium",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/sodium.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "coolant.sodium.melting",
+              "kind": "freezing",
+              "bound": "lower",
+              "value_K": 370.98,
+              "unit": "K",
+              "source_citation": "Fink and Leibowitz (1995, ANL-RE-95/2, Thermodynamic and Transport Properties of Sodium Liquid and Vapor)",
+              "source_page_or_table": "Table 1, Melting point of Na (370.98 K); catalog data/materials/coolants/sodium.json melting_point_K",
+              "hover_note": "Fink and Leibowitz (1995, ANL-RE-95/2, Thermodynamic and Transport Properties of Sodium Liquid and Vapor); Table 1, Melting point of Na (370.98 K); catalog data/materials/coolants/sodium.json melting_point_K",
+              "read_only": true,
+              "source_value": 370.98,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            },
+            {
+              "limit_id": "coolant.sodium.boiling",
+              "kind": "boiling",
+              "bound": "upper",
+              "value_K": 1154.7,
+              "unit": "K",
+              "source_citation": "Fink and Leibowitz (1995, ANL-RE-95/2, Thermodynamic and Transport Properties of Sodium Liquid and Vapor)",
+              "source_page_or_table": "Table 1, Normal boiling point of Na (1154.7 K at 0.101325 MPa); catalog data/materials/coolants/sodium.json boiling_point_K",
+              "hover_note": "Fink and Leibowitz (1995, ANL-RE-95/2, Thermodynamic and Transport Properties of Sodium Liquid and Vapor); Table 1, Normal boiling point of Na (1154.7 K at 0.101325 MPa); catalog data/materials/coolants/sodium.json boiling_point_K",
+              "read_only": true,
+              "source_value": 1154.7,
+              "source_unit": "K"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.lead",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/lead.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "OECD-NEA (2015) NEA No. 7268 was retrieved. Chapter 1 states a high steel corrosion rate above 773 K (~500 degC). That statement is not a single cited Normal Operating temperature limit of 773-823 K, and 823 K was not found as a corrosion operating limit in the retrieved handbook.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "coolant.lead.melting",
+              "kind": "freezing",
+              "bound": "lower",
+              "value_K": 600.6,
+              "unit": "K",
+              "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+              "source_page_or_table": "Chapter 2, Eq. 2.1 (600.6 K); catalog data/materials/coolants/lead.json melting_point_K",
+              "hover_note": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies); Chapter 2, Eq. 2.1 (600.6 K); catalog data/materials/coolants/lead.json melting_point_K",
+              "read_only": true,
+              "source_value": 600.6,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            },
+            {
+              "limit_id": "coolant.lead.boiling",
+              "kind": "boiling",
+              "bound": "upper",
+              "value_K": 2021.0,
+              "unit": "K",
+              "source_citation": "OECD-NEA (2015), Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies, NEA No. 7268",
+              "source_page_or_table": "Chapter 2, Section 2.6.1, Eq. (2.7), T_B,0(Pb) = 2021 +/- 3 K at normal pressure; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
+              "hover_note": "OECD-NEA (2015), Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies, NEA No. 7268; Chapter 2, Section 2.6.1, Eq. (2.7), T_B,0(Pb) = 2021 +/- 3 K at normal pressure; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
+              "read_only": true,
+              "source_value": 2021.0,
+              "source_unit": "K"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.lbe",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/lbe.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "OECD-NEA (2015) NEA No. 7268 was retrieved. Chapter 1 states a high steel corrosion rate above 773 K (~500 degC). That statement is not a single cited Normal Operating temperature limit of 773-823 K, and 823 K was not found as a corrosion operating limit in the retrieved handbook.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "coolant.lbe.melting",
+              "kind": "freezing",
+              "bound": "lower",
+              "value_K": 398.0,
+              "unit": "K",
+              "source_citation": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies)",
+              "source_page_or_table": "Chapter 2, Eq. 2.1 (398 K); catalog data/materials/coolants/lbe.json melting_point_K",
+              "hover_note": "OECD-NEA (2015, NEA No. 7268, Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies); Chapter 2, Eq. 2.1 (398 K); catalog data/materials/coolants/lbe.json melting_point_K",
+              "read_only": true,
+              "source_value": 398.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            },
+            {
+              "limit_id": "coolant.lbe.boiling",
+              "kind": "boiling",
+              "bound": "upper",
+              "value_K": 1927.0,
+              "unit": "K",
+              "source_citation": "OECD-NEA (2015), Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies, NEA No. 7268",
+              "source_page_or_table": "Chapter 2, Section 2.6.3, Eq. (2.9), T_B,0(LBE) = 1927 +/- 16 K at normal pressure; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
+              "hover_note": "OECD-NEA (2015), Handbook on Lead-bismuth Eutectic Alloy and Lead Properties, Materials Compatibility, Thermal-hydraulics and Technologies, NEA No. 7268; Chapter 2, Section 2.6.3, Eq. (2.9), T_B,0(LBE) = 1927 +/- 16 K at normal pressure; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
+              "read_only": true,
+              "source_value": 1927.0,
+              "source_unit": "K"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.nak_78",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/nak_78.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "coolant.nak_78.melting",
+              "kind": "freezing",
+              "bound": "lower",
+              "value_K": 260.5,
+              "unit": "K",
+              "source_citation": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach)",
+              "source_page_or_table": "Chapter 1, Melting point of NaK-78 (260.5 K); catalog data/materials/coolants/nak_78.json melting_point_K",
+              "hover_note": "Foust, O.J. (1972, Sodium-NaK Engineering Handbook, Vol. 1, Gordon and Breach); Chapter 1, Melting point of NaK-78 (260.5 K); catalog data/materials/coolants/nak_78.json melting_point_K",
+              "read_only": true,
+              "source_value": 260.5,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            },
+            {
+              "limit_id": "coolant.nak_78.boiling",
+              "kind": "boiling",
+              "bound": "upper",
+              "value_K": 1058.15,
+              "unit": "K",
+              "source_citation": "Foust, O.J. (1972), Sodium-NaK Engineering Handbook, Vol. 1",
+              "source_page_or_table": "Chapter 1, eutectic NaK-78 boiling point 785 degC (estimate); 785 degC = 1058.15 K; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
+              "hover_note": "Foust, O.J. (1972), Sodium-NaK Engineering Handbook, Vol. 1; Chapter 1, eutectic NaK-78 boiling point 785 degC (estimate); 785 degC = 1058.15 K; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
+              "read_only": true,
+              "source_value": 1058.15,
+              "source_unit": "K",
+              "estimate": true
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.flibe",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/flibe.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "coolant.flibe.melting",
+              "kind": "freezing",
+              "bound": "lower",
+              "value_K": 732.0,
+              "unit": "K",
+              "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+              "source_page_or_table": "Table 3, Melting point of FLiBe (732 K); catalog data/materials/coolants/flibe.json melting_point_K",
+              "hover_note": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor); Table 3, Melting point of FLiBe (732 K); catalog data/materials/coolants/flibe.json melting_point_K",
+              "read_only": true,
+              "source_value": 732.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    },
+    {
+      "material_id": "coolant.flinak",
+      "th_role": "coolant",
+      "catalog_record": "data/materials/coolants/flinak.json",
+      "tiers": {
+        "normal_operating": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved.",
+          "limits": []
+        },
+        "design_basis_accident": {
+          "status": "data_gap",
+          "reason": "No retrieved cited Design-Basis Accident temperature limit for this material.",
+          "limits": []
+        },
+        "melting_boiling_freezing": {
+          "status": "available",
+          "reason": "Cited melting, boiling or freezing values from the catalog or M4-T06.",
+          "limits": [
+            {
+              "limit_id": "coolant.flinak.melting",
+              "kind": "freezing",
+              "bound": "lower",
+              "value_K": 727.0,
+              "unit": "K",
+              "source_citation": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor)",
+              "source_page_or_table": "Table 3, Melting point of FLiNaK (727 K); catalog data/materials/coolants/flinak.json melting_point_K",
+              "hover_note": "Williams, Toth, and Clarno (2006, ORNL/TM-2006/12, Assessment of Candidate Molten Salt Coolants for the Advanced High-Temperature Reactor); Table 3, Melting point of FLiNaK (727 K); catalog data/materials/coolants/flinak.json melting_point_K",
+              "read_only": true,
+              "source_value": 727.0,
+              "source_unit": "K",
+              "applicability": "catalog cited melting, solidus or liquidus temperature"
+            }
+          ]
+        }
+      },
+      "related_criteria": []
+    }
+  ],
+  "data_gaps": [
+    {
+      "material_id": "fuel.uo2",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "IAEA-TECDOC-1496 Section 6.1.1.12 recommends fresh UO2 melting 3120 +/- 30 K and states that Adamson et al. concluded the burnup effect on melting is not large. The TECDOC does not recommend a burnup-adjusted Normal Operating melting temperature. No other retrieved Normal Operating UO2 temperature limit."
+    },
+    {
+      "material_id": "fuel.uo2",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "10 CFR 50.46(b)(1) is a cladding peak-temperature criterion, not a UO2 fuel temperature limit. No retrieved cited UO2 DBA temperature limit."
+    },
+    {
+      "material_id": "fuel.mox",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.mox",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.u10zr",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.u10zr",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.uc",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.uc",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.un",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.un",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.triso_uco_kernel",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "IAEA-TECDOC-1645 1250 degC and NUREG/CR-6844 1600 degC statements were retrieved for UO2 TRISO fuel. Those values are not applied to the UCO kernel because the retrieved pages discuss UO2 TRISO and later UCO tests separately."
+    },
+    {
+      "material_id": "fuel.triso_uco_kernel",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "UO2 TRISO accident limit 1600 degC is not borrowed for the UCO kernel."
+    },
+    {
+      "material_id": "fuel.triso_buffer_pyc",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.triso_buffer_pyc",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.triso_ipyc",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.triso_ipyc",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.triso_sic",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.triso_sic",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.triso_opyc",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.triso_opyc",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "fuel.flibe_uf4",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "fuel.flibe_uf4",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.zircaloy_2",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "IAEA-TECDOC-1496 was retrieved and does not print a Zircaloy or ZIRLO Normal Operating waterside-corrosion temperature of 620-650 K outer or 700 K peak. Those approximate figures in the M4 approval record were not found in the retrieved TECDOC-1496 text and are not used."
+    },
+    {
+      "material_id": "clad.zircaloy_4",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "IAEA-TECDOC-1496 was retrieved and does not print a Zircaloy or ZIRLO Normal Operating waterside-corrosion temperature of 620-650 K outer or 700 K peak. Those approximate figures in the M4 approval record were not found in the retrieved TECDOC-1496 text and are not used."
+    },
+    {
+      "material_id": "clad.zirlo",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "IAEA-TECDOC-1496 was retrieved and does not print a Zircaloy or ZIRLO Normal Operating waterside-corrosion temperature of 620-650 K outer or 700 K peak. Those approximate figures in the M4 approval record were not found in the retrieved TECDOC-1496 text and are not used."
+    },
+    {
+      "material_id": "clad.m5",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for M5 cladding."
+    },
+    {
+      "material_id": "clad.m5",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "10 CFR 50.46(a)(1)(i) names cylindrical zircaloy or ZIRLO cladding. M5 is not named in the retrieved regulation text, so the 2200 deg F PCT is not applied."
+    },
+    {
+      "material_id": "clad.ht9",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved INL/CON-23-71326 lists HT-9 among materials identified for future Division 5 incorporation, not as a current Class A material. No HT-9 Division 5 temperature limit is used."
+    },
+    {
+      "material_id": "clad.ht9",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.hastelloy_n",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved Messner IAEA 2022 slides list Hastelloy N as a missing Division 5 material. No Hastelloy-N Division 5 temperature limit is used."
+    },
+    {
+      "material_id": "clad.hastelloy_n",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.ss304",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed."
+    },
+    {
+      "material_id": "clad.ss304",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.ss304l",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed."
+    },
+    {
+      "material_id": "clad.ss304l",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.ss316",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed."
+    },
+    {
+      "material_id": "clad.ss316",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.ss316l",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "ASME BPVC Section III Division 5 was not retrieved. Retrieved ANL-21/27 (OSTI 1804300) and the Messner IAEA 2022 slides print Class A limits for Type 316H and 304H, not for catalog Type 316, 316L, 304 or 304L. Those H-grade values are not borrowed."
+    },
+    {
+      "material_id": "clad.ss316l",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.inconel_600",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "clad.inconel_600",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.inconel_718",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "clad.inconel_718",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.sa508_gr3",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "clad.sa508_gr3",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.sa533b_cl1",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "clad.sa533b_cl1",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "clad.sic_sic",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "clad.sic_sic",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.h2o",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.h2o",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.h2o",
+      "tier": "melting_boiling_freezing",
+      "status": "partial",
+      "reason": "Boiling is the pressure-dependent saturation temperature from M4-T04. No catalog freezing or melting point is recorded, and IAPWS freezing-point tables were not retrieved for this ticket."
+    },
+    {
+      "material_id": "coolant.d2o",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.d2o",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.d2o",
+      "tier": "melting_boiling_freezing",
+      "status": "partial",
+      "reason": "Boiling is the pressure-dependent saturation temperature from M4-T04. No catalog freezing or melting point is recorded, and IAPWS freezing-point tables were not retrieved for this ticket."
+    },
+    {
+      "material_id": "coolant.helium",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.helium",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.helium",
+      "tier": "melting_boiling_freezing",
+      "status": "data_gap",
+      "reason": "Catalog records for helium and CO2/sCO2 have no melting or boiling point. Cryogenic phase-change temperatures were not retrieved and are not invented."
+    },
+    {
+      "material_id": "coolant.co2_sco2",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.co2_sco2",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.co2_sco2",
+      "tier": "melting_boiling_freezing",
+      "status": "data_gap",
+      "reason": "Catalog records for helium and CO2/sCO2 have no melting or boiling point. Cryogenic phase-change temperatures were not retrieved and are not invented."
+    },
+    {
+      "material_id": "coolant.sodium",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.sodium",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.lead",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "OECD-NEA (2015) NEA No. 7268 was retrieved. Chapter 1 states a high steel corrosion rate above 773 K (~500 degC). That statement is not a single cited Normal Operating temperature limit of 773-823 K, and 823 K was not found as a corrosion operating limit in the retrieved handbook."
+    },
+    {
+      "material_id": "coolant.lead",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.lbe",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "OECD-NEA (2015) NEA No. 7268 was retrieved. Chapter 1 states a high steel corrosion rate above 773 K (~500 degC). That statement is not a single cited Normal Operating temperature limit of 773-823 K, and 823 K was not found as a corrosion operating limit in the retrieved handbook."
+    },
+    {
+      "material_id": "coolant.lbe",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.nak_78",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.nak_78",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.flibe",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.flibe",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    },
+    {
+      "material_id": "coolant.flinak",
+      "tier": "normal_operating",
+      "status": "data_gap",
+      "reason": "No retrieved cited Normal Operating temperature limit for this material. IAEA-TECDOC-1496 was retrieved and does not print a Normal Operating temperature limit for this material. ASME BPVC Section III Division 5 was not retrieved."
+    },
+    {
+      "material_id": "coolant.flinak",
+      "tier": "design_basis_accident",
+      "status": "data_gap",
+      "reason": "No retrieved cited Design-Basis Accident temperature limit for this material."
+    }
+  ]
+}

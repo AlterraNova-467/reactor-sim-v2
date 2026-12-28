@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/thermal_limits.schema.json",
+  "title": "Reactor Sim v2 built-in cited 3-tier thermal limits",
+  "description": "Schema for data/thermal_hydraulics/limits/thermal_limits.json (M4-T12). Built-in cited read-only Normal Operating, Design-Basis Accident and Melting/Boiling/Freezing limits, with data gaps recorded where a cited value was not retrieved.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_id",
+    "record_type",
+    "ticket",
+    "date_added",
+    "default_active_tier",
+    "tiers",
+    "read_only",
+    "user_override_policy",
+    "margin_definition",
+    "source_citation",
+    "source_page_or_table",
+    "retrieved_sources",
+    "dnbr_mcpr_limits",
+    "materials",
+    "data_gaps"
+  ],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "record_id": {"const": "thermal_limits_3_tier"},
+    "record_type": {"const": "thermal_limits_3_tier"},
+    "ticket": {"const": "M4-T12"},
+    "date_added": {"type": "string"},
+    "default_active_tier": {"const": "normal_operating"},
+    "tiers": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {"enum": ["normal_operating", "design_basis_accident", "melting_boiling_freezing"]}
+    },
+    "read_only": {"const": true},
+    "user_override_policy": {"type": "string", "minLength": 1},
+    "margin_definition": {
+      "type": "object",
+      "required": [
+        "temperature_unit",
+        "upper_bound_difference",
+        "upper_bound_percent",
+        "lower_bound_difference",
+        "lower_bound_percent",
+        "percent_definition",
+        "dnbr_mcpr_difference",
+        "dnbr_mcpr_percent",
+        "positive_margin_means"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "temperature_unit": {"const": "K"},
+        "upper_bound_difference": {"type": "string", "minLength": 1},
+        "upper_bound_percent": {"type": "string", "minLength": 1},
+        "lower_bound_difference": {"type": "string", "minLength": 1},
+        "lower_bound_percent": {"type": "string", "minLength": 1},
+        "percent_definition": {"type": "string", "minLength": 1},
+        "dnbr_mcpr_difference": {"type": "string", "minLength": 1},
+        "dnbr_mcpr_percent": {"type": "string", "minLength": 1},
+        "positive_margin_means": {"type": "string", "minLength": 1}
+      }
+    },
+    "source_citation": {"type": "string", "minLength": 1},
+    "source_page_or_table": {"type": "string", "minLength": 1},
+    "retrieved_sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "url", "retrieved", "used_values"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "url": {"type": "string", "minLength": 1},
+          "retrieved": {"type": "string", "minLength": 1},
+          "used_values": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "dnbr_mcpr_limits": {
+      "type": "object",
+      "required": ["reuse", "identifiers", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "reuse": {"type": "string", "minLength": 1},
+        "identifiers": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "note": {"type": "string", "minLength": 1}
+      }
+    },
+    "materials": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/material_limits"}},
+    "data_gaps": {"type": "array", "items": {"$ref": "#/$defs/data_gap"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "limit": {
+      "type": "object",
+      "required": [
+        "limit_id",
+        "kind",
+        "bound",
+        "unit",
+        "source_citation",
+        "source_page_or_table",
+        "hover_note",
+        "read_only"
+      ],
+      "properties": {
+        "limit_id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "bound": {"enum": ["upper", "lower"]},
+        "value_K": {"type": "number"},
+        "unit": {"const": "K"},
+        "source_citation": {"type": "string", "minLength": 1},
+        "source_page_or_table": {"type": "string", "minLength": 1},
+        "hover_note": {"type": "string", "minLength": 1},
+        "read_only": {"const": true},
+        "source_value": {"type": "number"},
+        "source_unit": {"type": "string", "minLength": 1},
+        "conversion": {"type": "string", "minLength": 1},
+        "applicability": {"type": "string", "minLength": 1},
+        "retrieved_cross_check": {"type": "string", "minLength": 1},
+        "pressure_dependent": {"type": "boolean"},
+        "evaluation": {"type": "string", "minLength": 1},
+        "estimate": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "tier": {
+      "type": "object",
+      "required": ["status", "reason", "limits"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"enum": ["available", "partial", "data_gap"]},
+        "reason": {"type": "string", "minLength": 1},
+        "limits": {"type": "array", "items": {"$ref": "#/$defs/limit"}}
+      }
+    },
+    "related_criterion": {
+      "type": "object",
+      "required": [
+        "criterion_id",
+        "kind",
+        "value",
+        "unit",
+        "source_citation",
+        "source_page_or_table",
+        "hover_note",
+        "note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "value": {"type": "number"},
+        "unit": {"type": "string", "minLength": 1},
+        "source_citation": {"type": "string", "minLength": 1},
+        "source_page_or_table": {"type": "string", "minLength": 1},
+        "hover_note": {"type": "string", "minLength": 1},
+        "note": {"type": "string", "minLength": 1}
+      }
+    },
+    "material_limits": {
+      "type": "object",
+      "required": ["material_id", "th_role", "catalog_record", "tiers", "related_criteria"],
+      "additionalProperties": false,
+      "properties": {
+        "material_id": {"type": "string", "minLength": 1},
+        "th_role": {"enum": ["fuel", "clad", "coolant"]},
+        "catalog_record": {"type": "string", "minLength": 1},
+        "tiers": {
+          "type": "object",
+          "required": ["normal_operating", "design_basis_accident", "melting_boiling_freezing"],
+          "additionalProperties": false,
+          "properties": {
+            "normal_operating": {"$ref": "#/$defs/tier"},
+            "design_basis_accident": {"$ref": "#/$defs/tier"},
+            "melting_boiling_freezing": {"$ref": "#/$defs/tier"}
+          }
+        },
+        "related_criteria": {"type": "array", "items": {"$ref": "#/$defs/related_criterion"}}
+      }
+    },
+    "data_gap": {
+      "type": "object",
+      "required": ["material_id", "tier", "status", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "material_id": {"type": "string", "minLength": 1},
+        "tier": {"enum": ["normal_operating", "design_basis_accident", "melting_boiling_freezing"]},
+        "status": {"enum": ["data_gap", "partial"]},
+        "reason": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
