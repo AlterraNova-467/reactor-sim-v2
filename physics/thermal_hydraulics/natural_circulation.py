@@ -27,8 +27,9 @@ from density, beta = -(1/rho) d rho / dT, not from a tabulated expansion coeffic
 Friction, form-loss, elevation and parallel-channel solvers are reused from
 physics/thermal_hydraulics/friction.py. Forced-convection Nu_F reuses M4-T05
 single_phase_nusselt for H2O and D2O and M4-T06 liquid_metal_nusselt for Na, Pb, LBE
-and NaK-78. Gas and molten-salt Nu_F belong to M4-T07, which is not on this main, so
-those Nu_F evaluations are refused.
+and NaK-78. Gas Nu_F reuses M4-T07 gas_nusselt for He and CO2/sCO2. Molten-salt Nu_F
+reuses M4-T07 molten_salt_nusselt for FLiBe and FLiNaK. FLiBe-UF4 keeps the T07
+property refusal.
 
 Out-of-range rule: evaluate the cited expression, flag out_of_validity_range with
 correlation, variable, value and cited range, and set usable_for_final_margins False.
@@ -63,6 +64,7 @@ from physics.thermal_hydraulics.friction import (
     friction_pressure_drop_Pa,
     solve_parallel_channel_flow,
 )
+from physics.thermal_hydraulics.gas_regime import gas_nusselt
 from physics.thermal_hydraulics.inputs import (
     MissingTHInputError,
     require_form_loss_coefficients,
@@ -73,6 +75,7 @@ from physics.thermal_hydraulics.liquid_metal import (
     LIQUID_METAL_COOLANTS,
     liquid_metal_nusselt,
 )
+from physics.thermal_hydraulics.molten_salt import molten_salt_nusselt
 from physics.thermal_hydraulics.two_phase import (
     TwoPhaseUnavailableError,
     chexal_lellouche_void_fraction,
@@ -94,7 +97,9 @@ OPPOSING_NATURAL_FRACTION = 0.5
 CHURCHILL_CHU_RA_MOST_ACCURATE = (1.0e-1, 1.0e9)
 
 WATER_COOLANTS = ("H2O", "D2O")
-GAS_OR_SALT_COOLANTS = ("He", "CO2", "sCO2", "FLiBe", "FLiNaK", "FLiBe-UF4")
+GAS_COOLANTS = ("He", "CO2")
+SALT_COOLANTS = ("FLiBe", "FLiNaK")
+UNVALIDATED_LOOP_SOLVER_FLAG = "unvalidated loop solver"
 
 CLOSED_LOOP_ELEVATION_TOLERANCE_M = 1.0e-9
 DEFAULT_BISECTION_RELATIVE_TOLERANCE = 1.0e-10
@@ -337,8 +342,11 @@ def forced_nusselt_for_coolant(
     lattice_type: str | None = None,
     peclet: float | None = None,
     boundary_condition: str = UNIFORM_HEAT_FLUX,
+    t_bulk_K: float | None = None,
+    t_wall_K: float | None = None,
+    pressure_Pa: float | None = None,
 ) -> tuple[float, tuple[ValidityFlag, ...], tuple[str, ...], bool]:
-    """Nu_F from the approved M4-T05 or M4-T06 correlation for the coolant."""
+    """Nu_F from the approved M4-T05, M4-T06 or M4-T07 correlation for the coolant."""
     cid = resolve_coolant_id(coolant_id)
     if cid in WATER_COOLANTS:
         geo = "rod_bundle" if geometry in ("rod_bundle", "bare_rod_bundle") else "tube"
@@ -362,11 +370,38 @@ def forced_nusselt_for_coolant(
             lattice_type=lattice_type or "triangular",
         )
         return res.nusselt, res.flags, res.notes, res.usable_for_final_margins
-    if cid in GAS_OR_SALT_COOLANTS or cid == "FLiBe-UF4":
-        raise NaturalCirculationUnavailableError(
-            f"Nu_F for {cid} requires M4-T07 gas or molten-salt heat transfer, which is not "
-            "implemented on this main; mixed-convection Nu_F is refused"
+    if cid in GAS_COOLANTS:
+        if t_bulk_K is None:
+            raise NaturalCirculationInputError(f"Nu_F for {cid} requires t_bulk_K")
+        geo = "rod_bundle" if geometry in ("rod_bundle", "bare_rod_bundle") else "tube"
+        res = gas_nusselt(
+            reynolds,
+            prandtl,
+            coolant_id=cid,
+            t_bulk_K=t_bulk_K,
+            t_wall_K=t_wall_K,
+            pressure_Pa=pressure_Pa,
+            boundary_condition=boundary_condition,
+            geometry=geo,
+            pitch_over_diameter=pitch_over_diameter,
+            lattice_type=lattice_type,
         )
+        return res.nusselt, res.flags, res.notes, res.usable_for_final_margins
+    if cid in SALT_COOLANTS:
+        if t_bulk_K is None or pressure_Pa is None:
+            raise NaturalCirculationInputError(f"Nu_F for {cid} requires t_bulk_K and pressure_Pa")
+        salt_geometry = "circular_tube" if geometry in ("tube", "circular_tube") else geometry
+        res = molten_salt_nusselt(
+            reynolds,
+            prandtl,
+            coolant_id=cid,
+            t_bulk_K=t_bulk_K,
+            t_wall_K=t_wall_K,
+            pressure_Pa=pressure_Pa,
+            boundary_condition=boundary_condition,
+            geometry=salt_geometry,
+        )
+        return res.nusselt, res.flags, res.notes, res.usable_for_final_margins
     raise NaturalCirculationInputError(f"no approved Nu_F path for coolant {cid!r}")
 
 
@@ -415,6 +450,9 @@ def evaluate_mixed_convection(
         lattice_type=lattice_type,
         peclet=reynolds * prandtl,
         boundary_condition=boundary_condition,
+        t_bulk_K=bulk_temperature_K,
+        t_wall_K=wall_temperature_K,
+        pressure_Pa=pressure_Pa,
     )
     nu_lam = laminar_tube_nusselt(boundary_condition)
     flags = list(state.flags) + list(beta_flags) + list(nu_n_res.flags) + list(f_flags)
@@ -628,8 +666,18 @@ def evaluate_loop_pressure_balance(
     notes: list[str] = [
         "closed-loop integral of rho g dz balanced by friction and local form losses",
         "local densities from M4-T04; pipe friction from F3 Churchill (1977)",
+        "unvalidated loop solver: no retrieved cited loop case was reproduced from published inputs",
     ]
-    usable = True
+    usable = False
+    flags.append(
+        ValidityFlag(
+            LOOP_ID,
+            "loop_solver_validation",
+            0.0,
+            "cited loop case reproduced from published inputs",
+            flag=UNVALIDATED_LOOP_SOLVER_FLAG,
+        )
+    )
     two_phase = False
     buoyancy_drive = 0.0
     dp_fric = 0.0
@@ -694,8 +742,6 @@ def evaluate_loop_pressure_balance(
     if rho_in is not None and rho_out is not None and g_ref is not None:
         dp_acc = g_ref * g_ref * (1.0 / rho_out - 1.0 / rho_in)
     residual = buoyancy_drive + pump - dp_fric - dp_form - dp_acc
-    if flags:
-        usable = False
     return LoopBalanceResult(
         mass_flow_kg_s=m_dot,
         buoyancy_pressure_Pa=buoyancy_drive,

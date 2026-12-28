@@ -15,7 +15,6 @@ from physics.thermal_hydraulics.friction import (
 from physics.thermal_hydraulics.inputs import MissingTHInputError
 from physics.thermal_hydraulics.natural_circulation import (
     LoopSegment,
-    NaturalCirculationUnavailableError,
     churchill_chu_nusselt,
     distribute_parallel_core_channels,
     evaluate_loop_pressure_balance,
@@ -51,6 +50,7 @@ BARC_VHVC_POINTS = (
     (150.0, 40.430, 1.750, 0.020527, 1504.2),
     (305.0, 38.820, 4.000, 0.018260, 1297.5),
 )
+# Index 1 is 150 W and index 2 is 305 W in the tuple above.
 
 
 def _barc_vhvc_segments(t_avg_C: float, dT_C: float) -> list[LoopSegment]:
@@ -178,11 +178,13 @@ def test_natural_circulation_closed_loop_residual_and_barc_vhvc_benchmark() -> N
         assert abs(solved.residual_Pa) <= 1.0e-6 * max(abs(solved.buoyancy_pressure_Pa), 1.0)
         rel = (solved.mass_flow_kg_s - w_exp) / w_exp
         comparisons.append((q_w, solved.mass_flow_kg_s, w_exp, rel))
-        # Two-leg model with heater dT and VHVC dz_c; agreement is documented, not tight.
-        assert abs(rel) < 0.45
+        assert solved.usable_for_final_margins is False
+        assert any(f.flag == "unvalidated loop solver" for f in solved.flags)
 
-    # First tabulated VHVC point remains the primary cited comparison.
+    # Table A-3.4 is VHVC only. The 150 W row has higher tabulated flow than the 305 W row
+    # because the tabulated heater dT is larger at 305 W; both rows satisfy W = Q/(cp dT).
     assert comparisons[0][2] == pytest.approx(0.012561)
+    assert BARC_VHVC_POINTS[1][3] > BARC_VHVC_POINTS[2][3]
 
 
 def test_natural_circulation_parallel_channels_equal_pressure_drop() -> None:
@@ -270,15 +272,125 @@ def test_two_phase_natural_circulation_uses_void_weighted_density_not_hem() -> N
     assert any("not HEM" in n for n in balance.notes)
 
 
-def test_gas_forced_nusselt_refused_until_m4_t07() -> None:
-    with pytest.raises(NaturalCirculationUnavailableError, match="M4-T07"):
+def test_mixed_convection_helium_reuses_m4_t07_gas_nusselt() -> None:
+    from physics.thermal_hydraulics.gas_regime import gas_nusselt
+
+    state = evaluate_coolant_state("He", 750.0, 7.0e6)
+    assert state.Pr is not None
+    gas = gas_nusselt(
+        1.0e4,
+        state.Pr,
+        coolant_id="He",
+        t_bulk_K=700.0,
+        t_wall_K=800.0,
+        pressure_Pa=7.0e6,
+    )
+    mixed = evaluate_mixed_convection(
+        coolant_id="He",
+        reynolds=1.0e4,
+        prandtl=state.Pr,
+        wall_temperature_K=800.0,
+        bulk_temperature_K=700.0,
+        pressure_Pa=7.0e6,
+        characteristic_length_m=1.0,
+        hydraulic_diameter_m=0.01,
+        assisting=True,
+    )
+    assert mixed.nu_forced == pytest.approx(gas.nusselt)
+
+
+def test_mixed_convection_co2_reuses_m4_t07_gas_nusselt() -> None:
+    from physics.thermal_hydraulics.gas_regime import gas_nusselt
+
+    state = evaluate_coolant_state("CO2", 350.0, 2.0e6)
+    assert state.Pr is not None
+    gas = gas_nusselt(
+        2.0e4,
+        state.Pr,
+        coolant_id="sCO2",
+        t_bulk_K=340.0,
+        t_wall_K=360.0,
+        pressure_Pa=2.0e6,
+    )
+    mixed = evaluate_mixed_convection(
+        coolant_id="sCO2",
+        reynolds=2.0e4,
+        prandtl=state.Pr,
+        wall_temperature_K=360.0,
+        bulk_temperature_K=340.0,
+        pressure_Pa=2.0e6,
+        characteristic_length_m=1.0,
+        hydraulic_diameter_m=0.01,
+        assisting=True,
+    )
+    assert mixed.nu_forced == pytest.approx(gas.nusselt)
+
+
+def test_mixed_convection_flibe_reuses_m4_t07_molten_salt_nusselt() -> None:
+    from physics.thermal_hydraulics.molten_salt import molten_salt_nusselt
+
+    state = evaluate_coolant_state("FLiBe", 900.0, 2.0e5)
+    assert state.Pr is not None
+    salt = molten_salt_nusselt(
+        1.0e4,
+        state.Pr,
+        coolant_id="FLiBe",
+        t_bulk_K=880.0,
+        t_wall_K=920.0,
+        pressure_Pa=2.0e5,
+    )
+    mixed = evaluate_mixed_convection(
+        coolant_id="FLiBe",
+        reynolds=1.0e4,
+        prandtl=state.Pr,
+        wall_temperature_K=920.0,
+        bulk_temperature_K=880.0,
+        pressure_Pa=2.0e5,
+        characteristic_length_m=1.0,
+        hydraulic_diameter_m=0.01,
+        assisting=True,
+    )
+    assert mixed.nu_forced == pytest.approx(salt.nusselt)
+
+
+def test_mixed_convection_flinak_reuses_m4_t07_molten_salt_nusselt() -> None:
+    from physics.thermal_hydraulics.molten_salt import molten_salt_nusselt
+
+    state = evaluate_coolant_state("FLiNaK", 900.0, 2.0e5)
+    assert state.Pr is not None
+    salt = molten_salt_nusselt(
+        1.0e4,
+        state.Pr,
+        coolant_id="FLiNaK",
+        t_bulk_K=880.0,
+        t_wall_K=920.0,
+        pressure_Pa=2.0e5,
+    )
+    mixed = evaluate_mixed_convection(
+        coolant_id="FLiNaK",
+        reynolds=1.0e4,
+        prandtl=state.Pr,
+        wall_temperature_K=920.0,
+        bulk_temperature_K=880.0,
+        pressure_Pa=2.0e5,
+        characteristic_length_m=1.0,
+        hydraulic_diameter_m=0.01,
+        assisting=True,
+    )
+    assert mixed.nu_forced == pytest.approx(salt.nusselt)
+
+
+def test_mixed_convection_flibe_uf4_keeps_t07_refusal() -> None:
+    from physics.materials.thermophysical_registry import SourceCoefficientsUnavailableError
+
+    with pytest.raises(SourceCoefficientsUnavailableError, match="FLiBe-UF4"):
         evaluate_mixed_convection(
-            coolant_id="He",
+            coolant_id="FLiBe-UF4",
             reynolds=1.0e4,
-            prandtl=0.67,
-            wall_temperature_K=800.0,
-            bulk_temperature_K=700.0,
-            pressure_Pa=7.0e6,
+            prandtl=10.0,
+            wall_temperature_K=950.0,
+            bulk_temperature_K=900.0,
+            pressure_Pa=2.0e5,
             characteristic_length_m=1.0,
             hydraulic_diameter_m=0.01,
             assisting=True,

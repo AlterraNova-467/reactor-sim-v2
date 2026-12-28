@@ -13,7 +13,9 @@ M4-T09 adds:
 - physics/thermal_hydraulics/__init__.py: re-exports the public classes and functions.
 - physics/tests/test_m4_t09_natural_circulation.py.
 
-Friction, form losses and the parallel-channel solver are reused from M4-T05. Forced-convection Nu_F is reused from M4-T05 for H2O and D2O and from M4-T06 for Na, Pb, LBE and NaK-78. Two-phase friction, void fraction and elevation density are reused from M4-T08. Gas and molten-salt Nu_F belong to M4-T07, which is not on this main, so those evaluations are refused.
+Friction, form losses and the parallel-channel solver are reused from M4-T05. Forced-convection Nu_F is reused from M4-T05 for H2O and D2O, from M4-T06 for Na, Pb, LBE and NaK-78, and from M4-T07 for He, CO2/sCO2, FLiBe and FLiNaK. FLiBe-UF4 keeps the M4-T07 property refusal. Two-phase friction, void fraction and elevation density are reused from M4-T08.
+
+Loop mass-flow results carry the explicit flag `unvalidated loop solver` and `usable_for_final_margins = False`. No retrieved cited loop case was reproduced from published inputs within a source-stated uncertainty.
 
 ## 2. Loop model
 
@@ -74,17 +76,25 @@ Table A-3.4 OCR rows used in the tests:
 | 150 | 40.430 | 1.750 | 0.020527 | 1504.2 |
 | 305 | 38.820 | 4.000 | 0.018260 | 1297.5 |
 
-The tabulated mass flow is consistent with W = Q / (cp dTh) at the tabulated loop temperature, and the tabulated Re is consistent with that mass flow, within 0.5 percent using M4-T04 properties at 101325 Pa.
+Table A-3.4 is titled for the VHVC orientation only. The tabulated mass flow is consistent with W = Q / (cp dTh) at the tabulated loop temperature, and the tabulated Re is consistent with that mass flow, within 0.5 percent using M4-T04 properties at 101325 Pa.
 
-The loop solver is checked on a closed two-leg representation: hot upflow and cold downflow legs of height 0.9025 m, horizontal connectors that close the 7.23 m length, hot and cold temperatures T +/- dTh/2, explicit smooth-wall eps/D = 0, and K = 4.8. The closed-loop residual converges. The solved mass flow does not reproduce the tabulated VHVC flows tightly:
+The 150 W row has higher tabulated flow than the 305 W row. That ordering follows the tabulated heater temperature rise: dTh = 1.750 C at 150 W and dTh = 4.000 C at 305 W, with W = Q / (cp dTh). Section 3.3.1 states that steady-state power was raised in steps of 100 W to 1000 W and then lowered from 950 W in steps of 100 W. The source does not tag each Table A-3.4 row as a raising or lowering point, so no row is assigned a power path.
 
-| Qh (W) | W_table (kg/s) | W_solved (kg/s) | relative difference |
-| --- | --- | --- | --- |
-| 105 | 0.012561 | 0.009892 | -21.2% |
-| 150 | 0.020527 | 0.012866 | -37.3% |
-| 305 | 0.018260 | 0.023733 | +30.0% |
+The loop solver was run on a closed two-leg representation: hot upflow and cold downflow legs of height 0.9025 m, horizontal connectors that close the 7.23 m length, hot and cold temperatures T +/- dTh/2, explicit smooth-wall eps/D = 0, and K = 4.8. The closed-loop residual converges. The solved mass flow does not reproduce the tabulated VHVC flows:
 
-The two-leg temperatures and the single elevation difference are a reduced representation of the heater, cooler and connecting pipes. Table 12 length-scale columns were not mapped onto a multi-segment thermal-centre model because the retrieved OCR table headers are incomplete. The comparison is therefore reported as a documented deviation. The BARC comparison result is not used as a final-margin verification of a reactor loop.
+| Qh (W) | W_table (kg/s) | W_solved (kg/s) | relative difference | buoyancy at W_table (Pa) | friction at W_table (Pa) | form loss at W_table (Pa) | residual at W_table (Pa) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 105 | 0.012561 | 0.009892 | -21.2% | 5.245 | 5.732 | 1.178 | -1.665 |
+| 150 | 0.020527 | 0.012866 | -37.3% | 5.965 | 7.539 | 3.157 | -4.730 |
+| 305 | 0.018260 | 0.023733 | +30.0% | 13.205 | 6.916 | 2.498 | +3.793 |
+
+The friction-model difference is not the cause of this gap at these laminar points. BARC Section 4 uses f = 64/Re for a fully laminar loop. At the tabulated Reynolds numbers 736.46, 1504.2 and 1297.5, Churchill (1977) with eps/D = 0 returns the same Darcy factor as 64/Re to five decimals: 0.08690, 0.04255 and 0.04933.
+
+The remaining gap is the representation. Table A-3.4 publishes loop-average temperature and heater dTh, not the segment temperatures required by the closed-loop density integral. T +/- dTh/2 is not a source temperature field. Table 12 length-scale headers in the retrieved OCR are incomplete, so those columns were not mapped onto heater, cooler and connecting-pipe segments. The VHVC integral expression in Appendix-1 is likewise incomplete in the retrieved OCR. A multi-segment thermal-centre model was therefore not built, and no constant was adjusted to fit the table.
+
+MIT 22.312 Problem 9-8N was retrieved. It states loop inputs, but the retrieved problem sheet does not publish a numerical mass-flow answer, so it was not used as a match case.
+
+Because the solver was not reproduced against a cited loop case from published inputs, every loop mass-flow result is marked `unvalidated loop solver` and is not usable for final margins.
 
 ## 6. Deviations and unavailable items
 
@@ -92,7 +102,8 @@ The two-leg temperatures and the single elevation difference are a reduced repre
 - Churchill (1977) AIChE J. 23(1):10-16 original paper was not retrieved. The n = 3 combination and Ri boundaries are taken from the approved record.
 - BARC loop pressure is stated only as near atmospheric. The comparison uses standard atmosphere 101325 Pa.
 - BARC glass-tube roughness is not tabulated. The comparison uses explicit eps/D = 0 and records the smooth-wall assumption.
-- The two-leg BARC representation does not reproduce Table A-3.4 mass flows within a tight band; see Section 5.2.
-- M4-T07 gas and molten-salt heat transfer is not on this main. Nu_F for He, CO2, sCO2, FLiBe, FLiNaK and FLiBe-UF4 is refused.
+- The two-leg BARC representation does not reproduce Table A-3.4 mass flows. Loop mass-flow results are flagged `unvalidated loop solver` and are not usable for final margins.
+- MIT 22.312 Problem 9-8N was retrieved without a published numerical mass-flow answer.
+- FLiBe-UF4 mixed-convection Nu_F keeps the M4-T07 / M4-T04 property refusal.
 - Two-phase natural circulation is implemented for H2O only. D2O two-phase friction remains refused by M4-T08.
 - SOURCES.md is outside the ticket Allowed Files and was not updated. Citations are recorded in this document and in the module docstring.
