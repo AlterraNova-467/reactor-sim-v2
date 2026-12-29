@@ -256,6 +256,14 @@ def _write_executed_provenance(
     # Keep the source_rejection_fraction recorded by the model builder at XML export (M3-T23).
     if "source_rejection_fraction" in existing:
         prov["source_rejection_fraction"] = existing["source_rejection_fraction"]
+    for key in (
+        "temperature_method",
+        "wmp_active",
+        "wmp_data_available",
+        "temperature_range_K",
+    ):
+        if key in existing:
+            prov[key] = existing[key]
     job_folder.provenance_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
     return prov
 

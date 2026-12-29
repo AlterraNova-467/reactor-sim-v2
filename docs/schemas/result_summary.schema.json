@@ -621,6 +621,41 @@
       },
       "additionalProperties": true
     },
+    "coupling_summary": {
+      "type": "object",
+      "description": "OpenMC <-> 3D TH Picard coupling summary and iteration history (M4-T14).",
+      "required": [
+        "converged",
+        "iteration_cap",
+        "iterations",
+        "history",
+        "temperature_treatment",
+        "criteria"
+      ],
+      "properties": {
+        "converged": {
+          "type": "boolean"
+        },
+        "iteration_cap": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "history": {
+          "type": "array"
+        },
+        "temperature_treatment": {
+          "type": "object"
+        },
+        "criteria": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true
+    },
     "power_conversion": {
       "type": "object",
       "description": "MWt and net MWe results (Section 2.7)."
@@ -721,6 +756,13 @@
               "$ref": "#/$defs/placeholder_token"
             }
           ]
+        },
+        "temperature_method": {
+          "type": "string",
+          "enum": ["interpolation"]
+        },
+        "wmp_active": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false

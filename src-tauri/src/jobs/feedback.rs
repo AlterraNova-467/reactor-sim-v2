@@ -33,10 +33,11 @@ pub const PLOT_IDS: [&str; 5] = [
 ];
 
 /// Result and plot files that a cancellation must remove (partial or stale outputs).
-pub const CANCELLABLE_OUTPUT_FILES: [&str; 16] = [
+pub const CANCELLABLE_OUTPUT_FILES: [&str; 17] = [
     "result_summary.json",
     "tally_summary.json",
     "entropy_plot_data.json",
+    "coupling_iteration_history.json",
     "control_sweep_result.json",
     "control_worth_curves_plot_data.json",
     "control_worth_curves.svg",

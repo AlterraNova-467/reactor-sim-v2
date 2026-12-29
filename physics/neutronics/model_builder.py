@@ -18,6 +18,7 @@ from typing import Any
 
 import openmc
 
+from physics.coupling.temperature import resolve_temperature_treatment
 from physics.geometry.archetypes import register_builtin_archetypes
 from physics.geometry.archetypes.clipping import parse_cylindrical_clip
 from physics.geometry.control import ControlSystem
@@ -407,7 +408,15 @@ def build_full_core_openmc_model(
     settings.inactive = int(inactive)
     settings.particles = int(particles)
     settings.seed = int(seed)
-    settings.temperature = {"method": "interpolation"}
+    treatment = resolve_temperature_treatment(
+        library_name=library.name,
+        cross_sections_xml=library.cross_sections_xml,
+    )
+    settings.temperature = {
+        "method": treatment["settings_temperature"]["method"],
+        "multipole": treatment["settings_temperature"]["multipole"],
+        "range": treatment["settings_temperature"]["range"],
+    }
     # Fixed production source rejection fraction (M3-T23, M3-T22 Item 13): a batch-0 abort
     # threshold only; it lets low-fuel-fraction cores such as RBMK-1000 initialize the source.
     settings.source_rejection_fraction = float(source_rejection_fraction)
@@ -470,6 +479,10 @@ def build_full_core_openmc_model(
     # Record nuclear data library and build metadata in provenance.json
     prov = json.loads(job_folder.provenance_path.read_text(encoding="utf-8"))
     prov["nuclear_data_library"] = library.to_provenance_dict()
+    prov["temperature_method"] = treatment["temperature_method"]
+    prov["wmp_active"] = bool(treatment["wmp_active"])
+    prov["wmp_data_available"] = bool(treatment["wmp_data_available"])
+    prov["temperature_range_K"] = list(treatment["temperature_range_K"])
     prov["full_core_3d"] = True
     prov["source_rejection_fraction"] = float(source_rejection_fraction)
     prov["symmetry_editing_only"] = True

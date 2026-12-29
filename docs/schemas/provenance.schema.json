@@ -206,6 +206,26 @@
           }
         ]
       }
+    },
+    "temperature_method": {
+      "type": "string",
+      "enum": ["interpolation"],
+      "description": "Approved OpenMC temperature method (M4-T14, never nearest)."
+    },
+    "wmp_active": {
+      "type": "boolean",
+      "description": "True only when windowed multipole data was actually available and used."
+    },
+    "wmp_data_available": {
+      "type": "boolean"
+    },
+    "temperature_range_K": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
     }
   },
   "additionalProperties": false,
