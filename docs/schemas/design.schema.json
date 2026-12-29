@@ -436,7 +436,7 @@
         },
         "cfd_ignore_toggle": {
           "type": "boolean",
-          "description": "Per-run ignore toggle for the reserved 3D CFD SolverAdapter slot (Section 2.6, M1)."
+          "description": "Per-run ignore toggle for the reserved 3D CFD SolverAdapter slot (Section 2.6, M1, M4-T18). Honored by the full-core TH solver and recorded in th_summary provenance. Omitted values are treated as ignore=true because v2.0 ships no CFD solver."
         },
         "natural_circulation_loop": {
           "type": "object",
