@@ -28,10 +28,10 @@ Formal JSON Schema files, Draft 2020-12, for the design file, the immutable per-
 3. `content_hash` is the SHA-256 of the canonical design content used for dirty tracking (Section 3.6). The canonicalization rule will be fixed when design saving is implemented (M2).
 4. Optional future-ready slots `run_settings`, `depletion`, and `solver_adapter` may be omitted, but when present they must hold real values and never null.
 5. `job_folder.schema.json` validates a manifest built by listing a job folder; the manifest itself is not written into the folder. `openmc_xml/` may be empty in M1 because the OpenMC deck writer arrives in M2. `result_summary.json` and `tally_summary.json` are recorded as present or absent because they are written only when a run reaches a paused or terminal state.
-6. `result_summary.json` requires `keff`, `shannon_entropy`, and `provenance` when `status` is `completed`. A `failed` result requires `failure_reason` (interrupted runs are marked failed with the reason, Section 0.8). `verified.value` may be true only when `status` is `completed`. Paused, cancelled, and failed results may omit physics outputs rather than carry placeholder numbers.
+6. `result_summary.json` requires `accuracy_tier` when `status` is `completed`. A completed neutronics run also requires `keff`, `shannon_entropy`, and `provenance`. A completed TH-only run requires `th_summary` (M4-T13). A `failed` result requires `failure_reason` (interrupted runs are marked failed with the reason, Section 0.8). `verified.value` may be true only when `status` is `completed`. Paused, cancelled, and failed results may omit physics outputs rather than carry placeholder numbers.
 7. `accuracy_tier` is `screening` or `verification`, matching the two-tier accuracy rule in Section 2.5.
 8. The six reactivity coefficients use the keys `fuel_doppler`, `moderator_temperature`, `coolant_void`, `reflector_worth`, `control_worth`, and `shutdown_margin`, each with `value` and `std_dev`.
-9. `th_summary` and `power_conversion` contents are fixed in M4 after the thermal-hydraulics correlation review; in M1 they are objects that reject nulls.
+9. `th_summary` contents are fixed in M4-T13: accuracy tier, temperature fields, margins, usability flags and provenance. `power_conversion` remains an object that rejects nulls until its M4 ticket. Nulls stay forbidden.
 
 ## Validation
 

@@ -21,10 +21,21 @@
       },
       "then": {
         "required": [
-          "keff",
-          "shannon_entropy",
-          "accuracy_tier",
-          "provenance"
+          "accuracy_tier"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "keff",
+              "shannon_entropy",
+              "provenance"
+            ]
+          },
+          {
+            "required": [
+              "th_summary"
+            ]
+          }
         ]
       }
     },
@@ -529,9 +540,82 @@
     },
     "th_summary": {
       "type": "object",
-      "description": "Full-core 3D thermal-hydraulics summary and margins (Section 2.6).",
+      "description": "Full-core 3D thermal-hydraulics summary and margins (Section 2.6, M4-T13).",
+      "required": [
+        "accuracy_tier",
+        "temperature_fields",
+        "usable_for_final_margins",
+        "margin_usability_reasons",
+        "provenance"
+      ],
       "properties": {
+        "accuracy_tier": {
+          "type": "string",
+          "enum": [
+            "screening",
+            "verification"
+          ]
+        },
+        "flow_mode": {
+          "type": "string"
+        },
+        "total_mass_flow_kg_s": {
+          "type": "number"
+        },
+        "regimes_present": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "temperature_fields": {
+          "type": "object",
+          "required": [
+            "fuel",
+            "clad",
+            "coolant",
+            "structure"
+          ],
+          "properties": {
+            "fuel": {
+              "type": "array"
+            },
+            "clad": {
+              "type": "array"
+            },
+            "coolant": {
+              "type": "array"
+            },
+            "structure": {
+              "type": "array"
+            }
+          }
+        },
+        "mdnbr": {
+          "type": "number"
+        },
+        "mcpr": {
+          "type": "number"
+        },
         "margins": {
+          "type": "object"
+        },
+        "usable_for_final_margins": {
+          "type": "boolean"
+        },
+        "margin_usability_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "validity_flags": {
+          "type": "array"
+        },
+        "unvalidated_loop_solver": {
+          "type": "boolean"
+        },
+        "provenance": {
           "type": "object"
         }
       },
