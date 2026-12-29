@@ -18,6 +18,8 @@ from typing import Any
 
 import openmc
 
+from physics.coupling.distributed import apply_distributed_cell_feedback
+from physics.coupling.temperature import resolve_temperature_treatment
 from physics.geometry.archetypes import register_builtin_archetypes
 from physics.geometry.archetypes.clipping import parse_cylindrical_clip
 from physics.geometry.control import ControlSystem
@@ -286,6 +288,7 @@ def build_full_core_openmc_model(
     particles: int = 100,
     seed: int = 1,
     temperature_overrides_K: dict[str, float] | None = None,
+    distributed_cell_feedback: dict[str, Any] | None = None,
     pressure_overrides_MPa: dict[str, float] | None = None,
     density_scale_overrides: dict[str, float] | None = None,
     void_material_ids: set[str] | frozenset[str] | tuple[str, ...] | None = None,
@@ -302,6 +305,7 @@ def build_full_core_openmc_model(
     tally_config: TallyConfig | None = None,
     existing_job_folder: JobFolder | None = None,
     source_rejection_fraction: float = DEFAULT_SOURCE_REJECTION_FRACTION,
+    photon_transport: bool = False,
 ) -> ModelBuildResult:
     """Build a full-core 3D OpenMC model and write XML inputs into jobs/<run_id>/openmc_xml/.
 
@@ -407,7 +411,16 @@ def build_full_core_openmc_model(
     settings.inactive = int(inactive)
     settings.particles = int(particles)
     settings.seed = int(seed)
-    settings.temperature = {"method": "interpolation"}
+    treatment = resolve_temperature_treatment(
+        library_name=library.name,
+        cross_sections_xml=library.cross_sections_xml,
+        photon_transport=bool(photon_transport),
+    )
+    settings.temperature = {
+        "method": treatment["settings_temperature"]["method"],
+        "multipole": treatment["settings_temperature"]["multipole"],
+        "range": treatment["settings_temperature"]["range"],
+    }
     # Fixed production source rejection fraction (M3-T23, M3-T22 Item 13): a batch-0 abort
     # threshold only; it lets low-fuel-fraction cores such as RBMK-1000 initialize the source.
     settings.source_rejection_fraction = float(source_rejection_fraction)
@@ -454,6 +467,10 @@ def build_full_core_openmc_model(
     else:
         tallies = openmc.Tallies()
 
+    distributed_report: dict[str, Any] | None = None
+    if distributed_cell_feedback is not None:
+        distributed_report = apply_distributed_cell_feedback(geometry, distributed_cell_feedback)
+
     # Initialize immutable P.7 job folder and export XMLs
     job_folder = existing_job_folder if existing_job_folder is not None else JobFolder.initialize(jobs_root, run_id, design_snapshot)
     xml_dir = job_folder.openmc_xml_dir
@@ -470,6 +487,12 @@ def build_full_core_openmc_model(
     # Record nuclear data library and build metadata in provenance.json
     prov = json.loads(job_folder.provenance_path.read_text(encoding="utf-8"))
     prov["nuclear_data_library"] = library.to_provenance_dict()
+    prov["temperature_method"] = treatment["temperature_method"]
+    prov["wmp_active"] = bool(treatment["wmp_active"])
+    prov["wmp_data_available"] = bool(treatment["wmp_data_available"])
+    prov["temperature_range_K"] = list(treatment["temperature_range_K"])
+    if treatment.get("wmp_disabled_reason"):
+        prov["wmp_disabled_reason"] = str(treatment["wmp_disabled_reason"])
     prov["full_core_3d"] = True
     prov["source_rejection_fraction"] = float(source_rejection_fraction)
     prov["symmetry_editing_only"] = True
@@ -490,6 +513,18 @@ def build_full_core_openmc_model(
     }
     if tally_metadata is not None:
         prov["tally_metadata"] = tally_metadata.to_dict()
+    if distributed_report is not None:
+        prov["feedback_spatial_resolution"] = distributed_report["feedback_spatial_resolution"]
+        prov["distributed_cell_feedback"] = {
+            "mapping": distributed_report["mapping"],
+            "per_instance_temperature": distributed_report["per_instance_temperature"],
+            "per_instance_density": distributed_report["per_instance_density"],
+            "n_assigned_cells": distributed_report["n_assigned_cells"],
+            "max_overlapping_axial_zones": distributed_report["max_overlapping_axial_zones"],
+            "axial_resolution_note": distributed_report["axial_resolution_note"],
+            "fallbacks": distributed_report["fallbacks"],
+            "openmc_support": distributed_report["openmc_support"],
+        }
     job_folder.provenance_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
 
     return ModelBuildResult(

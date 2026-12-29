@@ -83,7 +83,12 @@ def discard_partial_outputs(job_dir: Path) -> None:
     checkpoints_dir = job_dir / "checkpoints"
     if checkpoints_dir.exists():
         shutil.rmtree(checkpoints_dir)
-    for name in ("result_summary.json", "tally_summary.json", ".pause_request"):
+    for name in (
+        "result_summary.json",
+        "tally_summary.json",
+        "coupling_iteration_history.json",
+        ".pause_request",
+    ):
         p = job_dir / name
         if p.exists():
             p.unlink()

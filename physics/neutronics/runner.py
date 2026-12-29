@@ -112,6 +112,7 @@ class EigenvalueRunConfig:
     tally_config: TallyConfig | None = None
     thermal_power_W: float | None = None
     temperature_overrides_K: dict[str, float] | None = None
+    distributed_cell_feedback: dict[str, Any] | None = None
     pressure_overrides_MPa: dict[str, float] | None = None
     density_scale_overrides: dict[str, float] | None = None
     void_material_ids: tuple[str, ...] | None = None
@@ -119,6 +120,7 @@ class EigenvalueRunConfig:
     control_systems: tuple[ControlSystem, ...] | None = None
     soluble_boron_ppm: float | None = None
     soluble_boron_material_ids: tuple[str, ...] | None = None
+    photon_transport: bool = False
 
 
 @dataclass(frozen=True)
@@ -256,6 +258,17 @@ def _write_executed_provenance(
     # Keep the source_rejection_fraction recorded by the model builder at XML export (M3-T23).
     if "source_rejection_fraction" in existing:
         prov["source_rejection_fraction"] = existing["source_rejection_fraction"]
+    for key in (
+        "temperature_method",
+        "wmp_active",
+        "wmp_data_available",
+        "temperature_range_K",
+        "feedback_spatial_resolution",
+        "distributed_cell_feedback",
+        "wmp_disabled_reason",
+    ):
+        if key in existing:
+            prov[key] = existing[key]
     job_folder.provenance_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
     return prov
 
@@ -394,6 +407,7 @@ def run_openmc_eigenvalue(
             trigger_batch_interval=config.trigger_batch_interval,
             tally_config=config.tally_config,
             temperature_overrides_K=config.temperature_overrides_K,
+            distributed_cell_feedback=config.distributed_cell_feedback,
             pressure_overrides_MPa=config.pressure_overrides_MPa,
             density_scale_overrides=config.density_scale_overrides,
             void_material_ids=config.void_material_ids,
@@ -402,6 +416,7 @@ def run_openmc_eigenvalue(
             soluble_boron_ppm=config.soluble_boron_ppm,
             soluble_boron_material_ids=config.soluble_boron_material_ids,
             existing_job_folder=existing_job_folder,
+            photon_transport=config.photon_transport,
         )
         job_folder = build_res.job_folder
         tally_metadata = build_res.tally_metadata

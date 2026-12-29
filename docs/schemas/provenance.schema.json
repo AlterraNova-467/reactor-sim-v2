@@ -206,6 +206,40 @@
           }
         ]
       }
+    },
+    "temperature_method": {
+      "type": "string",
+      "enum": ["interpolation"],
+      "description": "Approved OpenMC temperature method (M4-T14, never nearest)."
+    },
+    "wmp_active": {
+      "type": "boolean",
+      "description": "True only when windowed multipole data was actually available and used."
+    },
+    "wmp_disabled_reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "When multipole/WMP is off for a documented reason (e.g. coupled photon transport)."
+    },
+    "wmp_data_available": {
+      "type": "boolean"
+    },
+    "temperature_range_K": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "feedback_spatial_resolution": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Spatial resolution of OpenMC temperature/density feedback (M4-T14). Records when axial zones are not separate cells."
+    },
+    "distributed_cell_feedback": {
+      "type": "object",
+      "description": "Per-instance OpenMC distributed-cell feedback report (M4-T14)."
     }
   },
   "additionalProperties": false,

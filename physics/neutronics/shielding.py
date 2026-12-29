@@ -39,7 +39,7 @@ import json
 import math
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -857,7 +857,7 @@ def run_shielding_dose(
             spec.design_snapshot,
             jobs_root,
             spec.run_id,
-            run_config,
+            replace(run_config, photon_transport=True),
             manifest_path=manifest_path,
             materials_dir=materials_dir,
             existing_job_folder=folder,
