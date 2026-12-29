@@ -29,6 +29,8 @@ M4-T12 adds built-in cited read-only 3-tier thermal limits and safety margins
 with difference and percentage (limits).
 M4-T15 adds ANSI/ANS-5.1-2005 decay heat (model ans_5_1_2005) from NRC DG-3050.
 M4-T13 assembles M4-T03 through M4-T12 into the full-core 3D TH solver (solver).
+M4-T18 records the per-run CFD ignore toggle and keeps the reserved SolverAdapter
+slot empty so v2.0 full-core 3D TH does not depend on 3D turbulent CFD.
 """
 
 from physics.thermal_hydraulics.boiling import (
