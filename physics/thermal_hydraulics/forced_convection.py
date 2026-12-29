@@ -59,6 +59,7 @@ from physics.thermal_hydraulics.friction import (
     channel_pressure_drop,
     churchill_friction_factor,
     elevation_pressure_drop_Pa,
+    require_elevation_scale,
 )
 from physics.thermal_hydraulics.mesh import THMesh
 from physics.thermal_hydraulics.power_mapping import MappedPowerField
@@ -598,6 +599,7 @@ def solve_channel_single_phase(
     friction_geometry: str | None = None,
     clad_model_kwargs: Mapping[str, Any] | None = None,
     pressure_drop_passes: int = 3,
+    elevation_scale: float = 1.0,
 ) -> ChannelThermalHydraulicsResult:
     """Axial single-phase forced-convection solution of one water or heavy-water channel.
 
@@ -614,6 +616,7 @@ def solve_channel_single_phase(
     m_dot = _pos("mass_flow_kg_s", mass_flow_kg_s)
     t_in = _pos("inlet_temperature_K", inlet_temperature_K)
     p_in = _pos("inlet_pressure_Pa", inlet_pressure_Pa)
+    elev_scale = require_elevation_scale(elevation_scale)
     cells = sorted((c for c in mesh.cells if c.channel_id == channel_id), key=lambda c: c.axial_zone)
     if not cells:
         raise KeyError(f"channel_id {channel_id!r} has no cells in the TH mesh")
@@ -796,7 +799,7 @@ def solve_channel_single_phase(
                 segments.append(
                     PressureDropSegment(
                         length_m=c.dz_m,
-                        dz_m=(c.z_top_cm - c.z_bottom_cm) / 100.0,
+                        dz_m=((c.z_top_cm - c.z_bottom_cm) / 100.0) * elev_scale,
                         hydraulic_diameter_m=c.hydraulic_diameter_m,
                         rho=rho,
                         mu=mu,

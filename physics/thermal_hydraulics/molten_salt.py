@@ -47,6 +47,7 @@ from physics.thermal_hydraulics.friction import (
     ChannelPressureDrop,
     PressureDropSegment,
     channel_pressure_drop,
+    require_elevation_scale,
 )
 from physics.thermal_hydraulics.mesh import THMesh
 from physics.thermal_hydraulics.power_mapping import MappedPowerField
@@ -436,6 +437,7 @@ def solve_molten_salt_channel(
     wall_boundary: str | None = None,
     wall_heat_flux_W_m2: float | None = None,
     sieder_tate_method: str = "viscosity_ratio",
+    elevation_scale: float = 1.0,
 ) -> MoltenSaltChannelResult:
     """Axial molten-salt channel solution. FLiBe-UF4 properties are refused."""
     cid = salt_coolant_id(coolant_id)
@@ -455,6 +457,7 @@ def solve_molten_salt_channel(
                 margin_usability_reasons=("FLiBe-UF4 properties unavailable",),
             )
     m_dot = _pos("mass_flow_kg_s", mass_flow_kg_s)
+    elev_scale = require_elevation_scale(elevation_scale)
     t_in = _pos("inlet_temperature_K", inlet_temperature_K)
     p_in = _pos("inlet_pressure_Pa", inlet_pressure_Pa)
     cells = sorted((c for c in mesh.cells if c.channel_id == channel_id), key=lambda c: c.axial_zone)
@@ -585,7 +588,7 @@ def solve_molten_salt_channel(
                 segments.append(
                     PressureDropSegment(
                         length_m=c.dz_m,
-                        dz_m=(c.z_top_cm - c.z_bottom_cm) / 100.0,
+                        dz_m=((c.z_top_cm - c.z_bottom_cm) / 100.0) * elev_scale,
                         hydraulic_diameter_m=d_h,
                         rho=st.rho,
                         mu=st.mu,

@@ -75,6 +75,7 @@ from physics.thermal_hydraulics.friction import (
     elevation_pressure_drop_Pa,
     form_loss_pressure_drop_Pa,
     friction_pressure_drop_Pa,
+    require_elevation_scale,
 )
 from physics.thermal_hydraulics.inputs import MissingTHInputError
 from physics.thermal_hydraulics.mesh import THMesh
@@ -1182,6 +1183,7 @@ def solve_channel_liquid_metal(
     form_losses: Sequence[Mapping[str, Any]] | None = None,
     clad_model_kwargs: Mapping[str, Any] | None = None,
     pressure_drop_passes: int = 3,
+    elevation_scale: float = 1.0,
 ) -> LiquidMetalChannelResult:
     """Axial liquid-metal solution of one channel (Na, Pb, LBE, NaK-78).
 
@@ -1196,6 +1198,7 @@ def solve_channel_liquid_metal(
     m_dot = _pos("mass_flow_kg_s", mass_flow_kg_s)
     t_in = _pos("inlet_temperature_K", inlet_temperature_K)
     p_in = _pos("inlet_pressure_Pa", inlet_pressure_Pa)
+    elev_scale = require_elevation_scale(elevation_scale)
     if geometry not in (ROD_BUNDLE, TUBE):
         raise LiquidMetalInputError(f"geometry must be 'rod_bundle' or 'tube', got {geometry!r}")
     cells = sorted((c for c in mesh.cells if c.channel_id == channel_id), key=lambda c: c.axial_zone)
@@ -1382,7 +1385,7 @@ def solve_channel_liquid_metal(
                 segments.append(
                     PressureDropSegment(
                         length_m=c.dz_m,
-                        dz_m=(c.z_top_cm - c.z_bottom_cm) / 100.0,
+                        dz_m=((c.z_top_cm - c.z_bottom_cm) / 100.0) * elev_scale,
                         hydraulic_diameter_m=c.hydraulic_diameter_m,
                         rho=rho,
                         mu=mu,
