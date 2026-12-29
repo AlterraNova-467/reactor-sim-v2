@@ -22,12 +22,56 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": ["nsis", "msi"],
+    "createUpdaterArtifacts": false,
+    "publisher": "Astra",
+    "copyright": "Copyright (c) 2026 Astra",
+    "license": "MIT",
+    "category": "DeveloperTool",
+    "shortDescription": "Desktop nuclear reactor neutronics and thermal-hydraulics design application",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
-    ]
-  }
+    ],
+    "resources": {
+      "../installer/bootstrap_wsl_openmc.ps1": "installer/bootstrap_wsl_openmc.ps1",
+      "../installer/setup_wsl_env.sh": "installer/setup_wsl_env.sh",
+      "../installer/fetch_nuclear_data.py": "installer/fetch_nuclear_data.py",
+      "../installer/verify_installer_artifacts.py": "installer/verify_installer_artifacts.py",
+      "../installer/nsis_hooks.nsh": "installer/nsis_hooks.nsh",
+      "../data/nuclear_data_manifest.json": "data/nuclear_data_manifest.json",
+      "../docs/ENVIRONMENT_LOCK.md": "docs/ENVIRONMENT_LOCK.md",
+      "../physics/conda-lock-linux-64.txt": "physics/conda-lock-linux-64.txt"
+    },
+    "windows": {
+      "allowDowngrades": false,
+      "certificateThumbprint": null,
+      "digestAlgorithm": null,
+      "signCommand": null,
+      "timestampUrl": null,
+      "tsp": false,
+      "minimumWebview2Version": "159.0.4402.55",
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "perMachine",
+        "languages": ["English"],
+        "displayLanguageSelector": false,
+        "compression": "lzma",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "../installer/nsis_hooks.nsh",
+        "startMenuFolder": "Reactor Sim v2"
+      },
+      "wix": {
+        "language": "en-US",
+        "enableElevatedUpdateTask": false
+      }
+    }
+  },
+  "plugins": {}
 }
