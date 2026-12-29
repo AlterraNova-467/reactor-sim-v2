@@ -1,7 +1,5 @@
 use crate::shutdown::{ShutdownCoordinator, ShutdownReport};
-use crate::state::{
-    AppState, BackendInfoResponse, CreateRunRequest, HealthResponse, RunRecord,
-};
+use crate::state::{AppState, BackendInfoResponse, CreateRunRequest, HealthResponse, RunRecord};
 
 pub fn health_check_inner(state: &AppState) -> HealthResponse {
     state.health()
@@ -24,10 +22,7 @@ pub async fn start_worker_probe_inner(
         .await
 }
 
-pub async fn get_run_status_inner(
-    state: &AppState,
-    run_id: &str,
-) -> Result<RunRecord, String> {
+pub async fn get_run_status_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
     state
         .get_run(run_id)
         .await
@@ -119,8 +114,10 @@ pub async fn confirm_close_and_exit(
     Ok(report)
 }
 // ---------------------------------------------------------------------------
-// M3-T23: live run progress, results and plot data (same payloads as the
+// M3-T23 / M4-T19: live run progress, results and plot data (same payloads as the
 // localhost API; errors are returned as JSON text with error_code and status).
+// get_run_result and get_run_plot_data include M4 TH, decay heat, MWt bounds
+// and power-conversion fields when those job-folder artifacts are present.
 // ---------------------------------------------------------------------------
 
 #[tauri::command]

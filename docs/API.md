@@ -48,3 +48,11 @@ POST /api/v1/runs/:run_id/cancel (and IPC cancel_run) marks the run cancelled an
 ### Frontend clients
 
 frontend/src/api/runFeedbackClient.ts provides typed clients (fetchRunProgress, fetchRunEvents, fetchRunResult, fetchRunPlotData, runEventsStreamUrl) over the localhost API or Tauri IPC. frontend/src/utils/plotDataFormat.ts provides pure formatters for the five plot types and chartModelToSvg for SVG export (the SVG is also the source for PNG export). The M5 run control page and viewer layout are not built in M3.
+
+## M4-T19 M4 result and plot payloads
+
+GET /api/v1/runs/:run_id/result and IPC get_run_result keep the M3-T23 fields and add M4 job-folder data when present: th_summary, temperature_fields, usable_for_final_margins, margin_usability_reasons, unvalidated_loop_solver, validity_flags, decay_heat, cooling_time_s, mwt_bounds (max_operating_mwt, max_safe_mwt) and power_conversion (net_MWe, gross_MWe). accuracy_tier, verified and verified_reason remain on the payload. Missing M4 artifacts set the matching `*_available` flag to false and omit the physics fields.
+
+GET /api/v1/runs/:run_id/plots and IPC get_run_plot_data add temperature_profiles (th_plot_data.json), safety_margins, decay_heat_curves and coupling_iteration_history. Cancelled runs still return 410 run_cancelled and no result or plot payload.
+
+frontend/src/api/m4ResultsClient.ts and frontend/src/utils/m4ResultFormat.ts provide typed M4 helpers and mappers. The M5 pages and viewer layout are not built in M4-T19. See docs/M4_T19_Localhost_API_and_Tauri_IPC.md.
