@@ -90,7 +90,17 @@ fn main() {
             ipc::get_run_progress,
             ipc::get_run_events,
             ipc::get_run_result,
-            ipc::get_run_plot_data
+            ipc::get_run_plot_data,
+            ipc::list_designs,
+            ipc::get_design,
+            ipc::save_design,
+            ipc::delete_design,
+            ipc::preview_migrate,
+            ipc::confirm_migrate,
+            ipc::compute_design_hash,
+            ipc::is_dirty,
+            ipc::get_disk_space,
+            ipc::pre_run_disk_check
         ])
         .build(tauri::generate_context!())
         .expect("error while building Reactor Sim v2");

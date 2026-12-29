@@ -36,6 +36,23 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/runs/{run_id}/result", get(get_run_result))
         .route("/api/v1/runs/{run_id}/plots", get(get_run_plots))
         .route("/api/v1/runs/{run_id}/plots/{plot_id}", get(get_run_plot))
+        .route("/api/v1/library/{kind}/designs", get(list_designs))
+        .route(
+            "/api/v1/library/{kind}/designs/{design_id}",
+            get(get_design).put(save_design).delete(delete_design),
+        )
+        .route(
+            "/api/v1/library/user/designs/{design_id}/migrate/preview",
+            post(preview_migrate),
+        )
+        .route(
+            "/api/v1/library/user/designs/{design_id}/migrate/confirm",
+            post(confirm_migrate),
+        )
+        .route("/api/v1/library/hash", post(compute_design_hash))
+        .route("/api/v1/library/dirty", post(is_dirty))
+        .route("/api/v1/disk-space", get(get_disk_space))
+        .route("/api/v1/disk-space/pre-run-check", post(pre_run_disk_check))
         .with_state(state)
 }
 
@@ -73,9 +90,18 @@ async fn post_run(
     }
     match state.create_and_launch_run(payload).await {
         Ok(record) => with_localhost_cors((StatusCode::CREATED, Json(record)).into_response()),
-        Err(err) => with_localhost_cors(
-            (StatusCode::BAD_REQUEST, Json(json!({ "error": err }))).into_response(),
-        ),
+        Err(err) => {
+            if let Ok(value) = serde_json::from_str::<serde_json::Value>(&err) {
+                if value.get("blocked").and_then(|v| v.as_bool()) == Some(true) {
+                    return with_localhost_cors(
+                        (StatusCode::CONFLICT, Json(value)).into_response(),
+                    );
+                }
+            }
+            with_localhost_cors(
+                (StatusCode::BAD_REQUEST, Json(json!({ "error": err }))).into_response(),
+            )
+        }
     }
 }
 
@@ -228,6 +254,7 @@ async fn stream_events_jsonl(
 use crate::jobs::feedback::{self, FeedbackError, LocatedRun};
 use crate::state::RunRecord;
 use serde::Deserialize;
+use serde_json::Value;
 
 /// Locate a run in the in-memory run table, falling back to an on-disk job folder
 /// under jobs_root (for example a parent multi-run folder written by the serial queue).
@@ -371,5 +398,156 @@ async fn get_run_plot(
     match run_plot_data_payload(&state, &run_id, Some(&plot_id)).await {
         Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
         Err(err) => feedback_err_response(&run_id, err),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M5-T02: Design Library, content hash, dirty-state, and pre-run disk space.
+// ---------------------------------------------------------------------------
+
+use crate::library::{DesignKind, DiskSpaceCheckRequest, LibraryError};
+
+fn library_err_response(err: LibraryError) -> Response {
+    let status =
+        StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    with_localhost_cors((status, Json(err.to_body())).into_response())
+}
+
+fn parse_kind(kind: &str) -> Result<DesignKind, LibraryError> {
+    DesignKind::parse(kind)
+}
+
+async fn list_designs(State(state): State<AppState>, Path(kind): Path<String>) -> Response {
+    match parse_kind(&kind).and_then(|k| state.design_library().list_designs(k)) {
+        Ok(designs) => with_localhost_cors(
+            (
+                StatusCode::OK,
+                Json(json!({
+                    "kind": kind,
+                    "designs": designs,
+                    "usable_as_starter_template": false,
+                })),
+            )
+                .into_response(),
+        ),
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn get_design(
+    State(state): State<AppState>,
+    Path((kind, design_id)): Path<(String, String)>,
+) -> Response {
+    match parse_kind(&kind).and_then(|k| state.design_library().get_design(k, &design_id)) {
+        Ok(record) => {
+            if record.schema_status == crate::library::SchemaStatus::UnsupportedNewer {
+                return with_localhost_cors(
+                    (
+                        StatusCode::CONFLICT,
+                        Json(json!({
+                            "error": record.error,
+                            "error_code": "unsupported_newer_schema_version",
+                            "design_id": record.design_id,
+                            "schema_version": record.schema_version,
+                            "read_only": true,
+                            "run_blocked": true,
+                            "design": record.design,
+                        })),
+                    )
+                        .into_response(),
+                );
+            }
+            with_localhost_cors((StatusCode::OK, Json(record)).into_response())
+        }
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn save_design(
+    State(state): State<AppState>,
+    Path((kind, design_id)): Path<(String, String)>,
+    Json(payload): Json<Value>,
+) -> Response {
+    match parse_kind(&kind) {
+        Ok(DesignKind::Example) => {
+            library_err_response(state.design_library().save_example_rejected(&design_id))
+        }
+        Ok(DesignKind::User) => match state.design_library().save_design(&design_id, payload) {
+            Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
+            Err(err) => library_err_response(err),
+        },
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn delete_design(
+    State(state): State<AppState>,
+    Path((kind, design_id)): Path<(String, String)>,
+) -> Response {
+    match parse_kind(&kind).and_then(|k| state.design_library().delete_design(k, &design_id)) {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn preview_migrate(State(state): State<AppState>, Path(design_id): Path<String>) -> Response {
+    match state.design_library().preview_migrate(&design_id) {
+        Ok(preview) => with_localhost_cors((StatusCode::OK, Json(preview)).into_response()),
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn confirm_migrate(State(state): State<AppState>, Path(design_id): Path<String>) -> Response {
+    match state.design_library().confirm_migrate(&design_id) {
+        Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn compute_design_hash(
+    State(state): State<AppState>,
+    Json(payload): Json<Value>,
+) -> Response {
+    let design = payload.get("design").cloned().unwrap_or(payload);
+    match state.design_library().compute_hash_value(&design) {
+        Ok(hash) => with_localhost_cors((StatusCode::OK, Json(hash)).into_response()),
+        Err(err) => library_err_response(err),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct DirtyRequest {
+    design: Value,
+    #[serde(default)]
+    saved_hash: Option<String>,
+    #[serde(default)]
+    design_id: Option<String>,
+}
+
+async fn is_dirty(State(state): State<AppState>, Json(payload): Json<DirtyRequest>) -> Response {
+    match state.design_library().is_dirty(
+        &payload.design,
+        payload.saved_hash.as_deref(),
+        payload.design_id.as_deref(),
+    ) {
+        Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn get_disk_space(State(state): State<AppState>) -> Response {
+    match state.design_library().disk_snapshot(None) {
+        Ok(snapshot) => with_localhost_cors((StatusCode::OK, Json(snapshot)).into_response()),
+        Err(err) => library_err_response(err),
+    }
+}
+
+async fn pre_run_disk_check(
+    State(state): State<AppState>,
+    Json(payload): Json<DiskSpaceCheckRequest>,
+) -> Response {
+    match state.design_library().pre_run_disk_check(&payload) {
+        Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
+        Err(err) => library_err_response(err),
     }
 }
