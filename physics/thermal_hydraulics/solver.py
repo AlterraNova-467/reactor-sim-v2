@@ -24,6 +24,13 @@ from physics.materials.thermophysical_registry import (
     SourceCoefficientsUnavailableError,
     ValidityFlag,
 )
+from physics.models.depletion_ready import (
+    parse_solver_adapter_slot,
+    reserved_cfd_solver_registered,
+    reserved_slot_contains_placeholder_solver,
+    reserved_solver_adapter_ids,
+    resolve_cfd_ignore_toggle,
+)
 from physics.thermal_hydraulics.chf import (
     BWR_TYPES,
     FLOW_VERTICAL_DOWN,
@@ -180,6 +187,8 @@ class THSolveInputs:
     gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION
     inclination_from_vertical_deg: float = 0.0
     channel_inclination_from_vertical_deg: Mapping[str, float] = field(default_factory=dict)
+    cfd_ignore_toggle: bool | None = None
+    solver_adapter: Mapping[str, Any] | None = None
 
 
 @dataclass
@@ -1596,6 +1605,34 @@ def solve_full_core_th(
     """Solve every channel of the 3D core with the applicable regime."""
     if inputs.flow_mode not in {FLOW_IMPOSED, FLOW_NATURAL, FLOW_MIXED}:
         raise THSolverError(f"unknown flow_mode {inputs.flow_mode!r}")
+    try:
+        cfd_ignore_toggle, cfd_ignore_toggle_source = resolve_cfd_ignore_toggle(
+            inputs.cfd_ignore_toggle,
+            inputs.design,
+        )
+    except (TypeError, ValueError) as exc:
+        raise THSolverError(str(exc)) from exc
+    reserved_ids = reserved_solver_adapter_ids()
+    if reserved_slot_contains_placeholder_solver() or reserved_cfd_solver_registered():
+        raise THSolverError(
+            "reserved SolverAdapter slot contains a solver implementation; "
+            "v2.0 ships no CFD solver and no placeholder solver is permitted"
+        )
+    slot_payload = None
+    raw_slot = inputs.solver_adapter
+    if raw_slot is None and isinstance(inputs.design, Mapping):
+        raw_slot = inputs.design.get("solver_adapter")
+    if raw_slot is not None:
+        try:
+            slot = parse_solver_adapter_slot(
+                dict(raw_slot) if isinstance(raw_slot, Mapping) else raw_slot
+            )
+        except (TypeError, ValueError) as exc:
+            raise THSolverError(str(exc)) from exc
+        if slot is not None:
+            slot_payload = slot.to_dict()
+    # v2.0 full-core 3D TH uses the M4 correlation solver for every channel.
+    # The reserved CFD slot is recorded and never dispatched: no CFD solver ships.
     gravity_hat, inclination_deg = _validated_gravity(inputs)
     if not power.usable_for_final_margins:
         power_reason = f"power mapping not usable for final margins: {power.margin_usability_reason}"
@@ -1783,6 +1820,7 @@ def solve_full_core_th(
             "M4-T10 radial conduction",
             "M4-T11 CHF DNBR MCPR",
             "M4-T12 thermal limits and margins",
+            "M4-T18 CFD ignore toggle and reserved SolverAdapter slot",
         ],
         "numerical_settings": {
             "flow_relative_tolerance": FLOW_RELATIVE_TOLERANCE,
@@ -1800,7 +1838,16 @@ def solve_full_core_th(
         },
         "elevation_scale": elevation_scale_factor(gravity_hat, inclination_deg),
         "standard_gravity_m_s2": STANDARD_GRAVITY_M_S2,
+        "cfd_ignore_toggle": cfd_ignore_toggle,
+        "cfd_ignore_toggle_source": cfd_ignore_toggle_source,
+        "cfd_solver_shipped_in_v2": False,
+        "cfd_used": False,
+        "th_depends_on_3d_turbulent_cfd": False,
+        "reserved_solver_adapter_ids": list(reserved_ids),
+        "reserved_slot_contains_placeholder_solver": False,
     }
+    if slot_payload is not None:
+        provenance["reserved_solver_adapter_slot"] = slot_payload
     th_summary = {
         "accuracy_tier": inputs.accuracy_tier,
         "flow_mode": inputs.flow_mode,
@@ -1828,6 +1875,7 @@ def solve_full_core_th(
         "margins": margins,
         "usable_for_final_margins": usable,
         "margin_usability_reasons": reasons,
+        "cfd_ignore_toggle": cfd_ignore_toggle,
         "validity_flags": [flag for rec in records for flag in rec.flags],
         "plot_data_files": {
             "json": "th_plot_data.json",

@@ -6,11 +6,21 @@ physics values and zero fake future solver stubs.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
 DepletionChain = Literal["pwr", "sfr", "casl"]
 ALLOWED_CHAINS: frozenset[str] = frozenset({"pwr", "sfr", "casl"})
+
+# v2.0 ships no 3D turbulent CFD solver. An omitted per-run toggle therefore
+# ignores the reserved CFD SolverAdapter slot so full-core 3D TH does not
+# depend on CFD. This is a run-control default, not a physics value.
+DEFAULT_CFD_IGNORE_TOGGLE = True
+
+# Reserved SolverAdapter implementations registered in v2.0. The mapping stays
+# empty: no placeholder, dummy, or stub CFD solver is inserted.
+_RESERVED_SOLVER_ADAPTERS: dict[str, Any] = {}
 
 
 @dataclass(frozen=True)
@@ -139,7 +149,58 @@ def parse_solver_adapter_slot(raw: dict[str, Any] | None) -> SolverAdapterSlot |
         raise ValueError("solver_adapter requires adapter_id")
 
     ignore_flag = raw.get("ignore_for_run", raw.get("ignore", False))
+    if not isinstance(ignore_flag, bool):
+        raise TypeError("ignore_for_run must be a boolean")
     return SolverAdapterSlot(
         adapter_id=raw["adapter_id"],
         ignore_for_run=ignore_flag,
     )
+
+
+def parse_cfd_ignore_toggle(raw: Any) -> bool:
+    """Validate an explicit per-run CFD ignore toggle. Non-booleans are rejected."""
+    if not isinstance(raw, bool):
+        raise TypeError("cfd_ignore_toggle must be a boolean")
+    return raw
+
+
+def resolve_cfd_ignore_toggle(
+    explicit: bool | None = None,
+    design: Mapping[str, Any] | None = None,
+) -> tuple[bool, str]:
+    """Resolve the per-run CFD ignore toggle from worker inputs or the design.
+
+    Precedence: explicit TH / worker input, then
+    ``design.thermal_hydraulics.cfd_ignore_toggle``, then the v2.0 default
+    ``True`` (reserved CFD slot ignored). Null placeholders are rejected.
+    """
+    if explicit is not None:
+        return parse_cfd_ignore_toggle(explicit), "th_solve_inputs"
+    if isinstance(design, Mapping):
+        thermal_hydraulics = design.get("thermal_hydraulics")
+        if isinstance(thermal_hydraulics, Mapping) and "cfd_ignore_toggle" in thermal_hydraulics:
+            raw = thermal_hydraulics["cfd_ignore_toggle"]
+            if raw is None:
+                raise ValueError(
+                    "null placeholder not allowed for thermal_hydraulics.cfd_ignore_toggle"
+                )
+            return (
+                parse_cfd_ignore_toggle(raw),
+                "design.thermal_hydraulics.cfd_ignore_toggle",
+            )
+    return DEFAULT_CFD_IGNORE_TOGGLE, "v2_default_reserved_cfd_slot_ignored"
+
+
+def reserved_solver_adapter_ids() -> tuple[str, ...]:
+    """Return adapter IDs registered in the reserved v2.0 SolverAdapter slot."""
+    return tuple(sorted(_RESERVED_SOLVER_ADAPTERS))
+
+
+def reserved_cfd_solver_registered() -> bool:
+    """v2.0 ships no CFD solver; the reserved slot contains no CFD implementation."""
+    return False
+
+
+def reserved_slot_contains_placeholder_solver() -> bool:
+    """The reserved slot holds the interface only; no placeholder solver is stored."""
+    return bool(_RESERVED_SOLVER_ADAPTERS)
