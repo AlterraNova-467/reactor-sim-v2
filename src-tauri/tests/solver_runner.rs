@@ -138,13 +138,25 @@ fn solver_runner_terminates_long_running_process_tree() {
 fn native_python_resolution_finds_an_existing_interpreter() {
     let resolved = reactor_sim_v2::solver_runner::resolve_native_python();
     assert!(
-        std::path::Path::new(&resolved).is_file()
-            || std::process::Command::new(&resolved)
-                .arg("--version")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false),
+        reactor_sim_v2::solver_runner::interpreter_reports_version(&resolved),
         "resolved interpreter is not executable: {}",
         resolved
     );
+}
+
+#[test]
+fn native_python_fallback_candidates_prefer_platform_interpreter() {
+    let candidates = reactor_sim_v2::solver_runner::native_python_fallback_candidates();
+    #[cfg(windows)]
+    {
+        assert_eq!(candidates.first().copied(), Some("python"));
+        let python_pos = candidates.iter().position(|c| *c == "python").unwrap();
+        let python3_pos = candidates.iter().position(|c| *c == "python3").unwrap();
+        assert!(python_pos < python3_pos);
+        assert!(candidates.contains(&"python.exe"));
+    }
+    #[cfg(not(windows))]
+    {
+        assert_eq!(candidates.first().copied(), Some("python3"));
+    }
 }

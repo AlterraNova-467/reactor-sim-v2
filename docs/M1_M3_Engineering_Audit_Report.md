@@ -26,8 +26,8 @@ Out of scope by instruction: `frontend/**`, M5 UI, `src-tauri/tauri.conf.json`, 
 
 - File: `src-tauri/src/solver_runner/mod.rs`
 - Root cause: `default_runner()` on non-Windows always used `DEFAULT_WSL_PYTHON` (`/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python`). On this audit host that file does not exist, so probe and lifecycle launches failed with spawn `ENOENT`.
-- Fix: `resolve_native_python()` uses `REACTOR_SIM_V2_PYTHON` when set, otherwise the locked path when that file exists, otherwise `python3` on `PATH`.
-- Regression test: `src-tauri/tests/solver_runner.rs` `native_python_resolution_finds_an_existing_interpreter`; `ipc_roundtrip_worker_probe_completes` and `solver_runner_spawns_probe_worker_and_exits_cleanly` now complete.
+- Fix: `resolve_native_python()` uses `REACTOR_SIM_V2_PYTHON` when set, otherwise the locked path when that file exists and `--version` succeeds, otherwise a platform PATH candidate that executes `--version` cleanly. Windows probes `python` / `python.exe` before `python3` and rejects Microsoft Store stub failures.
+- Regression test: `src-tauri/tests/solver_runner.rs` `native_python_resolution_finds_an_existing_interpreter` and `native_python_fallback_candidates_prefer_platform_interpreter`; `ipc_roundtrip_worker_probe_completes` and `solver_runner_spawns_probe_worker_and_exits_cleanly` now complete.
 
 ### B2. Unix process-tree termination left descendants alive
 
@@ -120,13 +120,20 @@ Out of scope by instruction: `frontend/**`, M5 UI, `src-tauri/tauri.conf.json`, 
 - Fix: cfg-gate the Windows/WSL PID capture and import.
 - Regression test: `shutdown_terminates_workers_and_releases_wakelock`.
 
+### B15. Windows native resolver returned a non-executable `python3`
+
+- File: `src-tauri/src/solver_runner/mod.rs`
+- Root cause: after the locked interpreter path was absent, the resolver always returned `python3`. On Windows that name is often missing or is the Microsoft Store App Execution Alias, while `python` / `python.exe` is the real interpreter. Windows verification of PR #22 failed `native_python_resolution_finds_an_existing_interpreter` with `resolved interpreter is not executable: python3`.
+- Fix: on Windows, probe `python` then `python.exe` before `python3`; accept a candidate only when `--version` exits 0 and prints a CPython-style `Python <digit>` line, which rejects Store stub output.
+- Regression test: `native_python_resolution_finds_an_existing_interpreter` now requires a successful `--version`; `native_python_fallback_candidates_prefer_platform_interpreter` asserts Windows order.
+
 ## (c) Non-blocking observations and follow-ups
 
 1. `physics/worker/main.py` probe mode writes a result payload (`status: ok`, `mode: probe`) that is not a `result_summary.schema.json` document. Checkpoint-loop mode still writes `"verified": false` as a boolean. Those writers are outside the allowed file list for this audit.
 2. Rust `SerialJobQueue` in `src-tauri/src/jobs/queue.rs` is unit-tested and unused by `AppState`. Live serial multi-run execution is in `physics/worker/queue.py`.
 3. `RunLifecycleState::is_active` is true for `Queued` and `Running` only. A paused run does not trigger the close prompt. Pause already terminates the worker, so this is not an orphaned-process defect.
 4. `MemoryPolicy::from_system` uses a 16 GiB total when `/proc/meminfo` or `GlobalMemoryStatusEx` fails. That path is a detection fallback, not a physics value.
-5. `DEFAULT_WSL_PYTHON` remains the documented locked interpreter path for WSL2. Native resolution now falls back when that file is absent.
+5. `DEFAULT_WSL_PYTHON` remains the documented locked interpreter path for WSL2. Native resolution now falls back when that file is absent or `--version` fails. Windows native fallback prefers `python` over `python3`.
 6. `result_summary.schema.json` `$defs/value_with_uncertainty` is unused; peaking-factor and coefficient objects inline the same shape. No broken `$ref` was found.
 7. `create_and_launch_run` writes a default `input_design` with `"design": null` when the client omits a design. Probe and checkpoint-loop modes do not consume that field. A later ticket should decide whether omitted design must be rejected.
 8. Native worker stdout and stderr are discarded; structured state continues to come from `events.jsonl`.
@@ -137,7 +144,7 @@ Commands run from `/agent/repos/reactor-sim-v2`:
 
 | Check | Result |
 | --- | --- |
-| `cargo test --manifest-path src-tauri/Cargo.toml --locked` | passed (51 tests) |
+| `cargo test --manifest-path src-tauri/Cargo.toml --locked` | passed (52 tests on Linux; Windows re-verification is on BiggestBlackbox) |
 | `cargo clippy --manifest-path src-tauri/Cargo.toml --locked -- -D warnings` | passed |
 | Draft 2020-12 meta-schema check of `docs/schemas/*.schema.json` | 21 schemas valid; all `$ref` values resolved |
 | `python data/schema_validator.py` | passed; 79 JSON files scanned |
