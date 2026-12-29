@@ -125,7 +125,7 @@ Out of scope by instruction: `frontend/**`, M5 UI, `src-tauri/tauri.conf.json`, 
 - File: `src-tauri/src/solver_runner/mod.rs`
 - Root cause: after the locked interpreter path was absent, the resolver always returned `python3`. On Windows that name is often missing or is the Microsoft Store App Execution Alias, while `python` / `python.exe` is the real interpreter. Windows verification of PR #22 failed `native_python_resolution_finds_an_existing_interpreter` with `resolved interpreter is not executable: python3`.
 - Fix: on Windows, probe `python` then `python.exe` before `python3`; accept a candidate only when `--version` exits 0 and prints a CPython-style `Python <digit>` line, which rejects Store stub output.
-- Regression test: `native_python_resolution_finds_an_existing_interpreter` now requires a successful `--version`; `native_python_fallback_candidates_prefer_platform_interpreter` asserts Windows order.
+- Regression test: `native_python_resolution_finds_an_existing_interpreter` requires a successful `--version` when a real native CPython exists. On Windows hosts with only Store stubs, it asserts the resolver did not return the Linux locked path and fell back to `python`. `native_python_fallback_candidates_prefer_platform_interpreter` asserts Windows order.
 
 ## (c) Non-blocking observations and follow-ups
 

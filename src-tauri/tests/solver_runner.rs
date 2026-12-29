@@ -137,11 +137,51 @@ fn solver_runner_terminates_long_running_process_tree() {
 #[test]
 fn native_python_resolution_finds_an_existing_interpreter() {
     let resolved = reactor_sim_v2::solver_runner::resolve_native_python();
-    assert!(
-        reactor_sim_v2::solver_runner::interpreter_reports_version(&resolved),
-        "resolved interpreter is not executable: {}",
-        resolved
-    );
+    let real_native_python_exists = reactor_sim_v2::solver_runner::native_python_fallback_candidates()
+        .iter()
+        .any(|candidate| reactor_sim_v2::solver_runner::interpreter_reports_version(candidate))
+        || reactor_sim_v2::solver_runner::interpreter_reports_version(
+            reactor_sim_v2::solver_runner::DEFAULT_WSL_PYTHON,
+        )
+        || std::env::var("REACTOR_SIM_V2_PYTHON")
+            .ok()
+            .map(|value| {
+                reactor_sim_v2::solver_runner::interpreter_reports_version(value.trim())
+            })
+            .unwrap_or(false);
+
+    if real_native_python_exists {
+        assert!(
+            reactor_sim_v2::solver_runner::interpreter_reports_version(&resolved),
+            "resolved interpreter is not executable: {}",
+            resolved
+        );
+        return;
+    }
+
+    // Windows Reactor Sim v2 hosts normally have no native CPython; Python runs
+    // inside WSL2. Store App Execution Aliases must not be treated as real
+    // interpreters, and the resolver must not return the Linux locked path.
+    #[cfg(windows)]
+    {
+        assert_ne!(
+            resolved,
+            reactor_sim_v2::solver_runner::DEFAULT_WSL_PYTHON,
+            "Windows fallback must not return the Linux locked interpreter path"
+        );
+        assert_eq!(
+            resolved, "python",
+            "Windows fallback with only Store stubs must resolve to python, got {}",
+            resolved
+        );
+    }
+    #[cfg(not(windows))]
+    {
+        panic!(
+            "resolved interpreter is not executable: {}",
+            resolved
+        );
+    }
 }
 
 #[test]
