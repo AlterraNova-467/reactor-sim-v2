@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/power_conversion_result.schema.json",
+  "title": "Reactor Sim v2 power conversion result",
+  "description": "M4-T17 MWt-to-MWe cycle result written as power_conversion_result.json for M4-T19 API/IPC exposure.",
+  "type": "object",
+  "required": [
+    "correlation_id",
+    "thermodynamic_cycle",
+    "working_fluid",
+    "thermal_power_W",
+    "gross_MWe",
+    "net_MWe",
+    "thermal_efficiency_net",
+    "components",
+    "state_table",
+    "balances",
+    "heat_sinks",
+    "losses",
+    "computed_by",
+    "result_filename"
+  ],
+  "properties": {
+    "correlation_id": {
+      "const": "POWER-CONVERSION-COMPONENTS"
+    },
+    "citation": {
+      "type": "string"
+    },
+    "thermodynamic_cycle": {
+      "type": "string"
+    },
+    "working_fluid": {
+      "type": "string"
+    },
+    "primary_fluid": {
+      "type": "string"
+    },
+    "selection_order": {
+      "type": "array"
+    },
+    "thermal_power_W": {
+      "type": "number"
+    },
+    "thermal_power_MWt": {
+      "type": "number"
+    },
+    "thermal_power_source": {
+      "type": "string"
+    },
+    "mass_flow_kg_s": {
+      "type": "number"
+    },
+    "gross_MWe": {
+      "type": "number"
+    },
+    "net_MWe": {
+      "type": "number"
+    },
+    "thermal_efficiency_net": {
+      "type": "number"
+    },
+    "losses": {
+      "type": "object"
+    },
+    "generator": {
+      "type": "object"
+    },
+    "motor_efficiency": {
+      "type": "object"
+    },
+    "auxiliary_power": {
+      "type": "object"
+    },
+    "heat_sinks": {
+      "type": "array"
+    },
+    "components": {
+      "type": "array"
+    },
+    "state_table": {
+      "type": "array"
+    },
+    "balances": {
+      "type": "object"
+    },
+    "unavailable_efficiency_sources": {
+      "type": "array"
+    },
+    "flags": {
+      "type": "array"
+    },
+    "usable_for_final_margins": {
+      "type": "boolean"
+    },
+    "coolprop_available": {
+      "type": "boolean"
+    },
+    "computed_by": {
+      "type": "string"
+    },
+    "result_filename": {
+      "const": "power_conversion_result.json"
+    },
+    "reuse": {
+      "type": "array"
+    }
+  },
+  "additionalProperties": false
+}

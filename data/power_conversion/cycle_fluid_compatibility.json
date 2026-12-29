@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "cycle_fluid_compatibility",
+  "record_type": "power_conversion_cycle_compatibility",
+  "ticket": "M4-T17",
+  "date_added": "2026-12-29",
+  "source_citation": "Reactor Sim v2 Builder's Instructions Rev 5 Section 2.7; Nuclear engineer pre-M4 sign-off item 20; CoolProp 8.1.0 / IAPWS-IF97",
+  "source_page_or_table": "docs/M4_Correlation_Approval_Record.md item 20; data/thermal_hydraulics/approved_correlations.json POWER-CONVERSION-COMPONENTS",
+  "selection_order": [
+    "thermodynamic_cycle",
+    "working_fluid"
+  ],
+  "cycles": {
+    "rankine_steam": {
+      "name": "Rankine steam cycle",
+      "working_fluids": ["H2O"],
+      "primary_fluids": [],
+      "requires_primary_fluid": false,
+      "recuperated": false,
+      "notes": "Vapour Rankine cycle. Working fluid is H2O with IAPWS-IF97 properties."
+    },
+    "brayton_gas": {
+      "name": "Brayton gas cycle",
+      "working_fluids": ["He", "CO2"],
+      "primary_fluids": [],
+      "requires_primary_fluid": false,
+      "recuperated": false,
+      "notes": "Closed Brayton gas cycle. Compatible catalog gases with CoolProp backends: He and CO2."
+    },
+    "brayton_sco2_simple": {
+      "name": "Simple supercritical CO2 Brayton cycle",
+      "working_fluids": ["CO2"],
+      "primary_fluids": [],
+      "requires_primary_fluid": false,
+      "recuperated": false,
+      "notes": "Simple sCO2 Brayton cycle. Working fluid is CO2."
+    },
+    "brayton_sco2_recuperated": {
+      "name": "Recuperated supercritical CO2 Brayton cycle",
+      "working_fluids": ["CO2"],
+      "primary_fluids": [],
+      "requires_primary_fluid": false,
+      "recuperated": true,
+      "notes": "Recuperated sCO2 Brayton cycle. Working fluid is CO2. Recuperator effectiveness and pinch are required explicit inputs."
+    },
+    "combined_indirect": {
+      "name": "Combined or indirect cycle",
+      "working_fluids": ["H2O", "He", "CO2"],
+      "primary_fluids": ["H2O", "D2O", "He", "CO2", "Na", "Pb", "LBE", "NaK-78", "FLiBe", "FLiNaK"],
+      "requires_primary_fluid": true,
+      "recuperated": false,
+      "notes": "Indirect cycle: reactor primary fluid transfers heat through an intermediate heat exchanger or steam generator to the power-cycle working fluid. FLiBe-UF4 remains refused."
+    }
+  }
+}
