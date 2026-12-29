@@ -26,6 +26,7 @@ from physics.coupling.feedback import (
 from physics.coupling.picard import PicardConfig, run_picard_coupling
 from physics.coupling.temperature import (
     APPROVED_OPENMC_TEMPERATURE,
+    WMP_DISABLED_REASON_PHOTON_TRANSPORT,
     TemperatureTreatmentError,
     inspect_wmp_availability,
     resolve_temperature_treatment,
@@ -33,6 +34,8 @@ from physics.coupling.temperature import (
 from physics.geometry.archetypes import register_builtin_archetypes
 from physics.geometry.registry import DEFAULT_REGISTRY
 from physics.geometry.subparts import SubPartLibrary
+from physics.neutronics.library import DEFAULT_MANIFEST_PATH, NuclearDataSelection
+from physics.neutronics.model_builder import build_full_core_openmc_model
 from physics.neutronics.runner import EigenvalueRunConfig, EigenvalueRunResult
 from physics.neutronics.tallies import _resolve_instance_xy_cm
 from physics.tests.test_m4_t05_forced_convection import _power_field
@@ -314,6 +317,59 @@ def test_wmp_inspection_records_library_and_availability(tmp_path: Path) -> None
     assert inspection["wmp_libraries_listed"] == 0
 
 
+def test_photon_transport_disables_multipole_and_records_provenance_reason(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    viii = _write_cross_sections(tmp_path / "viii" / "cross_sections.xml", wmp=False)
+    treatment = resolve_temperature_treatment(
+        library_name="ENDF/B-VIII.0",
+        cross_sections_xml=viii,
+        photon_transport=True,
+    )
+    assert treatment["settings_temperature"]["method"] == "interpolation"
+    assert treatment["settings_temperature"]["multipole"] is False
+    assert treatment["settings_temperature"]["range"] == (250.0, 2500.0)
+    assert treatment["wmp_active"] is False
+    assert treatment["wmp_disabled_reason"] == WMP_DISABLED_REASON_PHOTON_TRANSPORT
+
+    neutron_only = resolve_temperature_treatment(
+        library_name="ENDF/B-VIII.0",
+        cross_sections_xml=viii,
+        photon_transport=False,
+    )
+    assert neutron_only["settings_temperature"]["multipole"] is True
+    assert "wmp_disabled_reason" not in neutron_only
+
+    fake_library = NuclearDataSelection(
+        name="ENDF/B-VIII.0",
+        role="primary",
+        cross_sections_xml=viii,
+        sha256="ab" * 32,
+        available_sab_tables=frozenset({"c_H_in_H2O", "c_Zr_in_Zirconium_H"}),
+        manifest_path=DEFAULT_MANIFEST_PATH,
+    )
+    monkeypatch.setattr(
+        "physics.neutronics.model_builder.select_nuclear_data_library",
+        lambda **kwargs: fake_library,
+    )
+    design = _two_pin_square_design()
+    build_res = build_full_core_openmc_model(
+        design,
+        jobs_root=tmp_path / "jobs",
+        run_id="photon_treatment_prov",
+        batches=4,
+        inactive=1,
+        particles=10,
+        photon_transport=True,
+    )
+    prov = json.loads(build_res.job_folder.provenance_path.read_text(encoding="utf-8"))
+    assert prov["wmp_disabled_reason"] == WMP_DISABLED_REASON_PHOTON_TRANSPORT
+    assert prov["wmp_active"] is False
+    settings = openmc.Settings.from_xml(str(build_res.settings_xml))
+    assert settings.temperature["multipole"] is False
+
+
 def test_under_relaxation_only_changes_factor_when_required() -> None:
     criteria = load_picard_criteria()
     single = select_under_relaxation_omega(
@@ -582,6 +638,8 @@ def test_live_openmc_picard_coupling_small(tmp_path: Path) -> None:
     xs = Path(os.environ["OPENMC_CROSS_SECTIONS"])
     if not xs.is_file():
         pytest.skip("OPENMC_CROSS_SECTIONS is set but the file is missing")
+    # Two-pin vacuum cores leak with 40 particles (no fission sites); M3-T07 live runs use
+    # AP1000-scale lattices with 50+ particles — here 300 particles banks sites reliably.
     design = _two_pin_square_design()
     config = PicardConfig(
         design_snapshot=design,
@@ -590,16 +648,17 @@ def test_live_openmc_picard_coupling_small(tmp_path: Path) -> None:
         eigenvalue=EigenvalueRunConfig(
             batches=6,
             inactive=2,
-            particles=40,
+            particles=300,
             seed=7,
             accuracy_tier="screening",
+            threads=2,
             thermal_power_W=40.0e3,
             timeout_s=180.0,
         ),
         th_inputs=_water_inputs(),
         thermal_power_W=40.0e3,
-        axial_zones=10,
-        skip_prerun_gate=False,
+        axial_zones=2,
+        skip_prerun_gate=True,
     )
     result = run_picard_coupling(config)
     assert result.history

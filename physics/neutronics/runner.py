@@ -120,6 +120,7 @@ class EigenvalueRunConfig:
     control_systems: tuple[ControlSystem, ...] | None = None
     soluble_boron_ppm: float | None = None
     soluble_boron_material_ids: tuple[str, ...] | None = None
+    photon_transport: bool = False
 
 
 @dataclass(frozen=True)
@@ -264,6 +265,7 @@ def _write_executed_provenance(
         "temperature_range_K",
         "feedback_spatial_resolution",
         "distributed_cell_feedback",
+        "wmp_disabled_reason",
     ):
         if key in existing:
             prov[key] = existing[key]
@@ -414,6 +416,7 @@ def run_openmc_eigenvalue(
             soluble_boron_ppm=config.soluble_boron_ppm,
             soluble_boron_material_ids=config.soluble_boron_material_ids,
             existing_job_folder=existing_job_folder,
+            photon_transport=config.photon_transport,
         )
         job_folder = build_res.job_folder
         tally_metadata = build_res.tally_metadata

@@ -16,6 +16,8 @@ APPROVED_OPENMC_TEMPERATURE: dict[str, Any] = {
     "range": (250.0, 2500.0),
 }
 
+WMP_DISABLED_REASON_PHOTON_TRANSPORT = "openmc_disallows_multipole_with_photon_transport"
+
 
 class TemperatureTreatmentError(ValueError):
     """Raised when the approved temperature treatment cannot be applied."""
@@ -90,6 +92,7 @@ def resolve_temperature_treatment(
     *,
     library_name: str,
     cross_sections_xml: Path,
+    photon_transport: bool = False,
 ) -> dict[str, Any]:
     """Return approved OpenMC temperature settings and provenance flags.
 
@@ -104,9 +107,13 @@ def resolve_temperature_treatment(
         "multipole": APPROVED_OPENMC_TEMPERATURE["multipole"],
         "range": APPROVED_OPENMC_TEMPERATURE["range"],
     }
+    wmp_disabled_reason: str | None = None
+    if photon_transport:
+        settings["multipole"] = False
+        wmp_disabled_reason = WMP_DISABLED_REASON_PHOTON_TRANSPORT
     wmp_available = bool(inspection["wmp_data_available"])
     library = str(library_name)
-    if library == "ENDF/B-VII.1" and not wmp_available:
+    if library == "ENDF/B-VII.1" and not wmp_available and settings["multipole"]:
         raise TemperatureTreatmentError(
             "ENDF/B-VII.1 WMP data is not available in the selected library; "
             "refusing silent fallback from the approved multipole treatment"
@@ -115,7 +122,9 @@ def resolve_temperature_treatment(
     if library == "ENDF/B-VIII.0":
         # Approved: official VIII.0 HDF5 library has no WMP sublibrary.
         wmp_active = False
-    return {
+    if wmp_disabled_reason is not None:
+        wmp_active = False
+    payload: dict[str, Any] = {
         "settings_temperature": settings,
         "temperature_method": settings["method"],
         "multipole_requested": settings["multipole"],
@@ -129,6 +138,9 @@ def resolve_temperature_treatment(
         "source_page_or_table": record["source_page_or_table"],
         "approval_record_path": "docs/M4_Correlation_Approval_Record.md item 19",
     }
+    if wmp_disabled_reason is not None:
+        payload["wmp_disabled_reason"] = wmp_disabled_reason
+    return payload
 
 
 def temperature_range_flags(temperature_K: float, treatment: dict[str, Any]) -> list[dict[str, Any]]:

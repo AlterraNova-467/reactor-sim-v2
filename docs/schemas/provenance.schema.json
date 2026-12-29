@@ -216,6 +216,11 @@
       "type": "boolean",
       "description": "True only when windowed multipole data was actually available and used."
     },
+    "wmp_disabled_reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "When multipole/WMP is off for a documented reason (e.g. coupled photon transport)."
+    },
     "wmp_data_available": {
       "type": "boolean"
     },

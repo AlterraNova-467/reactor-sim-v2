@@ -305,6 +305,7 @@ def build_full_core_openmc_model(
     tally_config: TallyConfig | None = None,
     existing_job_folder: JobFolder | None = None,
     source_rejection_fraction: float = DEFAULT_SOURCE_REJECTION_FRACTION,
+    photon_transport: bool = False,
 ) -> ModelBuildResult:
     """Build a full-core 3D OpenMC model and write XML inputs into jobs/<run_id>/openmc_xml/.
 
@@ -413,6 +414,7 @@ def build_full_core_openmc_model(
     treatment = resolve_temperature_treatment(
         library_name=library.name,
         cross_sections_xml=library.cross_sections_xml,
+        photon_transport=bool(photon_transport),
     )
     settings.temperature = {
         "method": treatment["settings_temperature"]["method"],
@@ -489,6 +491,8 @@ def build_full_core_openmc_model(
     prov["wmp_active"] = bool(treatment["wmp_active"])
     prov["wmp_data_available"] = bool(treatment["wmp_data_available"])
     prov["temperature_range_K"] = list(treatment["temperature_range_K"])
+    if treatment.get("wmp_disabled_reason"):
+        prov["wmp_disabled_reason"] = str(treatment["wmp_disabled_reason"])
     prov["full_core_3d"] = True
     prov["source_rejection_fraction"] = float(source_rejection_fraction)
     prov["symmetry_editing_only"] = True
