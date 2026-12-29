@@ -658,7 +658,35 @@
     },
     "power_conversion": {
       "type": "object",
-      "description": "MWt and net MWe results (Section 2.7)."
+      "description": "MWt and net MWe results (Section 2.7). M4-T16 writes calculated max_operating and max_safe bounds. Each bound carries an explanatory note. User-supplied MWt values are rejected.",
+      "properties": {
+        "correlation_id": {
+          "type": "string"
+        },
+        "coupling_mode": {
+          "type": "string",
+          "enum": [
+            "one_way",
+            "two_way"
+          ]
+        },
+        "max_operating": {
+          "type": "object"
+        },
+        "max_safe": {
+          "type": "object"
+        },
+        "selected": {
+          "type": "object"
+        },
+        "design_fingerprint": {
+          "type": "string"
+        },
+        "user_mwt_override_accepted": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
     },
     "provenance": {
       "type": "object",

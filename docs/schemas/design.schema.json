@@ -649,9 +649,12 @@
         "mwt_selection": {
           "type": "string",
           "enum": [
+            "max_operating",
+            "max_safe",
             "max_operating_mwt",
             "max_safe_mwt"
-          ]
+          ],
+          "description": "User selection between the two calculated bounds. Numeric MWt entry is rejected."
         },
         "coupling_mode": {
           "type": "string",
