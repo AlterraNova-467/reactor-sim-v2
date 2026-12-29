@@ -20,6 +20,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from physics.power_conversion.errors import (
+    HeatCapacityLimitError,
     MissingPowerConversionInputError,
     PowerConversionError,
     SecondLawViolationError,
@@ -646,6 +647,7 @@ def evaluate_recuperator(
         "flags": flags,
         "usable_for_final_margins": pinch_ok and not flags,
         "formula": "Q = effectiveness * Q_max; T_hot(x) >= T_cold(x) + dT_pinch",
+        "Q_max_basis": "pinch-limited end temperatures: cold outlet <= T_hot_in - pinch; hot outlet >= T_cold_in + pinch",
         "citation": "POWER-CONVERSION-COMPONENTS; Nuclear engineer item 20",
         "numerical_settings": {
             "pinch_segments": RECUPERATOR_PINCH_SEGMENTS,
@@ -676,27 +678,61 @@ def evaluate_intermediate_heat_exchanger(
     if primary_in.temp_K is None or secondary_in.temp_K is None:
         raise PowerConversionError(f"{calc}: IHX inlet temperatures unavailable")
     q_available = heat_W
-    # Effectiveness limits the transferable heat using real-fluid Q_max.
+    # Effectiveness limits the transferable heat using real-fluid Q_max on both streams.
     p_p_out = float(primary_in.pressure_Pa) - dP_p
     p_s_out = float(secondary_in.pressure_Pa) - dP_s
-    h_s_max = _enthalpy_at_T(
-        secondary_in.fluid_id, float(primary_in.temp_K) - pinch["value"], p_s_out
+    t_primary_min = float(secondary_in.temp_K) + pinch["value"]
+    t_secondary_max = float(primary_in.temp_K) - pinch["value"]
+    try:
+        h_p_min = _enthalpy_at_T(primary_in.fluid_id, t_primary_min, p_p_out)
+        h_s_max = _enthalpy_at_T(secondary_in.fluid_id, t_secondary_max, p_s_out)
+    except PowerConversionError as exc:
+        raise HeatCapacityLimitError(
+            f"{calc}: pinch-limited heat-capacity state is not evaluable "
+            f"(primary T_min={t_primary_min} K, secondary T_max={t_secondary_max} K): {exc}"
+        ) from exc
+    q_max_primary = float(primary_in.mass_flow_kg_s) * (
+        float(primary_in.enthalpy_J_kg) - h_p_min
     )
-    q_max = float(secondary_in.mass_flow_kg_s) * (h_s_max - float(secondary_in.enthalpy_J_kg))
-    q = min(q_available, eps["value"] * q_max) if q_max > 0.0 else 0.0
-    if q <= 0.0:
-        raise SecondLawViolationError(f"{calc}: intermediate heat exchanger Q is not positive")
+    q_max_secondary = float(secondary_in.mass_flow_kg_s) * (
+        h_s_max - float(secondary_in.enthalpy_J_kg)
+    )
+    q_max = min(q_max_primary, q_max_secondary)
+    q_capacity = eps["value"] * q_max if q_max > 0.0 else 0.0
+    undelivered = max(q_available - q_capacity, 0.0)
+    if q_capacity <= 0.0:
+        raise HeatCapacityLimitError(
+            f"{calc}: transferable heat capacity is not positive "
+            f"(Q_max_primary={q_max_primary} W, Q_max_secondary={q_max_secondary} W, "
+            f"primary_mass_flow={primary_in.mass_flow_kg_s} kg/s)"
+        )
+    if q_available > q_capacity:
+        raise HeatCapacityLimitError(
+            f"{calc}: requested heat {q_available} W exceeds transferable capacity "
+            f"{q_capacity} W (Q_max_primary={q_max_primary} W from "
+            f"m_primary * (h_primary_in - h_primary_pinch), "
+            f"Q_max_secondary={q_max_secondary} W, effectiveness={eps['value']}); "
+            f"undelivered_reactor_heat_W={undelivered}"
+        )
+    q = q_available
     h_p_out = float(primary_in.enthalpy_J_kg) - q / float(primary_in.mass_flow_kg_s)
     h_s_out = float(secondary_in.enthalpy_J_kg) + q / float(secondary_in.mass_flow_kg_s)
-    primary_out = state_from_hP(
-        primary_in.fluid_id, h_p_out, p_p_out, mass_flow_kg_s=primary_in.mass_flow_kg_s
-    )
-    secondary_out = state_from_hP(
-        secondary_in.fluid_id, h_s_out, p_s_out, mass_flow_kg_s=secondary_in.mass_flow_kg_s
-    )
+    try:
+        primary_out = state_from_hP(
+            primary_in.fluid_id, h_p_out, p_p_out, mass_flow_kg_s=primary_in.mass_flow_kg_s
+        )
+        secondary_out = state_from_hP(
+            secondary_in.fluid_id, h_s_out, p_s_out, mass_flow_kg_s=secondary_in.mass_flow_kg_s
+        )
+    except PowerConversionError as exc:
+        raise HeatCapacityLimitError(
+            f"{calc}: outlet state flash failed after applying Q={q} W; "
+            f"primary heat-capacity limit Q_max_primary={q_max_primary} W: {exc}"
+        ) from exc
     if primary_out.temp_K is None or secondary_out.temp_K is None:
         raise PowerConversionError(f"{calc}: IHX outlet temperatures unavailable")
     # Counterflow pinch: primary in vs secondary out, primary out vs secondary in.
+    # Internal two-phase boiling pinch is deferred; this check is endpoint-only.
     d1 = float(primary_in.temp_K) - float(secondary_out.temp_K)
     d2 = float(primary_out.temp_K) - float(secondary_in.temp_K)
     min_delta = min(d1, d2)
@@ -719,6 +755,19 @@ def evaluate_intermediate_heat_exchanger(
                 "valid_range": [pinch["value"], None],
             }
         )
+    boiling = secondary_out.phase in {"two_phase", "saturated_vapour", "saturated_liquid"} or (
+        secondary_out.quality is not None
+    )
+    pinch_check = {
+        "kind": "endpoint_only",
+        "internal_two_phase_boiling_pinch": "deferred",
+        "endpoints": [
+            "primary_inlet_vs_secondary_outlet",
+            "primary_outlet_vs_secondary_inlet",
+        ],
+    }
+    if boiling:
+        pinch_check["boiling_steam_generator_pinch"] = "endpoint_only"
     return {
         "component_id": cid,
         "component_type": "intermediate_heat_exchanger",
@@ -727,11 +776,17 @@ def evaluate_intermediate_heat_exchanger(
         "secondary_inlet": secondary_in.as_dict(),
         "secondary_outlet": secondary_out.as_dict(),
         "Q_W": q,
+        "Q_max_W": q_max,
+        "Q_max_primary_W": q_max_primary,
+        "Q_max_secondary_W": q_max_secondary,
+        "requested_heat_W": q_available,
+        "undelivered_reactor_heat_W": 0.0,
         "W_W": 0.0,
         "effectiveness": eps,
         "pinch_K": pinch,
         "min_delta_T_K": min_delta,
         "pinch_satisfied": pinch_ok,
+        "pinch_check": pinch_check,
         "pressure_drop_Pa": dP_s,
         "mass_flow_kg_s": secondary_in.mass_flow_kg_s,
         "flags": flags,

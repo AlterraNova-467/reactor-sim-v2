@@ -56,15 +56,29 @@ No default efficiency, effectiveness, pinch, pressure drop, roughness, U or auxi
 
 Balje n_s-d_s, ASME PTC 6 and Dostal 2004 MIT-ANP-TR-100 scaling remain `source_coefficients_unavailable` because those tables were not retrieved and verified. Explicit cited design inputs remain permitted. Uncited explicit inputs require the `Unverified/Extrapolated` tag.
 
-## 4. Heat sinks and balances
+## 4. Heat sinks, heat input and balances
 
-Multiple heat sinks are supported. Each sink declares `heat_sink_id`, `heat_sink_type`, `sink_temperature_K` and `sink_pressure_Pa`, plus an explicit split fraction or mass flow when more than one sink is used.
+A single heater, steam generator, boiler or intermediate heat exchanger receives the calculated `thermal_power_W`. More than one heat-input component requires an explicit cited `heat_fraction` or `heat_input_W` on each of those components. The split must sum to `thermal_power_W` within `BALANCE_RELATIVE_TOLERANCE`. The solver always asserts that the total heat input equals the calculated `thermal_power_W` within that tolerance. A second heater without an explicit split is refused; `thermal_power_W` is never applied in full to every heater.
 
-Mass balance and the first-law residual
+Multiple heat sinks are supported only when a splitter is declared. Each sink declares `heat_sink_id`, `heat_sink_type`, `sink_temperature_K` and `sink_pressure_Pa`, plus an explicit split fraction or mass flow when more than one sink is used. Declaring more than one heat sink without a splitter is refused.
+
+The energy residual
 
 `Q_in + W_in = Q_out + W_out + losses`
 
-are checked against the numerical tolerance `BALANCE_RELATIVE_TOLERANCE = 1.0e-6`. That tolerance is a numerical setting, not a physics value.
+is checked against the relative numerical tolerance `BALANCE_RELATIVE_TOLERANCE = 1.0e-6`. Mass balance is checked against the absolute numerical tolerance `1.0e-6 kg/s`. Those tolerances are numerical settings, not physics values.
+
+Thermodynamic cycle closure is checked explicitly: the outlet of the final cycle component must match the inlet of the first component in pressure and in enthalpy and temperature within the same relative numerical tolerance.
+
+The Carnot upper bound `eta_carnot = 1 - T_sink_min_K / T_source_max_K` is computed from the minimum declared sink temperature and the maximum evaluated cycle or primary-source temperature. A result with `eta_th >= eta_carnot` is refused.
+
+An optional cited `minimum_exhaust_quality` or `maximum_exhaust_moisture` may be supplied. No default moisture limit is applied. If neither limit is supplied, the result records `no_moisture_limit_supplied`. If a supplied limit is violated, the result is flagged `out_of_validity_range` and `usable_for_final_margins` is False.
+
+Saturated-liquid (`quality = 0`) and saturated-vapour (`quality = 1`) `(h, P)` states are classified from saturation properties. They are valid Rankine pump-inlet and condenser-outlet states. Interior two-phase states keep a computed quality.
+
+Recuperator maximum heat transfer uses pinch-limited end temperatures: the cold stream cannot leave above `T_hot_in - pinch` and the hot stream cannot leave below `T_cold_in + pinch`. Recuperated-cycle pipes are evaluated at their declared positions in the component list.
+
+Intermediate-heat-exchanger transferable heat accounts for both the primary heat-capacity rate `m_primary * (h_primary_in - h_primary_min)` and the secondary capacity. A primary flow that cannot deliver the requested heat raises a capacity-limit error. Undelivered reactor heat is reported as `undelivered_reactor_heat_W`. Heat-exchanger pinch checking is endpoint-only: counterflow endpoint temperature differences are checked. Internal two-phase boiling pinch checking is deferred. A boiling steam-generator pinch check is recorded as endpoint-only in provenance.
 
 ## 5. Result payload
 
@@ -78,7 +92,9 @@ Thermal power is the calculated MWt. A user-supplied MWt override is rejected.
 
 | Setting | Value | Role |
 | --- | --- | --- |
-| `BALANCE_RELATIVE_TOLERANCE` | 1.0e-6 | Mass and energy balance closure |
+| `BALANCE_RELATIVE_TOLERANCE` | 1.0e-6 | Relative energy-balance, heat-split and cycle-closure tolerance |
+| `MASS_BALANCE_ABSOLUTE_TOLERANCE_KG_S` | 1.0e-6 | Absolute mass-balance closure, kg/s |
+| `SATURATION_BOUNDARY_RELATIVE_TOLERANCE` | 1.0e-8 | Saturated-liquid / saturated-vapour enthalpy match |
 | `RECUPERATOR_PINCH_SEGMENTS` | 32 | Recuperator pinch traverse |
 | `PIPE_HEAT_LOSS_MAX_ITERATIONS` | 40 | Pipe U A LMTD iteration cap |
 | `PIPE_HEAT_LOSS_RELATIVE_TOLERANCE` | 1.0e-8 | Pipe heat-loss iteration stop |
@@ -101,3 +117,6 @@ ruff check physics tests data
 - Correlation-fluid entropy (Na, Pb, LBE, NaK-78, FLiBe, FLiNaK) is not evaluated; those fluids are primary-side only on `combined_indirect`.
 - `SOURCES.md` is outside the allowed-file list and was not edited.
 - Recuperated-cycle iteration and combined/indirect IHX use the declared component set; a missing required component blocks the solve.
+- Internal two-phase boiling pinch traverse inside a steam generator or IHX is deferred. Pinch is checked at the heat-exchanger endpoints only.
+- `docs/schemas/design.schema.json` is outside the M4-T21b allowed-file list. New optional inputs `heat_fraction`, `heat_input_W`, `minimum_exhaust_quality` and `maximum_exhaust_moisture` are accepted by the solver and are not yet listed on the design schema.
+- `SOURCES.md` and `docs/M4_Correlation_Approval_Record.md` were not edited.

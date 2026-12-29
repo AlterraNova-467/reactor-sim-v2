@@ -33,6 +33,7 @@ from physics.power_conversion.errors import (
     CycleBalanceError,
     MissingPowerConversionInputError,
     PowerConversionError,
+    SecondLawViolationError,
 )
 from physics.power_conversion.inputs import (
     require_cited_efficiency,
@@ -52,7 +53,12 @@ from physics.power_conversion.selection import select_cycle_and_fluid
 
 # Numerical balance tolerance. Not a physics value.
 BALANCE_RELATIVE_TOLERANCE = 1.0e-6
+# Absolute mass-balance tolerance in kg/s. Not a physics value.
+MASS_BALANCE_ABSOLUTE_TOLERANCE_KG_S = 1.0e-6
 RESULT_FILENAME = "power_conversion_result.json"
+HEAT_INPUT_TYPES = frozenset(
+    {"heater", "steam_generator", "boiler", "intermediate_heat_exchanger"}
+)
 
 COMPONENT_TYPES = frozenset(
     {
@@ -243,6 +249,280 @@ def _copy_mass(state: CycleState, mass: float) -> CycleState:
     return state
 
 
+def _tolerance(balance_relative_tolerance: float | None) -> float:
+    if balance_relative_tolerance is None:
+        return BALANCE_RELATIVE_TOLERANCE
+    return float(balance_relative_tolerance)
+
+
+def _heat_input_components(components: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    return [dict(c) for c in components if c["component_type"] in HEAT_INPUT_TYPES]
+
+
+def _cited_heat_split_value(component: Mapping[str, Any], field: str) -> float | None:
+    if field not in component or component[field] is None:
+        return None
+    rec = require_cited_number(
+        component,
+        field,
+        f"heat_split:{component['component_id']}",
+        minimum=0.0,
+        allow_zero=False,
+    )
+    return float(rec["value"])
+
+
+def _allocate_heat_inputs(
+    components: Sequence[Mapping[str, Any]],
+    thermal_power_W: float,
+    tolerance: float,
+) -> dict[str, float]:
+    heaters = _heat_input_components(components)
+    if not heaters:
+        raise MissingPowerConversionInputError(
+            "heat_input",
+            ["heater, steam_generator, boiler or intermediate_heat_exchanger"],
+        )
+    if len(heaters) == 1:
+        return {str(heaters[0]["component_id"]): float(thermal_power_W)}
+    allocations: dict[str, float] = {}
+    missing: list[str] = []
+    for heater in heaters:
+        cid = str(heater["component_id"])
+        heat_W = _cited_heat_split_value(heater, "heat_input_W")
+        fraction = _cited_heat_split_value(heater, "heat_fraction")
+        if heat_W is not None and fraction is not None:
+            raise PowerConversionError(
+                f"heat_split:{cid}: supply heat_input_W or heat_fraction, not both"
+            )
+        if heat_W is not None:
+            allocations[cid] = heat_W
+        elif fraction is not None:
+            if fraction > 1.0:
+                raise PowerConversionError(
+                    f"heat_split:{cid}: heat_fraction must be <= 1, got {fraction}"
+                )
+            allocations[cid] = fraction * float(thermal_power_W)
+        else:
+            missing.append(f"{cid}.heat_fraction or {cid}.heat_input_W")
+    if missing:
+        raise MissingPowerConversionInputError(
+            "heat_split",
+            missing
+            + [
+                (
+                    "more than one heat-input component requires an explicit cited heat split "
+                    "summing to thermal_power_W"
+                )
+            ],
+        )
+    total = sum(allocations.values())
+    scale = max(abs(thermal_power_W), 1.0)
+    if abs(total - thermal_power_W) / scale > tolerance:
+        raise CycleBalanceError(
+            "explicit heat split does not sum to calculated thermal_power_W within "
+            f"the numerical tolerance: split_sum_W={total}, thermal_power_W={thermal_power_W}, "
+            f"tolerance={tolerance}"
+        )
+    return allocations
+
+
+def _assert_heat_input_matches_thermal_power(
+    q_in_W: float, thermal_power_W: float, tolerance: float
+) -> None:
+    scale = max(abs(thermal_power_W), 1.0)
+    if abs(q_in_W - thermal_power_W) / scale > tolerance:
+        raise CycleBalanceError(
+            "total heat input across heat-input components does not equal calculated "
+            f"thermal_power_W within the numerical tolerance: Q_in_W={q_in_W}, "
+            f"thermal_power_W={thermal_power_W}, tolerance={tolerance}"
+        )
+
+
+def _require_splitter_for_multiple_sinks(
+    components: Sequence[Mapping[str, Any]], sinks: Sequence[Mapping[str, Any]]
+) -> None:
+    if len(sinks) <= 1:
+        return
+    if not any(c["component_type"] == "splitter" for c in components):
+        raise PowerConversionError(
+            "more than one heat sink requires a splitter with explicit flow or heat splits "
+            "(split_fraction or mass_flow_kg_s on each heat sink)"
+        )
+
+
+def _relative_close(a: float, b: float, tolerance: float) -> bool:
+    return abs(a - b) / max(abs(a), abs(b), 1.0) <= tolerance
+
+
+def _cycle_closure(
+    start: CycleState, end: CycleState, tolerance: float
+) -> dict[str, Any]:
+    if start.enthalpy_J_kg is None or end.enthalpy_J_kg is None:
+        raise CycleBalanceError("cycle closure requires inlet and outlet enthalpy")
+    if start.temp_K is None or end.temp_K is None:
+        raise CycleBalanceError("cycle closure requires inlet and outlet temperature")
+    p_ok = _relative_close(float(start.pressure_Pa), float(end.pressure_Pa), tolerance)
+    h_ok = _relative_close(float(start.enthalpy_J_kg), float(end.enthalpy_J_kg), tolerance)
+    t_ok = _relative_close(float(start.temp_K), float(end.temp_K), tolerance)
+    payload = {
+        "start_pressure_Pa": start.pressure_Pa,
+        "end_pressure_Pa": end.pressure_Pa,
+        "start_enthalpy_J_kg": start.enthalpy_J_kg,
+        "end_enthalpy_J_kg": end.enthalpy_J_kg,
+        "start_temperature_K": start.temp_K,
+        "end_temperature_K": end.temp_K,
+        "pressure_closed": p_ok,
+        "enthalpy_closed": h_ok,
+        "temperature_closed": t_ok,
+        "closed": p_ok and h_ok and t_ok,
+        "relative_tolerance": tolerance,
+        "kind": "numerical_settings_not_physics_values",
+    }
+    if not payload["closed"]:
+        raise CycleBalanceError(
+            "thermodynamic cycle did not close: final outlet must match the first inlet "
+            f"in P and h/T within relative tolerance {tolerance}: {payload}"
+        )
+    return payload
+
+
+def _carnot_check(
+    *,
+    eta_th: float,
+    results: Sequence[Mapping[str, Any]],
+    sinks: Sequence[Mapping[str, Any]],
+    extra_source_temperatures_K: Sequence[float] | None = None,
+) -> dict[str, Any]:
+    source_temps: list[float] = list(extra_source_temperatures_K or [])
+    for item in results:
+        for key in ("outlet", "hot_outlet", "cold_outlet", "secondary_outlet", "primary_outlet"):
+            state = item.get(key)
+            if isinstance(state, Mapping) and state.get("temp_K") is not None:
+                source_temps.append(float(state["temp_K"]))
+        inlet = item.get("inlet")
+        if isinstance(inlet, Mapping) and inlet.get("temp_K") is not None:
+            source_temps.append(float(inlet["temp_K"]))
+    sink_temps = [float(s["sink_temperature_K"]) for s in sinks]
+    if not source_temps or not sink_temps:
+        raise PowerConversionError("Carnot check requires source and sink temperatures")
+    t_source_max = max(source_temps)
+    t_sink_min = min(sink_temps)
+    if t_source_max <= 0.0 or t_sink_min <= 0.0:
+        raise PowerConversionError("Carnot temperatures must be positive")
+    eta_carnot = 1.0 - t_sink_min / t_source_max
+    payload = {
+        "T_source_max_K": t_source_max,
+        "T_sink_min_K": t_sink_min,
+        "eta_carnot": eta_carnot,
+        "eta_th": eta_th,
+        "formula": "eta_carnot = 1 - T_sink_min_K / T_source_max_K",
+        "eta_th_below_carnot": eta_th < eta_carnot,
+    }
+    if not payload["eta_th_below_carnot"]:
+        raise SecondLawViolationError(
+            "thermal efficiency violates the Carnot upper bound: "
+            f"eta_th={eta_th}, eta_carnot={eta_carnot}, "
+            f"T_source_max_K={t_source_max}, T_sink_min_K={t_sink_min}"
+        )
+    return payload
+
+
+def _moisture_limit_report(
+    pc: Mapping[str, Any], results: Sequence[Mapping[str, Any]]
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    flags: list[dict[str, Any]] = []
+    min_quality = None
+    max_moisture = None
+    if pc.get("minimum_exhaust_quality") is not None:
+        min_quality = require_cited_number(
+            pc,
+            "minimum_exhaust_quality",
+            "moisture_limit",
+            minimum=0.0,
+            maximum=1.0,
+            allow_zero=True,
+        )
+    if pc.get("maximum_exhaust_moisture") is not None:
+        max_moisture = require_cited_number(
+            pc,
+            "maximum_exhaust_moisture",
+            "moisture_limit",
+            minimum=0.0,
+            maximum=1.0,
+            allow_zero=True,
+        )
+    turbine_exits = []
+    for item in results:
+        if item.get("component_type") != "turbine":
+            continue
+        outlet = item.get("outlet") or {}
+        quality = outlet.get("quality")
+        moisture = None if quality is None else 1.0 - float(quality)
+        turbine_exits.append(
+            {
+                "component_id": item.get("component_id"),
+                "quality": quality,
+                "moisture": moisture,
+                "phase": outlet.get("phase"),
+            }
+        )
+    if min_quality is None and max_moisture is None:
+        return (
+            {
+                "status": "no_moisture_limit_supplied",
+                "minimum_exhaust_quality": None,
+                "maximum_exhaust_moisture": None,
+                "turbine_exhaust": turbine_exits,
+            },
+            flags,
+        )
+    violated = False
+    for exit_state in turbine_exits:
+        quality = exit_state["quality"]
+        if quality is None:
+            continue
+        if min_quality is not None and float(quality) < float(min_quality["value"]):
+            violated = True
+            flags.append(
+                {
+                    "flag": "out_of_validity_range",
+                    "correlation": "POWER-CONVERSION-COMPONENTS",
+                    "variable": "turbine_exhaust_quality",
+                    "value": quality,
+                    "valid_range": [min_quality["value"], 1.0],
+                    "component_id": exit_state["component_id"],
+                }
+            )
+        moisture = exit_state["moisture"]
+        if (
+            max_moisture is not None
+            and moisture is not None
+            and float(moisture) > float(max_moisture["value"])
+        ):
+            violated = True
+            flags.append(
+                {
+                    "flag": "out_of_validity_range",
+                    "correlation": "POWER-CONVERSION-COMPONENTS",
+                    "variable": "turbine_exhaust_moisture",
+                    "value": moisture,
+                    "valid_range": [0.0, max_moisture["value"]],
+                    "component_id": exit_state["component_id"],
+                }
+            )
+    return (
+        {
+            "status": "violated" if violated else "satisfied",
+            "minimum_exhaust_quality": min_quality,
+            "maximum_exhaust_moisture": max_moisture,
+            "turbine_exhaust": turbine_exits,
+            "usable_for_final_margins": not violated,
+        },
+        flags,
+    )
+
+
 def _balance(
     *,
     q_in_W: float,
@@ -257,7 +537,7 @@ def _balance(
     scale = max(abs(q_in_W) + abs(w_in_W), 1.0)
     energy_rel = abs(energy_residual) / scale
     mass_abs = max((abs(x) for x in mass_residuals), default=0.0)
-    closed = energy_rel <= tolerance and mass_abs <= tolerance
+    closed = energy_rel <= tolerance and mass_abs <= MASS_BALANCE_ABSOLUTE_TOLERANCE_KG_S
     payload = {
         "Q_in_W": q_in_W,
         "W_in_W": w_in_W,
@@ -268,6 +548,7 @@ def _balance(
         "energy_residual_relative": energy_rel,
         "mass_residual_kg_s": mass_abs,
         "relative_tolerance": tolerance,
+        "mass_absolute_tolerance_kg_s": MASS_BALANCE_ABSOLUTE_TOLERANCE_KG_S,
         "closed": closed,
         "kind": "numerical_settings_not_physics_values",
         "first_law": "Q_in + W_in = Q_out + W_out + losses",
@@ -304,6 +585,9 @@ def solve_power_conversion(
     fluid = selection["working_fluid"]
     components = _components(pc)
     sinks = _heat_sinks(pc)
+    _require_splitter_for_multiple_sinks(components, sinks)
+    tolerance = _tolerance(balance_relative_tolerance)
+    heat_allocation = _allocate_heat_inputs(components, thermal_power_W, tolerance)
     require_fields(pc, ("generator", "auxiliary_power_W"), "power_conversion")
     generator_in = pc["generator"]
     if not isinstance(generator_in, Mapping):
@@ -317,6 +601,11 @@ def solve_power_conversion(
         motor_eta = require_cited_efficiency(pc, "motor_efficiency", "power_conversion")
 
     start_guess = _starting_state(pc, fluid, 1.0)
+    if pc.get("mass_flow_kg_s") is None and len(_heat_input_components(components)) > 1:
+        raise MissingPowerConversionInputError(
+            "mass_flow",
+            ["power_conversion.mass_flow_kg_s (required when more than one heat-input component is declared)"],
+        )
     mass_flow = _mass_flow_from_heater(pc, fluid, thermal_power_W, start_guess, components)
     if selection["recuperated"]:
         return _solve_recuperated(
@@ -333,6 +622,7 @@ def solve_power_conversion(
             propagated_flags=propagated_flags,
             balance_relative_tolerance=balance_relative_tolerance,
             output_path=output_path,
+            heat_allocation=heat_allocation,
         )
     if selection["requires_primary_fluid"]:
         return _solve_combined_indirect(
@@ -349,6 +639,7 @@ def solve_power_conversion(
             propagated_flags=propagated_flags,
             balance_relative_tolerance=balance_relative_tolerance,
             output_path=output_path,
+            heat_allocation=heat_allocation,
         )
     if any(c["component_type"] == "splitter" for c in components) or len(sinks) > 1:
         return _solve_split_sinks(
@@ -366,8 +657,10 @@ def solve_power_conversion(
             propagated_flags=propagated_flags,
             balance_relative_tolerance=balance_relative_tolerance,
             output_path=output_path,
+            heat_allocation=heat_allocation,
         )
     state = _starting_state(pc, fluid, mass_flow)
+    start_state = state
 
     results: list[dict[str, Any]] = []
     q_in = 0.0
@@ -396,10 +689,7 @@ def solve_power_conversion(
             w_turbine += float(result["W_W"])
             state = _state_from_payload(result["outlet"], fluid)
         elif ctype in {"heater", "steam_generator", "boiler"}:
-            heat = thermal_power_W
-            if selection["requires_primary_fluid"]:
-                # Combined/indirect: heater Q is applied after IHX if present.
-                heat = thermal_power_W
+            heat = heat_allocation[str(component["component_id"])]
             result = evaluate_heater(component, state, heat)
             q_in += float(result["Q_W"])
             state = _state_from_payload(result["outlet"], fluid)
@@ -528,6 +818,7 @@ def solve_power_conversion(
             propagated_flags=flags,
             balance_relative_tolerance=balance_relative_tolerance,
             output_path=output_path,
+            heat_allocation=heat_allocation,
         )
 
     if selection["requires_primary_fluid"]:
@@ -545,6 +836,7 @@ def solve_power_conversion(
             propagated_flags=flags,
             balance_relative_tolerance=balance_relative_tolerance,
             output_path=output_path,
+            heat_allocation=heat_allocation,
         )
 
     # Multiple condensers: if splitter was used, re-solve condenser branches properly.
@@ -564,6 +856,7 @@ def solve_power_conversion(
             propagated_flags=propagated_flags,
             balance_relative_tolerance=balance_relative_tolerance,
             output_path=output_path,
+            heat_allocation=heat_allocation,
         )
 
     generator = evaluate_generator(generator_in, w_turbine)
@@ -644,9 +937,59 @@ def solve_power_conversion(
             "physics.power_conversion.mwt_bounds.reject_user_mwt_override",
         ],
     }
+    payload = _apply_review_checks(
+        payload,
+        pc=pc,
+        start=start_state,
+        end=state,
+        sinks=sinks,
+        thermal_power_W=thermal_power_W,
+        q_in_W=q_in,
+        tolerance=tolerance,
+        heat_allocation=heat_allocation,
+    )
     payload = _omit_none(payload)
     if output_path is not None:
         Path(output_path).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return payload
+
+
+def _apply_review_checks(
+    payload: dict[str, Any],
+    *,
+    pc: Mapping[str, Any],
+    start: CycleState,
+    end: CycleState,
+    sinks: Sequence[Mapping[str, Any]],
+    thermal_power_W: float,
+    q_in_W: float,
+    tolerance: float,
+    extra_source_temperatures_K: Sequence[float] | None = None,
+    undelivered_reactor_heat_W: float = 0.0,
+    heat_allocation: Mapping[str, float] | None = None,
+) -> dict[str, Any]:
+    _assert_heat_input_matches_thermal_power(q_in_W, thermal_power_W, tolerance)
+    payload["cycle_closure"] = _cycle_closure(start, end, tolerance)
+    payload["carnot"] = _carnot_check(
+        eta_th=float(payload["thermal_efficiency_net"]),
+        results=payload["components"],
+        sinks=sinks,
+        extra_source_temperatures_K=extra_source_temperatures_K,
+    )
+    moisture, moisture_flags = _moisture_limit_report(pc, payload["components"])
+    payload["moisture_limit"] = moisture
+    flags = list(payload.get("flags") or [])
+    flags.extend(moisture_flags)
+    payload["flags"] = flags
+    if moisture_flags:
+        payload["usable_for_final_margins"] = False
+    payload["heat_input"] = {
+        "thermal_power_W": thermal_power_W,
+        "Q_in_W": q_in_W,
+        "allocation_W": dict(heat_allocation or {}),
+        "undelivered_reactor_heat_W": undelivered_reactor_heat_W,
+    }
+    payload["undelivered_reactor_heat_W"] = undelivered_reactor_heat_W
     return payload
 
 
@@ -684,6 +1027,28 @@ def _state_table(results: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
+def _component_index(components: Sequence[Mapping[str, Any]], component_id: str) -> int:
+    for index, component in enumerate(components):
+        if str(component["component_id"]) == component_id:
+            return index
+    raise PowerConversionError(f"component_id {component_id!r} is not in the declared component list")
+
+
+def _apply_declared_pipes(
+    pipes: Sequence[Mapping[str, Any]],
+    state: CycleState,
+    fluid: str,
+) -> tuple[CycleState, list[dict[str, Any]], float]:
+    results: list[dict[str, Any]] = []
+    heat_losses = 0.0
+    for pipe in pipes:
+        pipe_res = evaluate_pipe(pipe, state)
+        results.append(pipe_res)
+        heat_losses += -float(pipe_res["Q_W"])
+        state = _state_from_payload(pipe_res["outlet"], fluid)
+    return state, results, heat_losses
+
+
 def _solve_recuperated(**kwargs: Any) -> dict[str, Any]:
     pc = kwargs["pc"]
     selection = kwargs["selection"]
@@ -691,15 +1056,28 @@ def _solve_recuperated(**kwargs: Any) -> dict[str, Any]:
     components = _components(pc)
     thermal_power_W = float(kwargs["thermal_power_W"])
     mass_flow = float(kwargs["mass_flow"])
-    state = _starting_state(pc, fluid, mass_flow)
+    heat_allocation = kwargs.get("heat_allocation") or {}
+    start_state = _starting_state(pc, fluid, mass_flow)
+    state = start_state
     by_type: dict[str, list[dict[str, Any]]] = {}
     for component in components:
         by_type.setdefault(component["component_type"], []).append(component)
+    unsupported = [
+        c["component_type"]
+        for c in components
+        if c["component_type"]
+        not in {"compressor", "recuperator", "heater", "steam_generator", "turbine", "cooler", "pipe", "generator"}
+    ]
+    if unsupported:
+        raise PowerConversionError(
+            "recuperated cycle cannot evaluate undeclared or unsupported component types: "
+            + ", ".join(unsupported)
+        )
     compressor = (by_type.get("compressor") or [None])[0]
     recuperator = (by_type.get("recuperator") or [None])[0]
     heater = (by_type.get("heater") or by_type.get("steam_generator") or [None])[0]
     turbine = (by_type.get("turbine") or [None])[0]
-    cooler = (by_type.get("cooler") or by_type.get("condenser") or [None])[0]
+    cooler = (by_type.get("cooler") or [None])[0]
     missing = [
         name
         for name, item in (
@@ -713,73 +1091,135 @@ def _solve_recuperated(**kwargs: Any) -> dict[str, Any]:
     ]
     if missing:
         raise MissingPowerConversionInputError("brayton_sco2_recuperated", missing)
-    pipes = by_type.get("pipe") or []
+    if (
+        len(by_type.get("compressor") or []) != 1
+        or len(by_type.get("recuperator") or []) != 1
+        or len((by_type.get("heater") or []) + (by_type.get("steam_generator") or [])) != 1
+        or len(by_type.get("turbine") or []) != 1
+        or len(by_type.get("cooler") or []) != 1
+    ):
+        raise PowerConversionError(
+            "recuperated cycle pipe placement is ambiguous unless exactly one compressor, "
+            "recuperator, heater, turbine and cooler are declared"
+        )
+    i_comp = _component_index(components, str(compressor["component_id"]))
+    i_recup = _component_index(components, str(recuperator["component_id"]))
+    i_heater = _component_index(components, str(heater["component_id"]))
+    i_turb = _component_index(components, str(turbine["component_id"]))
+    i_cooler = _component_index(components, str(cooler["component_id"]))
+    if not (i_comp < i_recup < i_heater < i_turb < i_cooler):
+        raise PowerConversionError(
+            "recuperated cycle requires declared order compressor -> recuperator -> heater -> "
+            "turbine -> cooler; pipes may be declared between those components"
+        )
+    prefix_pipes = [
+        c for c in components[i_comp + 1 : i_recup] if c["component_type"] == "pipe"
+    ]
+    cold_pipes = [
+        c for c in components[i_recup + 1 : i_heater] if c["component_type"] == "pipe"
+    ]
+    hot_mid_pipes = [
+        c for c in components[i_heater + 1 : i_turb] if c["component_type"] == "pipe"
+    ]
+    hot_return_pipes = [
+        c for c in components[i_turb + 1 : i_cooler] if c["component_type"] == "pipe"
+    ]
+    trailing_pipes = [c for c in components[i_cooler + 1 :] if c["component_type"] == "pipe"]
+    leading_pipes = [c for c in components[:i_comp] if c["component_type"] == "pipe"]
+    declared_pipes = [c for c in components if c["component_type"] == "pipe"]
+    placed = leading_pipes + prefix_pipes + cold_pipes + hot_mid_pipes + hot_return_pipes + trailing_pipes
+    if len(placed) != len(declared_pipes):
+        raise PowerConversionError(
+            "recuperated cycle pipe placement is undeclared or ambiguous relative to "
+            "compressor, recuperator, heater, turbine and cooler"
+        )
+
     results: list[dict[str, Any]] = []
     q_out = 0.0
     heat_losses = 0.0
-    w_comp = 0.0
     flags: list[Any] = list(kwargs.get("propagated_flags") or [])
+    heater_heat = float(heat_allocation.get(str(heater["component_id"]), thermal_power_W))
+
+    state, lead_res, lead_loss = _apply_declared_pipes(leading_pipes, state, fluid)
+    results.extend(lead_res)
+    heat_losses += lead_loss
+    q_out += lead_loss
 
     comp = evaluate_pump_or_compressor(compressor, state, kind="compressor")
     results.append(comp)
-    cold_in = _state_from_payload(comp["outlet"], fluid)
+    state = _state_from_payload(comp["outlet"], fluid)
     w_comp = float(comp["shaft_work_W"])
+    state, prefix_res, prefix_loss = _apply_declared_pipes(prefix_pipes, state, fluid)
+    results.extend(prefix_res)
+    heat_losses += prefix_loss
+    q_out += prefix_loss
+    cold_in = state
 
-    # Heater and turbine first-pass without recuperation is not used.
-    # Recuperator needs turbine outlet. Iterate the closed recuperated loop.
-    # Bisection on recuperator cold-outlet enthalpy. Numerical settings, not physics values.
     max_iter = 48
     enthalpy_tol = 1.0e-6
     heater_res = None
     turb = None
     rec = None
+    cold_pipe_results: list[dict[str, Any]] = []
+    hot_mid_results: list[dict[str, Any]] = []
 
-    def _evaluate_at(heater_in_state: CycleState) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-        heater_eval = evaluate_heater(heater, heater_in_state, thermal_power_W)
-        turb_eval = evaluate_turbine(
-            turbine, _state_from_payload(heater_eval["outlet"], fluid)
-        )
+    def _heater_in_from_cold_out(cold_out: CycleState) -> tuple[CycleState, list[dict[str, Any]], float]:
+        return _apply_declared_pipes(cold_pipes, cold_out, fluid)
+
+    def _evaluate_at(
+        heater_in_state: CycleState,
+    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], list[dict[str, Any]], float]:
+        heater_eval = evaluate_heater(heater, heater_in_state, heater_heat)
+        hot_state = _state_from_payload(heater_eval["outlet"], fluid)
+        mid_state, mid_res, mid_loss = _apply_declared_pipes(hot_mid_pipes, hot_state, fluid)
+        turb_eval = evaluate_turbine(turbine, mid_state)
         rec_eval = evaluate_recuperator(
             recuperator, _state_from_payload(turb_eval["outlet"], fluid), cold_in
         )
-        return heater_eval, turb_eval, rec_eval
+        return heater_eval, turb_eval, rec_eval, mid_res, mid_loss
 
     cold_dp = float(
         recuperator["cold_pressure_drop_Pa"]["value"]
         if isinstance(recuperator["cold_pressure_drop_Pa"], Mapping)
         else recuperator["cold_pressure_drop_Pa"]
     )
-    lo_state = state_from_hP(
+    lo_cold = state_from_hP(
         fluid,
         float(cold_in.enthalpy_J_kg),
         float(cold_in.pressure_Pa) - cold_dp,
         mass_flow_kg_s=mass_flow,
     )
-    heater_res, turb, rec = _evaluate_at(lo_state)
-    lo_res = float(rec["_cold_outlet_state"].enthalpy_J_kg) - float(lo_state.enthalpy_J_kg)
+    lo_state, _, _ = _heater_in_from_cold_out(lo_cold)
+    heater_res, turb, rec, hot_mid_results, _ = _evaluate_at(lo_state)
+    matched_lo, _, _ = _heater_in_from_cold_out(rec["_cold_outlet_state"])
+    lo_res = float(matched_lo.enthalpy_J_kg) - float(lo_state.enthalpy_J_kg)
     if lo_res <= 0.0:
-        heater_in = rec["_cold_outlet_state"]
-        heater_res, turb, rec = _evaluate_at(heater_in)
+        heater_in, cold_pipe_results, cold_loss = _heater_in_from_cold_out(rec["_cold_outlet_state"])
+        heater_res, turb, rec, hot_mid_results, mid_loss = _evaluate_at(heater_in)
+        heat_losses += cold_loss + mid_loss
+        q_out += cold_loss + mid_loss
     else:
         if cold_in.temp_K is None:
             raise PowerConversionError("recuperator cold inlet temperature unavailable")
         hi_state = None
         heater_hi = turb_hi = rec_hi = None
         hi_res = 1.0
-        # Raise heater-inlet temperature until the recuperator residual changes sign.
+        hi_mid: list[dict[str, Any]] = []
         for step in range(1, 80):
             trial_T = float(cold_in.temp_K) + 5.0 * step
-            trial = state_from_TP(
+            trial_cold = state_from_TP(
                 fluid,
                 trial_T,
                 float(cold_in.pressure_Pa) - cold_dp,
                 mass_flow_kg_s=mass_flow,
             )
+            trial, _, _ = _heater_in_from_cold_out(trial_cold)
             try:
-                heater_hi, turb_hi, rec_hi = _evaluate_at(trial)
+                heater_hi, turb_hi, rec_hi, hi_mid, _ = _evaluate_at(trial)
             except PowerConversionError:
                 break
-            hi_res = float(rec_hi["_cold_outlet_state"].enthalpy_J_kg) - float(trial.enthalpy_J_kg)
+            matched_hi, _, _ = _heater_in_from_cold_out(rec_hi["_cold_outlet_state"])
+            hi_res = float(matched_hi.enthalpy_J_kg) - float(trial.enthalpy_J_kg)
             hi_state = trial
             if hi_res <= 0.0:
                 break
@@ -787,7 +1227,7 @@ def _solve_recuperated(**kwargs: Any) -> dict[str, Any]:
             raise PowerConversionError(
                 "recuperated cycle has no closed recuperator fixed point in the searched enthalpy range"
             )
-        heater_res, turb, rec = heater_hi, turb_hi, rec_hi
+        heater_res, turb, rec, hot_mid_results = heater_hi, turb_hi, rec_hi, hi_mid
         for _ in range(max_iter):
             mid_h = 0.5 * (float(lo_state.enthalpy_J_kg) + float(hi_state.enthalpy_J_kg))
             mid_state = state_from_hP(
@@ -796,8 +1236,9 @@ def _solve_recuperated(**kwargs: Any) -> dict[str, Any]:
                 float(hi_state.pressure_Pa),
                 mass_flow_kg_s=mass_flow,
             )
-            heater_res, turb, rec = _evaluate_at(mid_state)
-            residual = float(rec["_cold_outlet_state"].enthalpy_J_kg) - mid_h
+            heater_res, turb, rec, hot_mid_results, _ = _evaluate_at(mid_state)
+            matched, _, _ = _heater_in_from_cold_out(rec["_cold_outlet_state"])
+            residual = float(matched.enthalpy_J_kg) - mid_h
             if abs(residual) <= enthalpy_tol * max(abs(mid_h), 1.0):
                 break
             if residual > 0.0:
@@ -806,21 +1247,30 @@ def _solve_recuperated(**kwargs: Any) -> dict[str, Any]:
                 hi_state = mid_state
         else:
             raise PowerConversionError("recuperated cycle iteration did not converge")
-        # Final consistent evaluation at the recuperator cold outlet.
-        heater_res, turb, rec = _evaluate_at(rec["_cold_outlet_state"])
+        heater_in, cold_pipe_results, cold_loss = _heater_in_from_cold_out(rec["_cold_outlet_state"])
+        heater_res, turb, rec, hot_mid_results, mid_loss = _evaluate_at(heater_in)
+        heat_losses += cold_loss + mid_loss
+        q_out += cold_loss + mid_loss
 
-    results.extend([heater_res, turb, {k: v for k, v in rec.items() if not str(k).startswith("_")}])
+    results.extend(cold_pipe_results)
+    results.append(heater_res)
+    results.extend(hot_mid_results)
+    results.append(turb)
+    results.append({k: v for k, v in rec.items() if not str(k).startswith("_")})
     cooler_in = rec["_hot_outlet_state"]
-    for pipe in pipes:
-        pipe_res = evaluate_pipe(pipe, cooler_in)
-        results.append(pipe_res)
-        heat_losses += -float(pipe_res["Q_W"])
-        q_out += -float(pipe_res["Q_W"])
-        cooler_in = _state_from_payload(pipe_res["outlet"], fluid)
+    cooler_in, hot_res, hot_loss = _apply_declared_pipes(hot_return_pipes, cooler_in, fluid)
+    results.extend(hot_res)
+    heat_losses += hot_loss
+    q_out += hot_loss
     sink = kwargs["sinks"][0]
     cool = evaluate_condenser_or_cooler(cooler, cooler_in, sink=sink)
     results.append(cool)
     q_out += -float(cool["Q_W"])
+    end_state = _state_from_payload(cool["outlet"], fluid)
+    end_state, trail_res, trail_loss = _apply_declared_pipes(trailing_pipes, end_state, fluid)
+    results.extend(trail_res)
+    heat_losses += trail_loss
+    q_out += trail_loss
     q_in = float(heater_res["Q_W"])
     w_turbine = float(turb["W_W"])
     return _finalize(
@@ -852,6 +1302,11 @@ def _solve_recuperated(**kwargs: Any) -> dict[str, Any]:
         balance_relative_tolerance=kwargs["balance_relative_tolerance"],
         output_path=kwargs["output_path"],
         has_pump_or_comp=True,
+        pc=pc,
+        start_state=start_state,
+        end_state=end_state,
+        sinks=kwargs["sinks"],
+        heat_allocation=heat_allocation,
     )
 
 
@@ -884,7 +1339,8 @@ def _solve_split_sinks(**kwargs: Any) -> dict[str, Any]:
             state = _state_from_payload(result["outlet"], fluid)
             results.append(result)
         elif ctype in {"heater", "steam_generator", "boiler"}:
-            result = evaluate_heater(component, state, thermal_power_W)
+            heat = kwargs["heat_allocation"][str(component["component_id"])]
+            result = evaluate_heater(component, state, heat)
             q_in += float(result["Q_W"])
             state = _state_from_payload(result["outlet"], fluid)
             results.append(result)
@@ -961,6 +1417,11 @@ def _solve_split_sinks(**kwargs: Any) -> dict[str, Any]:
         balance_relative_tolerance=kwargs["balance_relative_tolerance"],
         output_path=kwargs["output_path"],
         has_pump_or_comp=True,
+        pc=pc,
+        start_state=_starting_state(pc, fluid, mass_flow),
+        end_state=state,
+        sinks=sinks,
+        heat_allocation=kwargs.get("heat_allocation"),
     )
 
 
@@ -1032,8 +1493,11 @@ def _solve_combined_indirect(**kwargs: Any) -> dict[str, Any]:
             results.append(result)
         elif ctype == "turbine":
             # IHX must precede the turbine.
+            ihx_heat = kwargs.get("heat_allocation", {}).get(
+                str(ihx["component_id"]), float(kwargs["thermal_power_W"])
+            )
             ihx_res = evaluate_intermediate_heat_exchanger(
-                ihx, primary_state, state, float(kwargs["thermal_power_W"])
+                ihx, primary_state, state, float(ihx_heat)
             )
             results.append({k: v for k, v in ihx_res.items() if not str(k).startswith("_")})
             q_in += float(ihx_res["Q_W"])
@@ -1065,8 +1529,11 @@ def _solve_combined_indirect(**kwargs: Any) -> dict[str, Any]:
 
     if q_in <= 0.0:
         # IHX if turbine was not declared after pump
+        ihx_heat = kwargs.get("heat_allocation", {}).get(
+            str(ihx["component_id"]), float(kwargs["thermal_power_W"])
+        )
         ihx_res = evaluate_intermediate_heat_exchanger(
-            ihx, primary_state, state, float(kwargs["thermal_power_W"])
+            ihx, primary_state, state, float(ihx_heat)
         )
         results.append({k: v for k, v in ihx_res.items() if not str(k).startswith("_")})
         q_in += float(ihx_res["Q_W"])
@@ -1091,6 +1558,13 @@ def _solve_combined_indirect(**kwargs: Any) -> dict[str, Any]:
         balance_relative_tolerance=kwargs["balance_relative_tolerance"],
         output_path=kwargs["output_path"],
         has_pump_or_comp=True,
+        pc=pc,
+        start_state=_starting_state(pc, secondary, mass_flow),
+        end_state=state,
+        sinks=sinks,
+        heat_allocation=kwargs.get("heat_allocation"),
+        extra_source_temperatures_K=[float(primary_inlet["temperature_K"])],
+        undelivered_reactor_heat_W=float(kwargs["thermal_power_W"]) - q_in,
     )
 
 
@@ -1176,6 +1650,19 @@ def _finalize(**kwargs: Any) -> dict[str, Any]:
             "physics.power_conversion.mwt_bounds.reject_user_mwt_override",
         ],
     }
+    payload = _apply_review_checks(
+        payload,
+        pc=kwargs["pc"],
+        start=kwargs["start_state"],
+        end=kwargs["end_state"],
+        sinks=kwargs["sinks"],
+        thermal_power_W=thermal_power_W,
+        q_in_W=float(kwargs["q_in"]),
+        tolerance=tolerance,
+        extra_source_temperatures_K=kwargs.get("extra_source_temperatures_K"),
+        undelivered_reactor_heat_W=float(kwargs.get("undelivered_reactor_heat_W") or 0.0),
+        heat_allocation=kwargs.get("heat_allocation"),
+    )
     payload = _omit_none(payload)
     if kwargs["output_path"] is not None:
         Path(kwargs["output_path"]).write_text(
