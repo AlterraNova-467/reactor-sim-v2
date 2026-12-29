@@ -36,6 +36,7 @@ from physics.thermal_hydraulics.friction import (
     ChannelPressureDrop,
     PressureDropSegment,
     channel_pressure_drop,
+    require_elevation_scale,
 )
 from physics.thermal_hydraulics.mesh import THMesh
 from physics.thermal_hydraulics.power_mapping import MappedPowerField
@@ -296,12 +297,14 @@ def solve_gas_channel(
     relative_roughness: float | None = None,
     form_losses: Sequence[Mapping[str, Any]] | None = None,
     boundary_condition: str = UNIFORM_HEAT_FLUX,
+    elevation_scale: float = 1.0,
 ) -> GasChannelResult:
     """Axial gas-channel solution with CoolProp properties and approved gas corrections."""
     cid = gas_coolant_id(coolant_id)
     m_dot = _pos("mass_flow_kg_s", mass_flow_kg_s)
     t_in = _pos("inlet_temperature_K", inlet_temperature_K)
     p_in = _pos("inlet_pressure_Pa", inlet_pressure_Pa)
+    elev_scale = require_elevation_scale(elevation_scale)
     cells = sorted((c for c in mesh.cells if c.channel_id == channel_id), key=lambda c: c.axial_zone)
     if not cells:
         raise KeyError(f"channel_id {channel_id!r} has no cells in the TH mesh")
@@ -379,7 +382,7 @@ def solve_gas_channel(
                 segments.append(
                     PressureDropSegment(
                         length_m=c.dz_m,
-                        dz_m=(c.z_top_cm - c.z_bottom_cm) / 100.0,
+                        dz_m=((c.z_top_cm - c.z_bottom_cm) / 100.0) * elev_scale,
                         hydraulic_diameter_m=d_h,
                         rho=st.rho,
                         mu=st.mu,

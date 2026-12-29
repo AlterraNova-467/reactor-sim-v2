@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +50,11 @@ from physics.thermal_hydraulics import (
     build_th_mesh,
     solve_full_core_th,
 )
-from physics.thermal_hydraulics.natural_circulation import UNVALIDATED_LOOP_SOLVER_FLAG
+from physics.thermal_hydraulics.natural_circulation import (
+    UNVALIDATED_LOOP_SOLVER_FLAG,
+    evaluate_loop_pressure_balance,
+    rectangular_loop_segments,
+)
 from physics.worker.th_runner import run_th_solve
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -535,3 +540,130 @@ def test_th_solver_pause_resume_cancel_and_interrupted(
     ]
     assert interrupt_events[-1]["event_type"] == "error"
     assert interrupt_events[-1]["payload"]["interrupted"] is True
+
+
+def _one_pin_water_mesh_and_power(power_W: float = 20.0e3):
+    design = _two_pin_square_design()
+    design["archetype_config"]["map"] = [["sq.rod"]]
+    mesh = build_th_mesh(design, axial_zones=2)
+    power = _power_field(mesh, {c.channel_id: power_W for c in mesh.columns})
+    return mesh, power
+
+
+def test_th_solver_default_gravity_matches_explicit_vertical() -> None:
+    mesh, power = _one_pin_water_mesh_and_power()
+    default = solve_full_core_th(mesh, power, _water_inputs())
+    explicit = solve_full_core_th(
+        mesh,
+        power,
+        _water_inputs(
+            gravity_direction=(0.0, 0.0, -1.0),
+            inclination_from_vertical_deg=0.0,
+        ),
+    )
+    assert default.th_summary["temperature_fields"]["coolant"] == (
+        explicit.th_summary["temperature_fields"]["coolant"]
+    )
+    assert default.channels[0].pressure_drop is not None
+    assert explicit.channels[0].pressure_drop is not None
+    assert default.channels[0].pressure_drop.dP_grav_Pa == pytest.approx(
+        explicit.channels[0].pressure_drop.dP_grav_Pa
+    )
+    provenance = default.th_summary["provenance"]
+    assert provenance["gravity_direction"] == [0.0, 0.0, -1.0]
+    assert provenance["inclination_from_vertical_deg"] == 0.0
+    assert provenance["elevation_scale"] == pytest.approx(1.0)
+
+
+def test_th_solver_horizontal_channel_has_zero_elevation_and_driving_head() -> None:
+    mesh, power = _one_pin_water_mesh_and_power()
+    result = solve_full_core_th(
+        mesh, power, _water_inputs(inclination_from_vertical_deg=90.0)
+    )
+    assert result.channels[0].pressure_drop is not None
+    assert result.channels[0].pressure_drop.dP_grav_Pa == pytest.approx(0.0)
+    segments = rectangular_loop_segments(
+        height_m=1.0,
+        width_m=0.5,
+        hydraulic_diameter_m=0.01,
+        hot_leg_temperature_K=560.0,
+        cold_leg_temperature_K=540.0,
+        pressure_Pa=15.5e6,
+        relative_roughness=0.0,
+    )
+    vertical = evaluate_loop_pressure_balance("H2O", segments, 0.05)
+    horizontal = evaluate_loop_pressure_balance(
+        "H2O",
+        segments,
+        0.05,
+        inclination_from_vertical_deg=90.0,
+    )
+    assert vertical.buoyancy_pressure_Pa != pytest.approx(0.0)
+    assert horizontal.buoyancy_pressure_Pa == pytest.approx(0.0)
+    assert result.th_summary["provenance"]["elevation_scale"] == pytest.approx(0.0)
+
+
+def test_th_solver_tilted_channel_elevation_scales_by_cos_theta() -> None:
+    mesh, power = _one_pin_water_mesh_and_power()
+    vertical = solve_full_core_th(mesh, power, _water_inputs())
+    tilted = solve_full_core_th(
+        mesh, power, _water_inputs(inclination_from_vertical_deg=60.0)
+    )
+    assert vertical.channels[0].pressure_drop is not None
+    assert tilted.channels[0].pressure_drop is not None
+    scale = math.cos(math.radians(60.0))
+    assert tilted.channels[0].pressure_drop.dP_grav_Pa == pytest.approx(
+        vertical.channels[0].pressure_drop.dP_grav_Pa * scale, rel=5.0e-3
+    )
+    segments = rectangular_loop_segments(
+        height_m=1.0,
+        width_m=0.5,
+        hydraulic_diameter_m=0.01,
+        hot_leg_temperature_K=560.0,
+        cold_leg_temperature_K=540.0,
+        pressure_Pa=15.5e6,
+        relative_roughness=0.0,
+    )
+    vertical_loop = evaluate_loop_pressure_balance("H2O", segments, 0.05)
+    tilted_loop = evaluate_loop_pressure_balance(
+        "H2O",
+        segments,
+        0.05,
+        inclination_from_vertical_deg=60.0,
+    )
+    assert tilted_loop.buoyancy_pressure_Pa == pytest.approx(
+        vertical_loop.buoyancy_pressure_Pa * scale
+    )
+
+
+def test_th_solver_nonvertical_two_phase_channel_is_flagged() -> None:
+    mesh, power = _one_pin_water_mesh_and_power(90.0e3)
+    result = solve_full_core_th(
+        mesh,
+        power,
+        _water_inputs(
+            total_mass_flow_kg_s=0.12,
+            inlet_temperature_K=565.0,
+            inclination_from_vertical_deg=90.0,
+        ),
+    )
+    assert REGIME_TWO_PHASE in result.th_summary["regimes_present"]
+    assert result.th_summary["usable_for_final_margins"] is False
+    joined = " ".join(result.th_summary["margin_usability_reasons"])
+    assert "non-vertical" in joined
+    assert "vertical flow" in joined
+    assert result.channels[0].usable_for_final_margins is False
+
+
+def test_th_solver_gravity_inputs_are_validated() -> None:
+    mesh, power = _one_pin_water_mesh_and_power()
+    with pytest.raises(THSolverError, match="non-zero"):
+        solve_full_core_th(mesh, power, _water_inputs(gravity_direction=(0.0, 0.0, 0.0)))
+    with pytest.raises(THSolverError, match=r"\[0"):
+        solve_full_core_th(
+            mesh, power, _water_inputs(inclination_from_vertical_deg=181.0)
+        )
+    scaled = solve_full_core_th(
+        mesh, power, _water_inputs(gravity_direction=(0.0, 0.0, -2.0))
+    )
+    assert scaled.th_summary["provenance"]["gravity_direction"] == [0.0, 0.0, -1.0]

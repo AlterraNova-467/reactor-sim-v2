@@ -51,6 +51,7 @@ from physics.thermal_hydraulics.friction import (
     STANDARD_GRAVITY_M_S2,
     bare_rod_bundle_friction_factor,
     churchill_friction_factor,
+    require_elevation_scale,
 )
 from physics.thermal_hydraulics.mesh import THMesh
 from physics.thermal_hydraulics.power_mapping import MappedPowerField
@@ -589,11 +590,14 @@ def solve_channel_boiling(
     relative_roughness: float | None = None,
     chf_W_m2_by_zone: Mapping[int, float] | None = None,
     post_chf_by_zone: Mapping[int, bool] | None = None,
+    elevation_scale: float = 1.0,
+    vertical: bool = True,
 ) -> BoilingChannelResult:
     """Axial boiling solution of one channel: regime, wall temperature, quality, void, dP."""
     m_dot = _pos("mass_flow_kg_s", mass_flow_kg_s)
     t_in = _pos("inlet_temperature_K", inlet_temperature_K)
     p_in = _pos("inlet_pressure_Pa", inlet_pressure_Pa)
+    elev_scale = require_elevation_scale(elevation_scale)
     cells = sorted((c for c in mesh.cells if c.channel_id == channel_id), key=lambda c: c.axial_zone)
     if not cells:
         raise KeyError(f"channel_id {channel_id!r} has no cells in the TH mesh")
@@ -767,6 +771,7 @@ def solve_channel_boiling(
                 sigma=sigma,
                 p_crit_Pa=p_crit,
                 coolant_id=coolant_id,
+                vertical=vertical,
             )
             void = void_res.void_fraction
             zdetail["void"] = void_res.as_dict()
@@ -786,6 +791,7 @@ def solve_channel_boiling(
                 relative_roughness=relative_roughness,
                 pitch_over_diameter=pitch_over_diameter,
                 lattice_type=lattice_type,
+                vertical_upflow=elev_scale >= 0.0,
             )
             zdetail["friedel"] = friedel.as_dict()
             flags.extend(f for f in friedel.flags if f not in flags)
@@ -800,7 +806,12 @@ def solve_channel_boiling(
         if void is not None:
             rho_m = two_phase_mixture_density(void, rho_f, rho_g)
             zdetail["mixture_density_kg_m3"] = rho_m
-            zdetail["dp_grav_Pa"] = rho_m * STANDARD_GRAVITY_M_S2 * (c.z_top_cm - c.z_bottom_cm) / 100.0
+            zdetail["dp_grav_Pa"] = (
+                rho_m
+                * STANDARD_GRAVITY_M_S2
+                * ((c.z_top_cm - c.z_bottom_cm) / 100.0)
+                * elev_scale
+            )
             zdetail["elevation_density_basis"] = "void-weighted, not HEM"
         zone_details.append(zdetail)
 

@@ -88,3 +88,19 @@ Unavailable combinations stay unavailable:
 `th_summary` includes accuracy tier, flow mode, total flow, regimes present, per-channel records, 3D fuel/clad/coolant/structure temperature fields, MDNBR, MCPR, margins, `usable_for_final_margins`, `margin_usability_reasons`, validity flags and provenance.
 
 `th_plot_data.json` holds axial temperature profiles, radial temperature profiles, radial conduction profiles and safety-margin data, with export formats `png` and `svg`.
+
+## 7. Gravity direction
+
+The mesh channels remain axial in core coordinates. Gravity is configurable:
+
+- `gravity_direction`: 3-component vector in core coordinates. The zero vector is rejected. The vector is normalized. Default `(0, 0, -1)`.
+- `inclination_from_vertical_deg`: channel inclination from vertical, in `[0, 180]`. Default `0`.
+- `channel_inclination_from_vertical_deg`: optional per-channel override of the inclination.
+
+The hydrostatic scale is `-g_hat · channel_axis`. Default vertical flow gives scale `1`. A horizontal channel gives scale `0`. A tilt `theta` from vertical with default gravity gives scale `cos(theta)`.
+
+That scale is applied to the elevation / hydrostatic pressure term in the M4-T05 through M4-T08 channel solvers and is passed into the M4-T09 loop solver for the buoyancy driving head. Mixed-convection Grashof uses the along-channel gravity component `g |scale|`.
+
+Horizontal two-phase flow-regime physics is not added. If a channel is non-vertical and a correlation in use is validated only for vertical flow (Chexal-Lellouche void fraction, Churchill-Chu natural convection, and Groeneveld K7 at intermediate tilt), the channel is flagged `out_of_validity_range` and `usable_for_final_margins` is False. No substitute correlation is applied.
+
+`th_summary.provenance` records the normalized gravity direction, inclination, per-channel inclinations and elevation scale.

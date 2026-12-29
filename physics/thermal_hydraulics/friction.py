@@ -63,6 +63,11 @@ from physics.thermal_hydraulics.inputs import (
 )
 
 STANDARD_GRAVITY_M_S2 = 9.80665
+# Gravity points toward decreasing elevation. Core coordinates use +z upward.
+DEFAULT_GRAVITY_DIRECTION = (0.0, 0.0, -1.0)
+VERTICAL_CHANNEL_AXIS = (0.0, 0.0, 1.0)
+INCLINATION_FROM_VERTICAL_DEG_RANGE = (0.0, 180.0)
+VERTICAL_ELEVATION_SCALE_TOLERANCE = 1.0e-12
 
 CHURCHILL_ID = "F3-CHURCHILL-1977"
 LAMINAR_PIPE_ID = "F1-LAMINAR-PIPE"
@@ -502,6 +507,67 @@ def form_loss_pressure_drop_Pa(
         losses=tuple(entries),
         notes=tuple(notes),
     )
+
+
+def normalize_gravity_direction(direction: Sequence[float]) -> tuple[float, float, float]:
+    """Return a unit gravity vector in core coordinates. The zero vector is rejected."""
+    if direction is None or len(tuple(direction)) != 3:
+        raise FrictionInputError("gravity_direction must be a 3-component vector in core coordinates")
+    values = tuple(float(component) for component in direction)
+    if not all(math.isfinite(component) for component in values):
+        raise FrictionInputError(f"gravity_direction must be finite, got {values}")
+    norm = math.sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2])
+    if norm == 0.0:
+        raise FrictionInputError("gravity_direction must be a non-zero vector")
+    return (values[0] / norm, values[1] / norm, values[2] / norm)
+
+
+def validate_inclination_from_vertical_deg(angle_deg: float) -> float:
+    """Inclination from vertical, degrees, in [0, 180]."""
+    angle = _finite("inclination_from_vertical_deg", angle_deg)
+    lo, hi = INCLINATION_FROM_VERTICAL_DEG_RANGE
+    if angle < lo or angle > hi:
+        raise FrictionInputError(
+            f"inclination_from_vertical_deg must be in [{lo}, {hi}], got {angle}"
+        )
+    return angle
+
+
+def channel_axis_from_inclination_deg(angle_deg: float) -> tuple[float, float, float]:
+    """Unit channel axis in core coordinates. 0 deg is +z; 90 deg is +x."""
+    angle = validate_inclination_from_vertical_deg(angle_deg)
+    if angle == 0.0:
+        return VERTICAL_CHANNEL_AXIS
+    if angle == 90.0:
+        return (1.0, 0.0, 0.0)
+    if angle == 180.0:
+        return (0.0, 0.0, -1.0)
+    theta = math.radians(angle)
+    return (math.sin(theta), 0.0, math.cos(theta))
+
+
+def elevation_scale_factor(
+    gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION,
+    inclination_from_vertical_deg: float = 0.0,
+) -> float:
+    """Hydrostatic scale: -g_hat · channel_axis. Vertical default is 1."""
+    g_hat = normalize_gravity_direction(gravity_direction)
+    axis = channel_axis_from_inclination_deg(inclination_from_vertical_deg)
+    return -(g_hat[0] * axis[0] + g_hat[1] * axis[1] + g_hat[2] * axis[2])
+
+
+def channel_is_vertical_to_gravity(
+    gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION,
+    inclination_from_vertical_deg: float = 0.0,
+) -> bool:
+    """True when the channel axis is parallel to gravity."""
+    scale = elevation_scale_factor(gravity_direction, inclination_from_vertical_deg)
+    return abs(abs(scale) - 1.0) <= VERTICAL_ELEVATION_SCALE_TOLERANCE
+
+
+def require_elevation_scale(elevation_scale: float) -> float:
+    """Finite hydrostatic scale applied to axial elevation."""
+    return _finite("elevation_scale", elevation_scale)
 
 
 def elevation_pressure_drop_Pa(rho: float, dz_m: float) -> float:

@@ -47,8 +47,15 @@ from physics.thermal_hydraulics.forced_convection import (
     solve_channel_single_phase,
 )
 from physics.thermal_hydraulics.friction import (
+    DEFAULT_GRAVITY_DIRECTION,
+    STANDARD_GRAVITY_M_S2,
     ChannelPressureDrop,
+    FrictionInputError,
+    channel_is_vertical_to_gravity,
+    elevation_scale_factor,
+    normalize_gravity_direction,
     solve_parallel_channel_flow,
+    validate_inclination_from_vertical_deg,
 )
 from physics.thermal_hydraulics.gas_regime import solve_gas_channel
 from physics.thermal_hydraulics.inputs import MissingTHInputError, require_natural_circulation_loop
@@ -170,6 +177,9 @@ class THSolveInputs:
     salt_wall_boundary: str | None = None
     pebble_mass_flow_kg_s: float | None = None
     triso_layers: Sequence[Mapping[str, Any]] | None = None
+    gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION
+    inclination_from_vertical_deg: float = 0.0
+    channel_inclination_from_vertical_deg: Mapping[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -285,6 +295,92 @@ def _inlet_p(inputs: THSolveInputs, channel_id: str) -> float:
     if channel_id in inputs.channel_inlet_pressure_Pa:
         return float(inputs.channel_inlet_pressure_Pa[channel_id])
     return float(inputs.inlet_pressure_Pa)
+
+
+def _validated_gravity(
+    inputs: THSolveInputs,
+) -> tuple[tuple[float, float, float], float]:
+    try:
+        gravity = normalize_gravity_direction(inputs.gravity_direction)
+        inclination = validate_inclination_from_vertical_deg(inputs.inclination_from_vertical_deg)
+        for channel_id, angle in inputs.channel_inclination_from_vertical_deg.items():
+            validate_inclination_from_vertical_deg(angle)
+            if not str(channel_id):
+                raise FrictionInputError(
+                    "channel_inclination_from_vertical_deg keys must be channel ids"
+                )
+    except FrictionInputError as exc:
+        raise THSolverError(str(exc)) from exc
+    return gravity, inclination
+
+
+def _channel_inclination_deg(inputs: THSolveInputs, channel_id: str) -> float:
+    if channel_id in inputs.channel_inclination_from_vertical_deg:
+        return validate_inclination_from_vertical_deg(
+            inputs.channel_inclination_from_vertical_deg[channel_id]
+        )
+    return validate_inclination_from_vertical_deg(inputs.inclination_from_vertical_deg)
+
+
+def _channel_elevation_scale(inputs: THSolveInputs, channel_id: str) -> float:
+    gravity, _core_inclination = _validated_gravity(inputs)
+    return elevation_scale_factor(gravity, _channel_inclination_deg(inputs, channel_id))
+
+
+def _channel_is_vertical(inputs: THSolveInputs, channel_id: str) -> bool:
+    gravity, _core_inclination = _validated_gravity(inputs)
+    return channel_is_vertical_to_gravity(gravity, _channel_inclination_deg(inputs, channel_id))
+
+
+def _flag_nonvertical_channel(
+    channel_id: str,
+    inputs: THSolveInputs,
+    regimes: Sequence[str],
+    reasons: list[str],
+    flags: list[dict[str, Any]],
+    notes: list[str],
+) -> bool:
+    """Flag vertical-only correlations on a non-vertical channel. No substitute physics."""
+    if _channel_is_vertical(inputs, channel_id):
+        return True
+    inclination = _channel_inclination_deg(inputs, channel_id)
+    scale = _channel_elevation_scale(inputs, channel_id)
+    usable = True
+    vertical_only = []
+    if REGIME_TWO_PHASE in regimes:
+        vertical_only.append("TP-CHEXAL-LELLOUCHE-1992-VOID")
+    if REGIME_NATURAL_MIXED in regimes:
+        vertical_only.append("NC-CHURCHILL-CHU-1975")
+    if REGIME_FORCED in regimes or REGIME_TWO_PHASE in regimes:
+        # Groeneveld K7 for non-vertical-upward flow needs friction_factor and
+        # void_fraction, which this assembler does not invent. Flag instead.
+        vertical_only.append("CHF-K7-FLOW-ORIENTATION")
+    if not vertical_only:
+        notes.append(
+            f"{channel_id}: non-vertical channel inclination {inclination} deg; "
+            f"elevation_scale={scale}"
+        )
+        return True
+    reason = (
+        f"{channel_id}: non-vertical channel (inclination_from_vertical_deg={inclination}, "
+        f"elevation_scale={scale}); {', '.join(vertical_only)} "
+        "validated for vertical flow only; no horizontal two-phase or tilted-channel "
+        "substitute correlation is applied"
+    )
+    reasons.append(reason)
+    notes.append(reason)
+    flags.append(
+        {
+            "flag": "out_of_validity_range",
+            "correlation": vertical_only[0],
+            "variable": "orientation",
+            "value": inclination,
+            "valid_range": "vertical flow",
+            "reason": reason,
+        }
+    )
+    usable = False
+    return usable
 
 
 def _require_positive(name: str, value: float | None) -> float:
@@ -458,7 +554,9 @@ def _apply_mixed_convection(
     geo = channel_geometry_from_mesh(mesh, channel_id)
     d_h = float(geo["hydraulic_diameter_m"])
     length = _channel_heated_length_m(mesh, channel_id)
-    assisting = inputs.flow_orientation != FLOW_VERTICAL_DOWN
+    scale = _channel_elevation_scale(inputs, channel_id)
+    assisting = scale >= 0.0 and inputs.flow_orientation != FLOW_VERTICAL_DOWN
+    g_along = STANDARD_GRAVITY_M_S2 * abs(scale)
     geometry = _geometry_for_channel(mesh, channel_id)
     updated: list[dict[str, Any]] = []
     for cell in cells:
@@ -478,6 +576,14 @@ def _apply_mixed_convection(
         if pr is None:
             state = evaluate_coolant_state(coolant_id, float(t_b), _inlet_p(inputs, channel_id))
             pr = state.Pr
+        if g_along <= 0.0:
+            reasons.append(
+                f"{channel_id} zone {row.get('axial_zone')}: along-channel gravity component is zero; "
+                "Churchill-Chu natural convection is validated for vertical plates only"
+            )
+            usable = False
+            updated.append(row)
+            continue
         try:
             mixed = evaluate_mixed_convection(
                 coolant_id=coolant_id,
@@ -492,6 +598,7 @@ def _apply_mixed_convection(
                 geometry=geometry,
                 pitch_over_diameter=geo.get("pitch_over_diameter"),
                 lattice_type=geo.get("lattice_type"),
+                gravity_m_s2=g_along,
             )
         except (
             MissingTHInputError,
@@ -553,6 +660,7 @@ def _solve_water_channel(
         relative_roughness=inputs.relative_roughness,
         form_losses=inputs.form_losses,
         pressure_drop_passes=PRESSURE_DROP_PASSES,
+        elevation_scale=_channel_elevation_scale(inputs, channel_id),
     )
     regimes = [REGIME_FORCED]
     reasons = list(single.margin_usability_reasons)
@@ -582,6 +690,8 @@ def _solve_water_channel(
                 inlet_pressure_Pa=_inlet_p(inputs, channel_id),
                 geometry=geometry,
                 relative_roughness=inputs.relative_roughness,
+                elevation_scale=_channel_elevation_scale(inputs, channel_id),
+                vertical=_channel_is_vertical(inputs, channel_id),
             )
             raw["boiling"] = boiling.as_dict()
             cells = _cells_from_boiling(boiling)
@@ -647,6 +757,7 @@ def _solve_liquid_metal_channel(
         relative_roughness=inputs.relative_roughness,
         form_losses=inputs.form_losses,
         pressure_drop_passes=PRESSURE_DROP_PASSES,
+        elevation_scale=_channel_elevation_scale(inputs, channel_id),
     )
     regimes = [REGIME_LIQUID_METAL]
     reasons = list(result.margin_usability_reasons)
@@ -699,6 +810,7 @@ def _solve_gas_channel_record(
         lattice_type=geo.get("lattice_type"),
         relative_roughness=inputs.relative_roughness,
         form_losses=inputs.form_losses,
+        elevation_scale=_channel_elevation_scale(inputs, channel_id),
     )
     regimes = [REGIME_GAS]
     reasons = list(result.margin_usability_reasons)
@@ -754,6 +866,7 @@ def _solve_salt_channel(
         relative_roughness=inputs.relative_roughness,
         form_losses=inputs.form_losses,
         wall_boundary=inputs.salt_wall_boundary,
+        elevation_scale=_channel_elevation_scale(inputs, channel_id),
     )
     regimes = [REGIME_MOLTEN_SALT]
     reasons = list(result.margin_usability_reasons)
@@ -802,14 +915,28 @@ def _solve_one_channel(
     coolant_id = _coolant_for_channel(inputs, channel_id)
     family = coolant_family(coolant_id)
     if family == "water":
-        return _solve_water_channel(mesh, power, channel_id, mass_flow_kg_s, inputs, coolant_id)
-    if family == "liquid_metal":
-        return _solve_liquid_metal_channel(
+        record = _solve_water_channel(mesh, power, channel_id, mass_flow_kg_s, inputs, coolant_id)
+    elif family == "liquid_metal":
+        record = _solve_liquid_metal_channel(
             mesh, power, channel_id, mass_flow_kg_s, inputs, coolant_id
         )
-    if family == "gas":
-        return _solve_gas_channel_record(mesh, power, channel_id, mass_flow_kg_s, inputs, coolant_id)
-    return _solve_salt_channel(mesh, power, channel_id, mass_flow_kg_s, inputs, coolant_id)
+    elif family == "gas":
+        record = _solve_gas_channel_record(
+            mesh, power, channel_id, mass_flow_kg_s, inputs, coolant_id
+        )
+    else:
+        record = _solve_salt_channel(mesh, power, channel_id, mass_flow_kg_s, inputs, coolant_id)
+    orientation_usable = _flag_nonvertical_channel(
+        channel_id,
+        inputs,
+        record.regimes,
+        record.reasons,
+        record.flags,
+        record.notes,
+    )
+    if not orientation_usable:
+        record.usable_for_final_margins = False
+    return record
 
 
 def _pressure_drop_function(
@@ -897,6 +1024,8 @@ def _resolve_total_flow(
         coolant_id=resolved,
         pressure_Pa=float(inputs.inlet_pressure_Pa),
         pump_pressure_rise_Pa=float(pump or 0.0),
+        gravity_direction=inputs.gravity_direction,
+        inclination_from_vertical_deg=inputs.inclination_from_vertical_deg,
     )
     loop_payload = loop.as_dict()
     # M4-T09: never clear the unvalidated loop-solver flag.
@@ -1433,21 +1562,24 @@ def _pebble_records(
         )
     records = []
     for channel_id, cells in by_channel.items():
-        records.append(
-            ChannelSolveRecord(
-                channel_id=channel_id,
-                coolant_id=result.coolant_id,
-                regimes=(REGIME_GAS, REGIME_PEBBLE),
-                mass_flow_kg_s=float(result.mass_flow_kg_s),
-                cells=cells,
-                pressure_drop=None,
-                usable_for_final_margins=bool(result.usable_for_final_margins),
-                reasons=list(result.margin_usability_reasons),
-                flags=_flag_dicts(result.flags),
-                notes=list(result.notes),
-                raw={"pebble_bed": result.as_dict()},
-            )
+        record = ChannelSolveRecord(
+            channel_id=channel_id,
+            coolant_id=result.coolant_id,
+            regimes=(REGIME_GAS, REGIME_PEBBLE),
+            mass_flow_kg_s=float(result.mass_flow_kg_s),
+            cells=cells,
+            pressure_drop=None,
+            usable_for_final_margins=bool(result.usable_for_final_margins),
+            reasons=list(result.margin_usability_reasons),
+            flags=_flag_dicts(result.flags),
+            notes=list(result.notes),
+            raw={"pebble_bed": result.as_dict()},
         )
+        if not _flag_nonvertical_channel(
+            channel_id, inputs, record.regimes, record.reasons, record.flags, record.notes
+        ):
+            record.usable_for_final_margins = False
+        records.append(record)
     return records
 
 
@@ -1464,6 +1596,7 @@ def solve_full_core_th(
     """Solve every channel of the 3D core with the applicable regime."""
     if inputs.flow_mode not in {FLOW_IMPOSED, FLOW_NATURAL, FLOW_MIXED}:
         raise THSolverError(f"unknown flow_mode {inputs.flow_mode!r}")
+    gravity_hat, inclination_deg = _validated_gravity(inputs)
     if not power.usable_for_final_margins:
         power_reason = f"power mapping not usable for final margins: {power.margin_usability_reason}"
     else:
@@ -1659,6 +1792,14 @@ def solve_full_core_th(
             "pressure_drop_passes_source": "M4-T05 solve_channel_single_phase",
         },
         "computed_by": "physics.thermal_hydraulics.solver.solve_full_core_th",
+        "gravity_direction": [gravity_hat[0], gravity_hat[1], gravity_hat[2]],
+        "inclination_from_vertical_deg": inclination_deg,
+        "channel_inclination_from_vertical_deg": {
+            str(channel_id): float(angle)
+            for channel_id, angle in inputs.channel_inclination_from_vertical_deg.items()
+        },
+        "elevation_scale": elevation_scale_factor(gravity_hat, inclination_deg),
+        "standard_gravity_m_s2": STANDARD_GRAVITY_M_S2,
     }
     th_summary = {
         "accuracy_tier": inputs.accuracy_tier,

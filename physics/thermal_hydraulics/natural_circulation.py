@@ -55,14 +55,19 @@ from physics.thermal_hydraulics.forced_convection import (
     single_phase_nusselt,
 )
 from physics.thermal_hydraulics.friction import (
+    DEFAULT_GRAVITY_DIRECTION,
     STANDARD_GRAVITY_M_S2,
     ChannelPressureDrop,
     ParallelChannelFlowDistribution,
     bare_rod_bundle_friction_factor,
+    channel_is_vertical_to_gravity,
     churchill_friction_factor,
+    elevation_scale_factor,
     form_loss_pressure_drop_Pa,
     friction_pressure_drop_Pa,
+    normalize_gravity_direction,
     solve_parallel_channel_flow,
+    validate_inclination_from_vertical_deg,
 )
 from physics.thermal_hydraulics.gas_regime import gas_nusselt
 from physics.thermal_hydraulics.inputs import (
@@ -420,6 +425,7 @@ def evaluate_mixed_convection(
     pitch_over_diameter: float | None = None,
     lattice_type: str | None = None,
     boundary_condition: str = UNIFORM_HEAT_FLUX,
+    gravity_m_s2: float = STANDARD_GRAVITY_M_S2,
 ) -> MixedConvectionResult:
     """Classify Ri and return the approved mixed-convection Nusselt number."""
     cid = resolve_coolant_id(coolant_id)
@@ -437,6 +443,7 @@ def evaluate_mixed_convection(
         delta_T_K=delta_t,
         characteristic_length_m=characteristic_length_m,
         kinematic_viscosity_m2_s=nu_kin,
+        gravity_m_s2=gravity_m_s2,
     )
     ri = richardson_number(gr, reynolds)
     ra = gr * state.Pr
@@ -572,6 +579,9 @@ def _two_phase_segment_hydraulics(
     coolant_id: str,
     segment: LoopSegment,
     mass_flow_kg_s: float,
+    *,
+    vertical: bool = True,
+    elevation_scale: float = 1.0,
 ) -> tuple[float, float, float, tuple[ValidityFlag, ...], tuple[str, ...], bool]:
     """Return rho_elev, dp_fric, Re_lo, flags, notes, usable for a two-phase segment."""
     if coolant_id != "H2O":
@@ -618,6 +628,7 @@ def _two_phase_segment_hydraulics(
                 sigma=sigma,
                 p_crit_Pa=p_crit,
                 coolant_id="H2O",
+                vertical=vertical,
             )
             void = void_res.void_fraction
             flags.extend(void_res.flags)
@@ -637,6 +648,7 @@ def _two_phase_segment_hydraulics(
         relative_roughness=segment.relative_roughness,
         pitch_over_diameter=segment.pitch_over_diameter,
         lattice_type=segment.lattice_type,
+        vertical_upflow=elevation_scale >= 0.0,
     )
     flags.extend(friedel.flags)
     notes.extend(friedel.notes)
@@ -656,15 +668,26 @@ def evaluate_loop_pressure_balance(
     mass_flow_kg_s: float,
     *,
     pump_pressure_rise_Pa: float = 0.0,
+    gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION,
+    inclination_from_vertical_deg: float = 0.0,
 ) -> LoopBalanceResult:
     """Evaluate buoyancy drive and losses at a trial loop mass flow."""
     cid = resolve_coolant_id(coolant_id)
     m_dot = _pos("mass_flow_kg_s", mass_flow_kg_s)
     pump = _finite("pump_pressure_rise_Pa", pump_pressure_rise_Pa)
+    g_hat = normalize_gravity_direction(gravity_direction)
+    inclination = validate_inclination_from_vertical_deg(inclination_from_vertical_deg)
+    elev_scale = elevation_scale_factor(g_hat, inclination)
     _require_loop_segments_closed(segments)
     flags: list[ValidityFlag] = []
     notes: list[str] = [
         "closed-loop integral of rho g dz balanced by friction and local form losses",
+        (
+            "gravity_direction="
+            f"({g_hat[0]}, {g_hat[1]}, {g_hat[2]}), "
+            f"inclination_from_vertical_deg={inclination}, "
+            f"elevation_scale={elev_scale}"
+        ),
         "local densities from M4-T04; pipe friction from F3 Churchill (1977)",
         "unvalidated loop solver: no retrieved cited loop case was reproduced from published inputs",
     ]
@@ -694,7 +717,13 @@ def evaluate_loop_pressure_balance(
         is_two_phase = seg.quality is not None and seg.quality > 0.0
         if is_two_phase:
             two_phase = True
-            rho, dp_f, re, sflags, snotes, susable = _two_phase_segment_hydraulics(cid, seg, m_dot)
+            rho, dp_f, re, sflags, snotes, susable = _two_phase_segment_hydraulics(
+                cid,
+                seg,
+                m_dot,
+                vertical=channel_is_vertical_to_gravity(g_hat, inclination),
+                elevation_scale=elev_scale,
+            )
             dp_fric += dp_f
             flags.extend(sflags)
             notes.extend(snotes)
@@ -731,7 +760,7 @@ def evaluate_loop_pressure_balance(
             notes.extend(fr.notes)
             usable = usable and fr.usable_for_final_margins
         re_list.append(re)
-        buoyancy_drive -= rho * STANDARD_GRAVITY_M_S2 * seg.elevation_change_m
+        buoyancy_drive -= rho * STANDARD_GRAVITY_M_S2 * seg.elevation_change_m * elev_scale
         form = form_loss_pressure_drop_Pa(g, rho, losses=list(seg.form_losses))
         dp_form += form.pressure_drop_Pa
         notes.extend(form.notes)
@@ -757,7 +786,12 @@ def evaluate_loop_pressure_balance(
         flags=tuple(dict.fromkeys(flags)),
         notes=tuple(dict.fromkeys(notes)),
         usable_for_final_margins=usable,
-        details={"n_segments": len(segments)},
+        details={
+            "n_segments": len(segments),
+            "gravity_direction": list(g_hat),
+            "inclination_from_vertical_deg": inclination,
+            "elevation_scale": elev_scale,
+        },
     )
 
 
@@ -769,8 +803,14 @@ def solve_natural_circulation_mass_flow(
     mass_flow_bracket_kg_s: tuple[float, float] | None = None,
     relative_tolerance: float = DEFAULT_BISECTION_RELATIVE_TOLERANCE,
     max_iterations: int = DEFAULT_BISECTION_MAX_ITERATIONS,
+    gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION,
+    inclination_from_vertical_deg: float = 0.0,
 ) -> LoopBalanceResult:
     """Solve loop mass flow by bisection on the closed-loop momentum residual."""
+    gravity_kwargs = {
+        "gravity_direction": gravity_direction,
+        "inclination_from_vertical_deg": inclination_from_vertical_deg,
+    }
     if mass_flow_bracket_kg_s is None:
         lo, hi = 1.0e-8, 1.0
     else:
@@ -780,16 +820,16 @@ def solve_natural_circulation_mass_flow(
         if hi <= lo:
             raise NaturalCirculationInputError("mass_flow_bracket_kg_s high must exceed low")
     r_lo = evaluate_loop_pressure_balance(
-        coolant_id, segments, lo, pump_pressure_rise_Pa=pump_pressure_rise_Pa
+        coolant_id, segments, lo, pump_pressure_rise_Pa=pump_pressure_rise_Pa, **gravity_kwargs
     )
     r_hi = evaluate_loop_pressure_balance(
-        coolant_id, segments, hi, pump_pressure_rise_Pa=pump_pressure_rise_Pa
+        coolant_id, segments, hi, pump_pressure_rise_Pa=pump_pressure_rise_Pa, **gravity_kwargs
     )
     expand = 0
     while r_hi.residual_Pa > 0.0 and expand < 40:
         hi *= 2.0
         r_hi = evaluate_loop_pressure_balance(
-            coolant_id, segments, hi, pump_pressure_rise_Pa=pump_pressure_rise_Pa
+            coolant_id, segments, hi, pump_pressure_rise_Pa=pump_pressure_rise_Pa, **gravity_kwargs
         )
         expand += 1
     if r_lo.residual_Pa < 0.0:
@@ -807,7 +847,7 @@ def solve_natural_circulation_mass_flow(
     for iterations in range(1, max_iterations + 1):
         mid = 0.5 * (lo + hi)
         result = evaluate_loop_pressure_balance(
-            coolant_id, segments, mid, pump_pressure_rise_Pa=pump_pressure_rise_Pa
+            coolant_id, segments, mid, pump_pressure_rise_Pa=pump_pressure_rise_Pa, **gravity_kwargs
         )
         if abs(result.residual_Pa) <= relative_tolerance * max(
             abs(result.buoyancy_pressure_Pa), abs(result.friction_pressure_Pa), 1.0e-12
@@ -929,6 +969,8 @@ def solve_natural_circulation_from_design(
     coolant_id: str,
     pressure_Pa: float,
     pump_pressure_rise_Pa: float = 0.0,
+    gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION,
+    inclination_from_vertical_deg: float = 0.0,
 ) -> LoopBalanceResult:
     """Require explicit loop inputs, then solve the closed-loop mass flow."""
     require_natural_circulation_loop(design)
@@ -936,7 +978,11 @@ def solve_natural_circulation_from_design(
         design, segment_states, coolant_id=coolant_id, pressure_Pa=pressure_Pa
     )
     return solve_natural_circulation_mass_flow(
-        coolant_id, segments, pump_pressure_rise_Pa=pump_pressure_rise_Pa
+        coolant_id,
+        segments,
+        pump_pressure_rise_Pa=pump_pressure_rise_Pa,
+        gravity_direction=gravity_direction,
+        inclination_from_vertical_deg=inclination_from_vertical_deg,
     )
 
 

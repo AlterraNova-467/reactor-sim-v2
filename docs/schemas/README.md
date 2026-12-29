@@ -31,7 +31,7 @@ Formal JSON Schema files, Draft 2020-12, for the design file, the immutable per-
 6. `result_summary.json` requires `accuracy_tier` when `status` is `completed`. A completed neutronics run also requires `keff`, `shannon_entropy`, and `provenance`. A completed TH-only run requires `th_summary` (M4-T13). A `failed` result requires `failure_reason` (interrupted runs are marked failed with the reason, Section 0.8). `verified.value` may be true only when `status` is `completed`. Paused, cancelled, and failed results may omit physics outputs rather than carry placeholder numbers.
 7. `accuracy_tier` is `screening` or `verification`, matching the two-tier accuracy rule in Section 2.5.
 8. The six reactivity coefficients use the keys `fuel_doppler`, `moderator_temperature`, `coolant_void`, `reflector_worth`, `control_worth`, and `shutdown_margin`, each with `value` and `std_dev`.
-9. `th_summary` contents are fixed in M4-T13: accuracy tier, temperature fields, margins, usability flags and provenance. `power_conversion` remains an object that rejects nulls until its M4 ticket. Nulls stay forbidden.
+9. `th_summary` contents are fixed in M4-T13: accuracy tier, temperature fields, margins, usability flags and provenance. Provenance records the normalized gravity direction and channel inclination from vertical. `power_conversion` remains an object that rejects nulls until its M4 ticket. Nulls stay forbidden.
 
 ## Validation
 
