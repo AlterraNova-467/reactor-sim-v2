@@ -14,10 +14,14 @@ use crate::jobs::checkpoint::{
     write_interrupted_result_summary, CheckpointRecord,
 };
 use crate::jobs::events::{append_event_jsonl, EventType, WorkerEvent};
-use crate::jobs::folder::JobFolder;
+use crate::jobs::folder::{update_provenance_execution_state, JobFolder};
 use crate::lifecycle::{LifecycleEvent, RunLifecycleState, RunLifecycleStateMachine};
 use crate::resources::{CpuPolicy, ResourcePolicy, WakeLockManager};
 use crate::solver_runner::{default_runner, ProcessStatus, SolverRunner, WorkerSpec};
+use crate::watchdog::{
+    MemorySampler, MemoryWatchdog, SystemMemorySampler, WatchdogAction, WatchdogRunPhase,
+};
+use crate::worker_supervisor::WorkerSupervisor;
 use crate::{APP_VERSION, SERVICE_NAME};
 
 pub type RunState = RunLifecycleState;
@@ -86,6 +90,10 @@ pub struct AppState {
     active_runners: Arc<RwLock<HashMap<String, ActiveRunHandle>>>,
     pub resource_policy: Arc<RwLock<ResourcePolicy>>,
     pub wakelock: WakeLockManager,
+    watchdog_started: Arc<AtomicBool>,
+    pub memory_sampler: Arc<dyn MemorySampler>,
+    watchdogs: Arc<Mutex<HashMap<String, MemoryWatchdog>>>,
+    last_watchdog_action: Arc<Mutex<HashMap<String, u8>>>,
 }
 
 impl AppState {
@@ -98,7 +106,19 @@ impl AppState {
             active_runners: Arc::new(RwLock::new(HashMap::new())),
             resource_policy: Arc::new(RwLock::new(ResourcePolicy::default_from_system())),
             wakelock: WakeLockManager::new(),
+            watchdog_started: Arc::new(AtomicBool::new(false)),
+            memory_sampler: Arc::new(SystemMemorySampler),
+            watchdogs: Arc::new(Mutex::new(HashMap::new())),
+            last_watchdog_action: Arc::new(Mutex::new(HashMap::new())),
         }
+    }
+
+    pub fn set_memory_sampler(&mut self, sampler: Arc<dyn MemorySampler>) {
+        self.memory_sampler = sampler;
+    }
+
+    pub async fn poll_memory_watchdog(&self) -> Result<(), String> {
+        self.watchdog_tick().await
     }
 
     pub fn health(&self) -> HealthResponse {
@@ -154,6 +174,9 @@ impl AppState {
             .run_id
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| format!("run-{}", Uuid::new_v4().simple()));
+        if !crate::jobs::feedback::is_valid_run_id(&run_id) {
+            return Err(format!("invalid run_id: {}", run_id));
+        }
 
         let design_payload = req.input_design.unwrap_or_else(|| {
             json!({
@@ -185,8 +208,26 @@ impl AppState {
             guard.insert(run_id.clone(), record.clone());
         }
 
-        self.spawn_run_task(run_id, job.root, req.mode, None).await?;
+        if let Err(err) = self
+            .spawn_run_task(run_id.clone(), job.root, req.mode, None)
+            .await
+        {
+            self.mark_run_failed(&run_id, &err).await;
+            return Err(err);
+        }
+        self.ensure_watchdog_loop();
         Ok(record)
+    }
+
+    async fn mark_run_failed(&self, run_id: &str, reason: &str) {
+        let mut guard = self.runs.write().await;
+        if let Some(entry) = guard.get_mut(run_id) {
+            entry.status = RunState::Failed;
+            entry.interrupted = true;
+            entry.failure_reason = Some(reason.to_string());
+            entry.error = Some(reason.to_string());
+            entry.updated_at_utc = Utc::now().to_rfc3339();
+        }
     }
 
     async fn spawn_run_task(
@@ -196,30 +237,16 @@ impl AppState {
         mode: String,
         resume_checkpoint: Option<PathBuf>,
     ) -> Result<(), String> {
-        let cpu_policy = self.resource_policy.read().await.cpu.clone();
-        let worker_script = self.repo_root.join("physics").join("worker").join("main.py");
-        let mut runner = default_runner();
-        let translated_job_dir = runner.translate_path(&job_dir)?;
+        let runner_arc = spawn_worker_process(
+            &self.repo_root,
+            &self.resource_policy,
+            &job_dir,
+            &run_id,
+            &mode,
+            resume_checkpoint.clone(),
+        )
+        .await?;
 
-        let mut args = vec![
-            "--mode".to_string(),
-            mode,
-            "--run-id".to_string(),
-            run_id.clone(),
-            "--job-dir".to_string(),
-            translated_job_dir,
-        ];
-        if let Some(ckpt_path) = resume_checkpoint {
-            let translated_ckpt = runner.translate_path(&ckpt_path)?;
-            args.push("--resume-checkpoint".to_string());
-            args.push(translated_ckpt);
-        }
-
-        let spec = WorkerSpec::new(worker_script, job_dir.clone(), args)
-            .with_cpu_policy(&cpu_policy);
-        runner.spawn_worker(&spec)?;
-
-        let runner_arc = Arc::new(Mutex::new(runner));
         let pause_flag = Arc::new(AtomicBool::new(false));
         let cancel_flag = Arc::new(AtomicBool::new(false));
 
@@ -239,77 +266,136 @@ impl AppState {
         let active_map = Arc::clone(&self.active_runners);
         let wakelock = self.wakelock.clone();
         let events_path = job_dir.join("events.jsonl");
+        let repo_root = self.repo_root.clone();
+        let resource_policy = Arc::clone(&self.resource_policy);
 
         tokio::spawn(async move {
             let _wake_guard = wakelock.acquire(&run_id).ok();
-            let outcome = poll_runner_to_exit(&runner_arc).await;
+            let mut supervisor = WorkerSupervisor::new(run_id.clone(), job_dir.clone());
+            let mut current_runner = runner_arc;
+            let mut resume_checkpoint = resume_checkpoint;
 
-            // Remove active handle once process has exited or been terminated.
-            {
-                let mut active = active_map.write().await;
-                active.remove(&run_id);
-            }
+            loop {
+                let outcome = poll_runner_to_exit(&current_runner).await;
 
-            if cancel_flag.load(Ordering::SeqCst) || pause_flag.load(Ordering::SeqCst) {
-                return;
-            }
-
-            let mut guard = runs_map.write().await;
-            if let Some(entry) = guard.get_mut(&run_id) {
-                if !entry.status.is_active() {
+                if cancel_flag.load(Ordering::SeqCst) || pause_flag.load(Ordering::SeqCst) {
+                    let mut active = active_map.write().await;
+                    active.remove(&run_id);
                     return;
                 }
-                entry.updated_at_utc = Utc::now().to_rfc3339();
+
                 match outcome {
-                    Ok(code) if code == 0 => {
-                        entry.status = RunState::Completed;
-                        entry.exit_code = Some(code);
+                    Ok(0) => {
+                        let mut active = active_map.write().await;
+                        active.remove(&run_id);
+                        drop(active);
+                        let mut guard = runs_map.write().await;
+                        if let Some(entry) = guard.get_mut(&run_id) {
+                            if entry.status.is_active() {
+                                entry.status = RunState::Completed;
+                                entry.exit_code = Some(0);
+                                entry.updated_at_utc = Utc::now().to_rfc3339();
+                            }
+                        }
+                        return;
                     }
-                    Ok(code) => {
-                        let reason = format!("worker interrupted unexpectedly (exit code {})", code);
-                        entry.status = RunState::Failed;
-                        entry.interrupted = true;
-                        entry.failure_reason = Some(reason.clone());
-                        entry.exit_code = Some(code);
-                        entry.error = Some(reason.clone());
-                        let _ = write_interrupted_result_summary(&job_dir, &run_id, &reason);
-                        let _ = append_event_jsonl(
-                            &events_path,
-                            &WorkerEvent {
-                                ts_utc: Utc::now().to_rfc3339(),
-                                run_id: run_id.clone(),
-                                event_type: EventType::Error,
-                                stage: "run_lifecycle".to_string(),
-                                progress_pct: 100.0,
-                                payload: json!({
-                                    "interrupted": true,
-                                    "failure_reason": reason,
-                                    "exit_code": code,
-                                }),
-                            },
-                        );
-                    }
-                    Err(err) => {
-                        let reason = format!("worker interrupted: {}", err);
-                        entry.status = RunState::Failed;
-                        entry.interrupted = true;
-                        entry.failure_reason = Some(reason.clone());
-                        entry.error = Some(reason.clone());
-                        let _ = write_interrupted_result_summary(&job_dir, &run_id, &reason);
-                        let _ = append_event_jsonl(
-                            &events_path,
-                            &WorkerEvent {
-                                ts_utc: Utc::now().to_rfc3339(),
-                                run_id: run_id.clone(),
-                                event_type: EventType::Error,
-                                stage: "run_lifecycle".to_string(),
-                                progress_pct: 100.0,
-                                payload: json!({
-                                    "interrupted": true,
-                                    "failure_reason": reason,
-                                }),
-                            },
-                        );
+                    other => {
+                        let (reason, detail, exit_code) = match other {
+                            Ok(code) => (
+                                format!("worker interrupted unexpectedly (exit code {})", code),
+                                format!("exit_code={}", code),
+                                Some(code),
+                            ),
+                            Err(err) => (
+                                format!("worker interrupted: {}", err),
+                                err,
+                                None,
+                            ),
+                        };
+                        match supervisor.record_crash(&reason, &detail) {
+                            Ok((crate::worker_supervisor::RestartDecision::Restart { .. }, _)) => {
+                                match spawn_worker_process(
+                                    &repo_root,
+                                    &resource_policy,
+                                    &job_dir,
+                                    &run_id,
+                                    &mode,
+                                    resume_checkpoint.clone(),
+                                )
+                                .await
+                                {
+                                    Ok(next_runner) => {
+                                        current_runner = Arc::clone(&next_runner);
+                                        let mut active = active_map.write().await;
+                                        if let Some(handle) = active.get_mut(&run_id) {
+                                            handle.runner = next_runner;
+                                        } else {
+                                            active.insert(
+                                                run_id.clone(),
+                                                ActiveRunHandle {
+                                                    runner: next_runner,
+                                                    pause_requested: Arc::clone(&pause_flag),
+                                                    cancel_requested: Arc::clone(&cancel_flag),
+                                                },
+                                            );
+                                        }
+                                        if checkpoint_file_path(&job_dir).exists() {
+                                            resume_checkpoint = Some(checkpoint_file_path(&job_dir));
+                                        }
+                                        continue;
+                                    }
+                                    Err(spawn_err) => {
+                                        let fail_reason = format!(
+                                            "worker restart failed after crash: {}",
+                                            spawn_err
+                                        );
+                                        finish_failed_run(
+                                            &runs_map,
+                                            &active_map,
+                                            &run_id,
+                                            &job_dir,
+                                            &events_path,
+                                            &fail_reason,
+                                            exit_code,
+                                        )
+                                        .await;
+                                        return;
+                                    }
+                                }
+                            }
+                            Ok((
+                                crate::worker_supervisor::RestartDecision::FailInterrupted {
+                                    primary_reason,
+                                    ..
+                                },
+                                _,
+                            )) => {
+                                finish_failed_run(
+                                    &runs_map,
+                                    &active_map,
+                                    &run_id,
+                                    &job_dir,
+                                    &events_path,
+                                    &primary_reason,
+                                    exit_code,
+                                )
+                                .await;
+                                return;
+                            }
+                            Err(supervise_err) => {
+                                finish_failed_run(
+                                    &runs_map,
+                                    &active_map,
+                                    &run_id,
+                                    &job_dir,
+                                    &events_path,
+                                    &supervise_err,
+                                    exit_code,
+                                )
+                                .await;
+                                return;
+                            }
+                        }
                     }
                 }
             }
@@ -335,11 +421,13 @@ impl AppState {
 
         let handle = {
             let mut active = self.active_runners.write().await;
+            if let Some(h) = active.get(run_id) {
+                h.pause_requested.store(true, Ordering::SeqCst);
+            }
             active.remove(run_id)
         };
 
         if let Some(h) = handle {
-            h.pause_requested.store(true, Ordering::SeqCst);
             // Allow cooperative worker up to 1.5s to flush checkpoint and exit cleanly.
             let mut exited_cleanly = false;
             for _ in 0..30 {
@@ -395,6 +483,12 @@ impl AppState {
         let rec = guard
             .get_mut(run_id)
             .ok_or_else(|| format!("run not found: {}", run_id))?;
+        if rec.status != RunState::Running {
+            return Err(format!(
+                "invalid run lifecycle transition from {:?} on PauseRequested",
+                rec.status
+            ));
+        }
         rec.status = RunState::Paused;
         rec.interrupted = false;
         rec.failure_reason = None;
@@ -433,8 +527,19 @@ impl AppState {
             rec.clone()
         };
 
-        self.spawn_run_task(run_id.to_string(), job_dir, mode, Some(ckpt_path))
-            .await?;
+        if let Err(err) = self
+            .spawn_run_task(run_id.to_string(), job_dir, mode, Some(ckpt_path))
+            .await
+        {
+            let mut guard = self.runs.write().await;
+            if let Some(rec) = guard.get_mut(run_id) {
+                rec.status = RunState::Paused;
+                rec.error = Some(err.clone());
+                rec.updated_at_utc = Utc::now().to_rfc3339();
+            }
+            return Err(err);
+        }
+        self.ensure_watchdog_loop();
         Ok(updated)
     }
 
@@ -451,11 +556,13 @@ impl AppState {
 
         let handle = {
             let mut active = self.active_runners.write().await;
+            if let Some(h) = active.get(run_id) {
+                h.cancel_requested.store(true, Ordering::SeqCst);
+            }
             active.remove(run_id)
         };
 
         if let Some(h) = handle {
-            h.cancel_requested.store(true, Ordering::SeqCst);
             h.runner
                 .lock()
                 .map_err(|_| "runner lock poisoned".to_string())?
@@ -464,6 +571,22 @@ impl AppState {
 
         // Discard partial results while preserving immutable provenance and events.jsonl.
         discard_partial_results(&job_dir)?;
+        let events_path = job_dir.join("events.jsonl");
+        append_event_jsonl(
+            &events_path,
+            &WorkerEvent {
+                ts_utc: Utc::now().to_rfc3339(),
+                run_id: run_id.to_string(),
+                event_type: EventType::Warning,
+                stage: "cancelled".to_string(),
+                progress_pct: 0.0,
+                payload: json!({
+                    "reason": "cancelled_by_user",
+                    "partial_outputs_discarded": true,
+                }),
+            },
+        )?;
+        update_provenance_execution_state(&job_dir, "cancelled")?;
 
         let mut guard = self.runs.write().await;
         let rec = guard
@@ -493,6 +616,188 @@ impl AppState {
     pub async fn set_cpu_policy(&self, policy: CpuPolicy) {
         let mut guard = self.resource_policy.write().await;
         guard.cpu = policy;
+    }
+
+    fn ensure_watchdog_loop(&self) {
+        if self
+            .watchdog_started
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return;
+        }
+        let state = self.clone();
+        tokio::spawn(async move {
+            loop {
+                if let Err(err) = state.watchdog_tick().await {
+                    eprintln!("memory watchdog tick failed: {}", err);
+                }
+                tokio::time::sleep(Duration::from_millis(500)).await;
+            }
+        });
+    }
+
+    async fn watchdog_tick(&self) -> Result<(), String> {
+        let snapshot = self.memory_sampler.sample()?;
+        let policy = self.resource_policy.read().await.memory.clone();
+        let runs: Vec<(String, RunState, PathBuf)> = {
+            let guard = self.runs.read().await;
+            guard
+                .values()
+                .filter(|r| matches!(r.status, RunState::Running | RunState::Paused))
+                .map(|r| {
+                    (
+                        r.run_id.clone(),
+                        r.status,
+                        PathBuf::from(&r.events_path),
+                    )
+                })
+                .collect()
+        };
+
+        for (run_id, status, events_path) in runs {
+            let phase = if status == RunState::Paused {
+                WatchdogRunPhase::Paused
+            } else {
+                WatchdogRunPhase::Running
+            };
+            let action = {
+                let mut map = self
+                    .watchdogs
+                    .lock()
+                    .map_err(|_| "watchdog mutex poisoned".to_string())?;
+                let watchdog = map
+                    .entry(run_id.clone())
+                    .or_insert_with(|| MemoryWatchdog::new(policy.clone()));
+                watchdog.policy = policy.clone();
+                watchdog.evaluate(phase, &snapshot)
+            };
+            let event = {
+                let map = self
+                    .watchdogs
+                    .lock()
+                    .map_err(|_| "watchdog mutex poisoned".to_string())?;
+                map.get(&run_id)
+                    .and_then(|w| w.to_worker_event(&run_id, &action))
+            };
+            let kind = watchdog_action_kind(&action);
+            let previous = {
+                let mut last = self
+                    .last_watchdog_action
+                    .lock()
+                    .map_err(|_| "watchdog action mutex poisoned".to_string())?;
+                let previous = last.get(&run_id).copied();
+                last.insert(run_id.clone(), kind);
+                previous
+            };
+            let action_changed = previous != Some(kind);
+            match action {
+                WatchdogAction::Ok => {}
+                WatchdogAction::Warn { .. } | WatchdogAction::PromptUserRamAboveCap { .. } => {
+                    if action_changed {
+                        if let Some(ev) = event {
+                            let _ = append_event_jsonl(&events_path, &ev);
+                        }
+                    }
+                }
+                WatchdogAction::PauseAndCheckpoint { .. } => {
+                    if action_changed {
+                        if let Some(ev) = event {
+                            let _ = append_event_jsonl(&events_path, &ev);
+                        }
+                    }
+                    if status == RunState::Running {
+                        let _ = self.pause_run(&run_id).await;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn watchdog_action_kind(action: &WatchdogAction) -> u8 {
+    match action {
+        WatchdogAction::Ok => 0,
+        WatchdogAction::Warn { .. } => 1,
+        WatchdogAction::PauseAndCheckpoint { .. } => 2,
+        WatchdogAction::PromptUserRamAboveCap { .. } => 3,
+    }
+}
+
+async fn spawn_worker_process(
+    repo_root: &std::path::Path,
+    resource_policy: &Arc<RwLock<ResourcePolicy>>,
+    job_dir: &std::path::Path,
+    run_id: &str,
+    mode: &str,
+    resume_checkpoint: Option<PathBuf>,
+) -> Result<Arc<Mutex<Box<dyn SolverRunner>>>, String> {
+    let cpu_policy = resource_policy.read().await.cpu.clone();
+    let worker_script = repo_root.join("physics").join("worker").join("main.py");
+    let mut runner = default_runner();
+    let translated_job_dir = runner.translate_path(job_dir)?;
+
+    let mut args = vec![
+        "--mode".to_string(),
+        mode.to_string(),
+        "--run-id".to_string(),
+        run_id.to_string(),
+        "--job-dir".to_string(),
+        translated_job_dir,
+    ];
+    if let Some(ckpt_path) = resume_checkpoint {
+        let translated_ckpt = runner.translate_path(&ckpt_path)?;
+        args.push("--resume-checkpoint".to_string());
+        args.push(translated_ckpt);
+    }
+
+    let spec = WorkerSpec::new(worker_script, job_dir.to_path_buf(), args).with_cpu_policy(&cpu_policy);
+    runner.spawn_worker(&spec)?;
+    Ok(Arc::new(Mutex::new(runner)))
+}
+
+async fn finish_failed_run(
+    runs_map: &Arc<RwLock<HashMap<String, RunRecord>>>,
+    active_map: &Arc<RwLock<HashMap<String, ActiveRunHandle>>>,
+    run_id: &str,
+    job_dir: &std::path::Path,
+    events_path: &std::path::Path,
+    reason: &str,
+    exit_code: Option<i32>,
+) {
+    {
+        let mut active = active_map.write().await;
+        active.remove(run_id);
+    }
+    let mut guard = runs_map.write().await;
+    if let Some(entry) = guard.get_mut(run_id) {
+        if !entry.status.is_active() {
+            return;
+        }
+        entry.status = RunState::Failed;
+        entry.interrupted = true;
+        entry.failure_reason = Some(reason.to_string());
+        entry.exit_code = exit_code;
+        entry.error = Some(reason.to_string());
+        entry.updated_at_utc = Utc::now().to_rfc3339();
+        let _ = write_interrupted_result_summary(job_dir, run_id, reason);
+        let _ = append_event_jsonl(
+            events_path,
+            &WorkerEvent {
+                ts_utc: Utc::now().to_rfc3339(),
+                run_id: run_id.to_string(),
+                event_type: EventType::Error,
+                stage: "run_lifecycle".to_string(),
+                progress_pct: 100.0,
+                payload: json!({
+                    "interrupted": true,
+                    "failure_reason": reason,
+                    "exit_code": exit_code,
+                }),
+            },
+        );
+        let _ = update_provenance_execution_state(job_dir, "failed");
     }
 }
 

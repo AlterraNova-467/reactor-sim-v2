@@ -9,10 +9,23 @@ pub fn backend_info_inner(state: &AppState) -> BackendInfoResponse {
     state.info()
 }
 
+fn require_valid_run_id(run_id: &str) -> Result<(), String> {
+    if crate::jobs::feedback::is_valid_run_id(run_id) {
+        Ok(())
+    } else {
+        Err(format!("invalid run_id: {}", run_id))
+    }
+}
+
 pub async fn start_worker_probe_inner(
     state: &AppState,
     run_id: Option<String>,
 ) -> Result<RunRecord, String> {
+    if let Some(id) = run_id.as_deref() {
+        if !id.trim().is_empty() {
+            require_valid_run_id(id)?;
+        }
+    }
     state
         .create_and_launch_run(CreateRunRequest {
             mode: "probe".to_string(),
@@ -23,6 +36,7 @@ pub async fn start_worker_probe_inner(
 }
 
 pub async fn get_run_status_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
+    require_valid_run_id(run_id)?;
     state
         .get_run(run_id)
         .await
@@ -30,14 +44,17 @@ pub async fn get_run_status_inner(state: &AppState, run_id: &str) -> Result<RunR
 }
 
 pub async fn pause_run_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
+    require_valid_run_id(run_id)?;
     state.pause_run(run_id).await
 }
 
 pub async fn resume_run_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
+    require_valid_run_id(run_id)?;
     state.resume_run(run_id).await
 }
 
 pub async fn cancel_run_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
+    require_valid_run_id(run_id)?;
     state.cancel_run(run_id).await
 }
 
@@ -125,6 +142,7 @@ pub async fn get_run_progress(
     state: tauri::State<'_, AppState>,
     run_id: String,
 ) -> Result<serde_json::Value, String> {
+    require_valid_run_id(&run_id)?;
     crate::api::run_progress_payload(&state, &run_id)
         .await
         .map_err(|e| e.to_ipc_string(&run_id))
@@ -136,6 +154,7 @@ pub async fn get_run_events(
     run_id: String,
     after: Option<usize>,
 ) -> Result<serde_json::Value, String> {
+    require_valid_run_id(&run_id)?;
     let run = crate::api::locate_run(&state, &run_id)
         .await
         .map_err(|e| e.to_ipc_string(&run_id))?;
@@ -157,6 +176,7 @@ pub async fn get_run_result(
     state: tauri::State<'_, AppState>,
     run_id: String,
 ) -> Result<serde_json::Value, String> {
+    require_valid_run_id(&run_id)?;
     crate::api::run_result_payload(&state, &run_id)
         .await
         .map_err(|e| e.to_ipc_string(&run_id))
@@ -168,6 +188,7 @@ pub async fn get_run_plot_data(
     run_id: String,
     plot_id: Option<String>,
 ) -> Result<serde_json::Value, String> {
+    require_valid_run_id(&run_id)?;
     crate::api::run_plot_data_payload(&state, &run_id, plot_id.as_deref())
         .await
         .map_err(|e| e.to_ipc_string(&run_id))

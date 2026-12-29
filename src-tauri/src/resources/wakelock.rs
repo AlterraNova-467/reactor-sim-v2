@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 #[cfg(target_os = "windows")]
@@ -35,6 +35,7 @@ mod os_wakelock {
 struct WakeLockInner {
     active_runs: Mutex<usize>,
     engaged: AtomicBool,
+    generation: AtomicU64,
 }
 
 /// Reference-counted system wake-lock manager.
@@ -64,12 +65,19 @@ impl WakeLockManager {
         Ok(WakeLockGuard {
             manager: self.clone(),
             run_id: run_id.into(),
+            generation: self.inner.generation.load(Ordering::SeqCst),
             released: false,
         })
     }
 
-    fn release_one(&self) {
+    fn release_one(&self, generation: u64) {
+        if generation != self.inner.generation.load(Ordering::SeqCst) {
+            return;
+        }
         if let Ok(mut count) = self.inner.active_runs.lock() {
+            if generation != self.inner.generation.load(Ordering::SeqCst) {
+                return;
+            }
             if *count > 0 {
                 *count -= 1;
                 if *count == 0 {
@@ -83,6 +91,7 @@ impl WakeLockManager {
     pub fn force_release_all(&self) {
         if let Ok(mut count) = self.inner.active_runs.lock() {
             *count = 0;
+            self.inner.generation.fetch_add(1, Ordering::SeqCst);
             let _ = os_wakelock::set_system_wakelock(false);
             self.inner.engaged.store(false, Ordering::SeqCst);
         }
@@ -102,6 +111,7 @@ impl WakeLockManager {
 pub struct WakeLockGuard {
     manager: WakeLockManager,
     run_id: String,
+    generation: u64,
     released: bool,
 }
 
@@ -113,7 +123,7 @@ impl WakeLockGuard {
     pub fn release(&mut self) {
         if !self.released {
             self.released = true;
-            self.manager.release_one();
+            self.manager.release_one(self.generation);
         }
     }
 }

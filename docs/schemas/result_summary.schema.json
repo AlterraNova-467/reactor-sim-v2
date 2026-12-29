@@ -210,6 +210,20 @@
       ],
       "description": "Two-tier accuracy; every result states its accuracy tier (Section 2.5)."
     },
+    "completed_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Completion or interruption timestamp written by the worker or the interrupted-result writer."
+    },
+    "resumed": {
+      "type": "boolean",
+      "description": "True when a checkpoint_loop run resumed from a checkpoint."
+    },
+    "completed_steps": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Completed checkpoint_loop steps recorded by the worker."
+    },
     "keff": {
       "type": "object",
       "required": [

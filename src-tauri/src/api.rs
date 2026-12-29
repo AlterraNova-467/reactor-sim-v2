@@ -66,6 +66,11 @@ async fn post_run(
     State(state): State<AppState>,
     Json(payload): Json<CreateRunRequest>,
 ) -> Response {
+    if let Some(run_id) = payload.run_id.as_deref() {
+        if !run_id.trim().is_empty() && !crate::jobs::feedback::is_valid_run_id(run_id) {
+            return invalid_run_id_response(run_id);
+        }
+    }
     match state.create_and_launch_run(payload).await {
         Ok(record) => with_localhost_cors((StatusCode::CREATED, Json(record)).into_response()),
         Err(err) => with_localhost_cors(
@@ -74,7 +79,24 @@ async fn post_run(
     }
 }
 
+fn invalid_run_id_response(run_id: &str) -> Response {
+    with_localhost_cors(
+        (
+            StatusCode::BAD_REQUEST,
+            Json(json!({
+                "error": format!("invalid run_id: {}", run_id),
+                "error_code": "invalid_request",
+                "run_id": run_id,
+            })),
+        )
+            .into_response(),
+    )
+}
+
 async fn get_run(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    if !crate::jobs::feedback::is_valid_run_id(&run_id) {
+        return invalid_run_id_response(&run_id);
+    }
     match state.get_run(&run_id).await {
         Some(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
         None => with_localhost_cors(
@@ -97,6 +119,9 @@ fn lifecycle_err_response(err: String) -> Response {
 }
 
 async fn post_pause_run(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    if !crate::jobs::feedback::is_valid_run_id(&run_id) {
+        return invalid_run_id_response(&run_id);
+    }
     match state.pause_run(&run_id).await {
         Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
         Err(err) => lifecycle_err_response(err),
@@ -104,6 +129,9 @@ async fn post_pause_run(State(state): State<AppState>, Path(run_id): Path<String
 }
 
 async fn post_resume_run(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    if !crate::jobs::feedback::is_valid_run_id(&run_id) {
+        return invalid_run_id_response(&run_id);
+    }
     match state.resume_run(&run_id).await {
         Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
         Err(err) => lifecycle_err_response(err),
@@ -111,6 +139,9 @@ async fn post_resume_run(State(state): State<AppState>, Path(run_id): Path<Strin
 }
 
 async fn post_cancel_run(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    if !crate::jobs::feedback::is_valid_run_id(&run_id) {
+        return invalid_run_id_response(&run_id);
+    }
     match state.cancel_run(&run_id).await {
         Ok(record) => with_localhost_cors((StatusCode::OK, Json(record)).into_response()),
         Err(err) => lifecycle_err_response(err),
@@ -122,6 +153,10 @@ async fn ws_run_events(
     State(state): State<AppState>,
     Path(run_id): Path<String>,
 ) -> Response {
+    if !crate::jobs::feedback::is_valid_run_id(&run_id) {
+        return invalid_run_id_response(&run_id);
+    }
+
     let record = match state.get_run(&run_id).await {
         Some(r) => r,
         None => {

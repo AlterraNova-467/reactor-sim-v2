@@ -11,6 +11,7 @@ Command line (from the repository root):
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import re
@@ -92,6 +93,28 @@ JOB_FOLDER_FILES = frozenset(
         "tally_summary.json",
         "provenance.json",
         "worker.log",
+        "entropy_plot_data.json",
+        "coupling_iteration_history.json",
+        "control_sweep_result.json",
+        "control_worth_curves_plot_data.json",
+        "control_worth_curves.svg",
+        "control_worth_curves.png",
+        "coefficients_result.json",
+        "two_library_sensitivity_result.json",
+        "shielding_dose_result.json",
+        "shielding_heatmap_data.json",
+        "criticality_search_result.json",
+        "criticality_search_pass_record.json",
+        "moderation_optimizer_result.json",
+        "reflector_optimizer_result.json",
+        "sensitivity_sweep_result.json",
+        "th_summary.json",
+        "th_plot_data.json",
+        "decay_heat_result.json",
+        "decay_heat_plot_data.json",
+        "mwt_bounds_result.json",
+        "power_conversion_result.json",
+        "power_conversion_plot_data.json",
     }
 )
 JOB_FOLDER_DIRS = frozenset({"openmc_xml", "checkpoints"})
@@ -103,6 +126,7 @@ JOB_FOLDER_TRANSIENT_FILES = frozenset({
     ".worker_wsl.pid",
 })
 OPENMC_XML_FILES = frozenset({"settings.xml", "materials.xml", "geometry.xml", "tallies.xml"})
+OPENMC_XML_OUTPUT_NAMES = frozenset({"summary.h5", "tallies.out"})
 CHECKPOINT_FILE_PATTERN = re.compile(r"^checkpoint\.json(\.tmp)?$")
 
 
@@ -402,7 +426,9 @@ def job_folder_listing_errors(job_dir: Path) -> list[str]:
     xml_dir = job_dir / "openmc_xml"
     if xml_dir.is_dir():
         for entry in sorted(xml_dir.iterdir(), key=lambda p: p.name):
-            if entry.name not in OPENMC_XML_FILES or not entry.is_file():
+            is_statepoint = entry.name.startswith("statepoint.") and entry.name.endswith(".h5")
+            allowed = entry.name in OPENMC_XML_FILES or entry.name in OPENMC_XML_OUTPUT_NAMES or is_statepoint
+            if not allowed or not entry.is_file():
                 errors.append(f"openmc_xml/{entry.name}: unexpected extra entry in job folder listing")
     checkpoints = job_dir / "checkpoints"
     if checkpoints.is_dir():
@@ -415,9 +441,6 @@ def job_folder_listing_errors(job_dir: Path) -> list[str]:
 def build_job_folder_listing(job_dir: Path) -> tuple[dict[str, Any], list[str]]:
     """Build a job_folder.schema.json manifest from disk and flag unexpected entries (M2-T01)."""
     unexpected = job_folder_listing_errors(job_dir)
-    root_files = sorted(
-        p.name for p in job_dir.iterdir() if p.is_file() and p.name in JOB_FOLDER_FILES
-    )
     xml_dir = job_dir / "openmc_xml"
     xml_files = (
         sorted(p.name for p in xml_dir.iterdir() if p.is_file() and p.name in OPENMC_XML_FILES)
@@ -434,13 +457,39 @@ def build_job_folder_listing(job_dir: Path) -> tuple[dict[str, Any], list[str]]:
         if cp_dir.is_dir()
         else []
     )
+    input_design_path = job_dir / "input_design.json"
+    sha256 = ""
+    read_only = False
+    if input_design_path.is_file():
+        sha256 = hashlib.sha256(input_design_path.read_bytes()).hexdigest()
+        read_only = (input_design_path.stat().st_mode & 0o222) == 0
     manifest: dict[str, Any] = {
         "schema_version": "1.0.0",
         "layout_version": "p7.v1",
+        "run_id": job_dir.name,
         "job_id": job_dir.name,
-        "files": root_files,
-        "openmc_xml": xml_files,
-        "checkpoints": cp_files,
+        "input_design": {
+            "path": "input_design.json",
+            "sha256": sha256,
+            "read_only": read_only,
+        },
+        "openmc_xml": {"path": "openmc_xml", "files": xml_files},
+        "events_jsonl": {"path": "events.jsonl", "present": (job_dir / "events.jsonl").is_file()},
+        "result_summary": {
+            "path": "result_summary.json",
+            "present": (job_dir / "result_summary.json").is_file(),
+        },
+        "tally_summary": {
+            "path": "tally_summary.json",
+            "present": (job_dir / "tally_summary.json").is_file(),
+        },
+        "provenance": {"path": "provenance.json", "present": (job_dir / "provenance.json").is_file()},
+        "worker_log": {"path": "worker.log", "present": (job_dir / "worker.log").is_file()},
+        "checkpoints": {
+            "path": "checkpoints",
+            "present": cp_dir.is_dir(),
+            "files": cp_files,
+        },
     }
     return manifest, unexpected
 

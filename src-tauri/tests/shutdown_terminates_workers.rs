@@ -1,7 +1,6 @@
 use reactor_sim_v2::shutdown::{CloseRequestDecision, ShutdownCoordinator};
 use reactor_sim_v2::state::{AppState, CreateRunRequest, RunState};
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::Duration;
 use uuid::Uuid;
 
@@ -52,10 +51,13 @@ async fn shutdown_terminates_workers_and_releases_wakelock() {
 
     // Capture Linux PID before shutdown (if running on Windows/WSL2)
     let pid_file = PathBuf::from(&run.job_dir).join(".worker_wsl.pid");
+    #[cfg(target_os = "windows")]
     let captured_linux_pid = std::fs::read_to_string(&pid_file)
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
+    #[cfg(not(target_os = "windows"))]
+    let _ = pid_file;
 
     // Confirm shutdown and terminate every worker
     let report = ShutdownCoordinator::confirm_shutdown_and_terminate(&state).await;
@@ -71,7 +73,7 @@ async fn shutdown_terminates_workers_and_releases_wakelock() {
     if let Some(pid) = captured_linux_pid {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let check = Command::new("wsl.exe")
+        let check = std::process::Command::new("wsl.exe")
             .creation_flags(CREATE_NO_WINDOW)
             .args(["-e", "/bin/sh", "-c", &format!("kill -0 {} 2>/dev/null", pid)])
             .status()
