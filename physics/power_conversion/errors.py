@@ -45,3 +45,7 @@ class CycleBalanceError(PowerConversionError):
 
 class SecondLawViolationError(PowerConversionError):
     """Raised when a heat exchanger temperature cross or impossible state is found."""
+
+
+class HeatCapacityLimitError(PowerConversionError):
+    """Raised when a heat exchanger cannot transfer the requested heat within capacity limits."""

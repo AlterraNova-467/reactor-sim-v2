@@ -273,6 +273,11 @@ def test_rankine_steam_cycle_balances_and_reports_net_mwe() -> None:
     )
     assert result["balances"]["closed"] is True
     assert result["balances"]["energy_residual_relative"] <= BALANCE_RELATIVE_TOLERANCE
+    assert result["usable_for_final_margins"] is True
+    assert result["cycle_closure"]["closed"] is True
+    assert result["carnot"]["eta_th_below_carnot"] is True
+    pump = next(c for c in result["components"] if c["component_type"] == "pump")
+    assert pump["inlet"]["phase"] == "saturated_liquid"
     types = [c["component_type"] for c in result["components"]]
     assert types == ["pump", "steam_generator", "turbine", "condenser"]
     assert result["state_table"]

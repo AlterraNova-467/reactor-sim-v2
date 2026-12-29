@@ -84,6 +84,21 @@
     "balances": {
       "type": "object"
     },
+    "cycle_closure": {
+      "type": "object"
+    },
+    "carnot": {
+      "type": "object"
+    },
+    "moisture_limit": {
+      "type": "object"
+    },
+    "heat_input": {
+      "type": "object"
+    },
+    "undelivered_reactor_heat_W": {
+      "type": "number"
+    },
     "unavailable_efficiency_sources": {
       "type": "array"
     },

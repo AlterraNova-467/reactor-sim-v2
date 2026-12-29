@@ -13,6 +13,7 @@ is used. If CoolProp cannot be imported, evaluation raises CoolPropUnavailableEr
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -35,6 +36,10 @@ COOLPROP_BACKENDS: dict[str, tuple[str, ...]] = {
 }
 
 CORRELATION_FLUIDS = frozenset({"Na", "Pb", "LBE", "NaK-78", "FLiBe", "FLiNaK"})
+
+# Numerical enthalpy match for the saturated-liquid / saturated-vapour boundary.
+# Not a physics value.
+SATURATION_BOUNDARY_RELATIVE_TOLERANCE = 1.0e-8
 
 
 def require_coolprop() -> Any:
@@ -152,6 +157,16 @@ def _flag_dicts(flags: tuple[ValidityFlag, ...] | list[ValidityFlag]) -> list[di
     return out
 
 
+def _enthalpy_near(value: float, target: float) -> bool:
+    return abs(value - target) <= SATURATION_BOUNDARY_RELATIVE_TOLERANCE * max(abs(target), 1.0)
+
+
+def _two_phase_tp_flag(flag: Mapping[str, Any] | dict[str, Any]) -> bool:
+    variable = str(flag.get("variable", ""))
+    valid_range = str(flag.get("valid_range", ""))
+    return "two-phase saturation state" in variable or "two_phase_state_not_defined_at_T_P" in valid_range
+
+
 def _quality_from_h(fluid_id: str, enthalpy_J_kg: float, pressure_Pa: float) -> float | None:
     cid = resolve_coolant_id(fluid_id)
     if cid not in {"H2O", "D2O"}:
@@ -161,6 +176,10 @@ def _quality_from_h(fluid_id: str, enthalpy_J_kg: float, pressure_Pa: float) -> 
     hg = sat.properties["h_g"].value
     if hf is None or hg is None or hg <= hf:
         return None
+    if _enthalpy_near(enthalpy_J_kg, float(hf)):
+        return 0.0
+    if _enthalpy_near(enthalpy_J_kg, float(hg)):
+        return 1.0
     if enthalpy_J_kg < hf or enthalpy_J_kg > hg:
         return None
     return (enthalpy_J_kg - hf) / (hg - hf)
@@ -235,6 +254,17 @@ def state_from_hP(
     backend = inverted.backend
     temp_K = inverted.temp_K
     phase = inverted.phase
+    saturation_defined = quality is not None
+    if saturation_defined:
+        # (h, P) saturation and two-phase states are defined by quality. Do not copy
+        # M4-T04 (T, P) two-phase flags, which apply because (T, P) is undefined on
+        # the saturation line.
+        flags = [flag for flag in flags if not _two_phase_tp_flag(flag)]
+        notes = [
+            note
+            for note in notes
+            if "two-phase" not in note and "quality is not determined" not in note
+        ]
     if backends:
         if quality is not None:
             sat = saturation_properties(cid, float(pressure_Pa))
@@ -247,16 +277,27 @@ def state_from_hP(
             rhog = sat.properties["rho_g"].value
             muf = sat.properties["mu_f"].value
             mug = sat.properties["mu_g"].value
-            if rhof is not None and rhog is not None:
-                density = 1.0 / (quality / rhog + (1.0 - quality) / rhof)
-            if muf is not None and mug is not None:
-                viscosity = muf  # liquid viscosity used only with two-phase flags
+            if quality == 0.0:
+                density = rhof
+                viscosity = muf
+                phase = "saturated_liquid"
+                notes.append("saturated-liquid (h, P) boundary state from saturation properties")
+            elif quality == 1.0:
+                density = rhog
+                viscosity = mug
+                phase = "saturated_vapour"
+                notes.append("saturated-vapour (h, P) boundary state from saturation properties")
+            else:
+                if rhof is not None and rhog is not None:
+                    density = 1.0 / (quality / rhog + (1.0 - quality) / rhof)
+                viscosity = None
+                phase = "two_phase"
                 notes.append(
-                    "two-phase viscosity is not a single CoolProp value; saturated-liquid mu is stored and the state is flagged"
+                    "two-phase (h, P) quality is defined from saturation enthalpies; "
+                    "a single mixture viscosity is not stored"
                 )
             flags.extend(_flag_dicts(sat.flags))
             backend = backend_s
-            phase = "two_phase"
             temp_K = sat.properties["T_sat"].value
         else:
             entropy, backend = _first_backend_value(
@@ -284,10 +325,9 @@ def state_from_hP(
         notes.append(
             f"{cid} entropy is not evaluated: M4-T04 correlation fluids have no CoolProp entropy backend"
         )
-    usable = inverted.usable_for_final_margins and inverted.temp_K is not None
-    if quality is not None:
-        usable = False
-        notes.append("two-phase (h, P) state is not usable for final margins")
+    usable = inverted.temp_K is not None
+    if not saturation_defined:
+        usable = usable and inverted.usable_for_final_margins
     # Dedupe flags by serialized form
     unique: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -296,6 +336,7 @@ def state_from_hP(
         if key not in seen:
             seen.add(key)
             unique.append(flag)
+    catalog_oor = inverted.out_of_validity_range and not saturation_defined
     return CycleState(
         fluid_id=cid,
         pressure_Pa=float(pressure_Pa),
@@ -311,7 +352,7 @@ def state_from_hP(
         flags=unique,
         notes=list(dict.fromkeys(notes)),
         usable_for_final_margins=usable and not unique,
-        out_of_validity_range=bool(unique) or inverted.out_of_validity_range,
+        out_of_validity_range=bool(unique) or catalog_oor,
     )
 
 
