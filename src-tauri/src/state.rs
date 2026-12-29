@@ -15,6 +15,10 @@ use crate::jobs::checkpoint::{
 };
 use crate::jobs::events::{append_event_jsonl, EventType, WorkerEvent};
 use crate::jobs::folder::{update_provenance_execution_state, JobFolder};
+use crate::library::{
+    default_example_root, default_library_root, DesignLibrary, DiskSpaceCheckRequest,
+    DiskSpaceProvider, SystemDiskSpaceProvider,
+};
 use crate::lifecycle::{LifecycleEvent, RunLifecycleState, RunLifecycleStateMachine};
 use crate::resources::{CpuPolicy, ResourcePolicy, WakeLockManager};
 use crate::solver_runner::{default_runner, ProcessStatus, SolverRunner, WorkerSpec};
@@ -86,6 +90,9 @@ pub struct AppState {
     pub api_bind: String,
     pub repo_root: PathBuf,
     pub jobs_root: PathBuf,
+    pub library_root: PathBuf,
+    pub example_designs_root: PathBuf,
+    pub disk_space: Arc<dyn DiskSpaceProvider>,
     pub runs: Arc<RwLock<HashMap<String, RunRecord>>>,
     active_runners: Arc<RwLock<HashMap<String, ActiveRunHandle>>>,
     pub resource_policy: Arc<RwLock<ResourcePolicy>>,
@@ -100,8 +107,11 @@ impl AppState {
     pub fn new(api_bind: String, repo_root: PathBuf, jobs_root: PathBuf) -> Self {
         Self {
             api_bind,
-            repo_root,
+            repo_root: repo_root.clone(),
             jobs_root,
+            library_root: default_library_root(),
+            example_designs_root: default_example_root(&repo_root),
+            disk_space: Arc::new(SystemDiskSpaceProvider),
             runs: Arc::new(RwLock::new(HashMap::new())),
             active_runners: Arc::new(RwLock::new(HashMap::new())),
             resource_policy: Arc::new(RwLock::new(ResourcePolicy::default_from_system())),
@@ -115,6 +125,24 @@ impl AppState {
 
     pub fn set_memory_sampler(&mut self, sampler: Arc<dyn MemorySampler>) {
         self.memory_sampler = sampler;
+    }
+
+    pub fn set_library_roots(&mut self, library_root: PathBuf, example_designs_root: PathBuf) {
+        self.library_root = library_root;
+        self.example_designs_root = example_designs_root;
+    }
+
+    pub fn set_disk_space_provider(&mut self, provider: Arc<dyn DiskSpaceProvider>) {
+        self.disk_space = provider;
+    }
+
+    pub fn design_library(&self) -> DesignLibrary {
+        DesignLibrary::new(
+            self.library_root.clone(),
+            self.example_designs_root.clone(),
+            self.jobs_root.clone(),
+        )
+        .with_disk_provider(Arc::clone(&self.disk_space))
     }
 
     pub async fn poll_memory_watchdog(&self) -> Result<(), String> {
@@ -166,16 +194,37 @@ impl AppState {
             .collect()
     }
 
-    pub async fn create_and_launch_run(
-        &self,
-        req: CreateRunRequest,
-    ) -> Result<RunRecord, String> {
+    pub async fn create_and_launch_run(&self, req: CreateRunRequest) -> Result<RunRecord, String> {
         let run_id = req
             .run_id
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| format!("run-{}", Uuid::new_v4().simple()));
         if !crate::jobs::feedback::is_valid_run_id(&run_id) {
             return Err(format!("invalid run_id: {}", run_id));
+        }
+
+        let disk_check = self
+            .design_library()
+            .pre_run_disk_check(&DiskSpaceCheckRequest {
+                preset: req
+                    .input_design
+                    .as_ref()
+                    .and_then(|d| d.get("run_settings"))
+                    .and_then(|s| s.get("preset"))
+                    .and_then(|p| p.as_str())
+                    .map(|s| s.to_string()),
+                required_bytes: None,
+                warning_bytes: None,
+                path: Some(self.jobs_root.to_string_lossy().to_string()),
+            })
+            .map_err(|e| e.to_ipc_string())?;
+        if disk_check.blocked {
+            return Err(serde_json::to_string(&disk_check).unwrap_or_else(|_| {
+                format!(
+                    "run blocked: free disk space {} bytes is below required {} bytes",
+                    disk_check.free_bytes, disk_check.required_bytes
+                )
+            }));
         }
 
         let design_payload = req.input_design.unwrap_or_else(|| {
@@ -306,11 +355,7 @@ impl AppState {
                                 format!("exit_code={}", code),
                                 Some(code),
                             ),
-                            Err(err) => (
-                                format!("worker interrupted: {}", err),
-                                err,
-                                None,
-                            ),
+                            Err(err) => (format!("worker interrupted: {}", err), err, None),
                         };
                         match supervisor.record_crash(&reason, &detail) {
                             Ok((crate::worker_supervisor::RestartDecision::Restart { .. }, _)) => {
@@ -340,7 +385,8 @@ impl AppState {
                                             );
                                         }
                                         if checkpoint_file_path(&job_dir).exists() {
-                                            resume_checkpoint = Some(checkpoint_file_path(&job_dir));
+                                            resume_checkpoint =
+                                                Some(checkpoint_file_path(&job_dir));
                                         }
                                         continue;
                                     }
@@ -436,7 +482,10 @@ impl AppState {
                     .lock()
                     .map_err(|_| "runner lock poisoned".to_string())?
                     .status()?;
-                if matches!(status, ProcessStatus::Exited { .. } | ProcessStatus::Terminated) {
+                if matches!(
+                    status,
+                    ProcessStatus::Exited { .. } | ProcessStatus::Terminated
+                ) {
                     exited_cleanly = true;
                     break;
                 }
@@ -645,13 +694,7 @@ impl AppState {
             guard
                 .values()
                 .filter(|r| matches!(r.status, RunState::Running | RunState::Paused))
-                .map(|r| {
-                    (
-                        r.run_id.clone(),
-                        r.status,
-                        PathBuf::from(&r.events_path),
-                    )
-                })
+                .map(|r| (r.run_id.clone(), r.status, PathBuf::from(&r.events_path)))
                 .collect()
         };
 
@@ -752,7 +795,8 @@ async fn spawn_worker_process(
         args.push(translated_ckpt);
     }
 
-    let spec = WorkerSpec::new(worker_script, job_dir.to_path_buf(), args).with_cpu_policy(&cpu_policy);
+    let spec =
+        WorkerSpec::new(worker_script, job_dir.to_path_buf(), args).with_cpu_policy(&cpu_policy);
     runner.spawn_worker(&spec)?;
     Ok(Arc::new(Mutex::new(runner)))
 }

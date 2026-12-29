@@ -193,3 +193,163 @@ pub async fn get_run_plot_data(
         .await
         .map_err(|e| e.to_ipc_string(&run_id))
 }
+
+// ---------------------------------------------------------------------------
+// M5-T02: Design Library, content hash, dirty-state, and pre-run disk space.
+// ---------------------------------------------------------------------------
+
+use crate::library::{DesignKind, DiskSpaceCheckRequest};
+
+fn library_kind(kind: &str) -> Result<DesignKind, String> {
+    DesignKind::parse(kind).map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn list_designs(
+    state: tauri::State<'_, AppState>,
+    kind: String,
+) -> Result<serde_json::Value, String> {
+    let parsed = library_kind(&kind)?;
+    let designs = state
+        .design_library()
+        .list_designs(parsed)
+        .map_err(|e| e.to_ipc_string())?;
+    Ok(serde_json::json!({
+        "kind": kind,
+        "designs": designs,
+        "usable_as_starter_template": false,
+    }))
+}
+
+#[tauri::command]
+pub fn get_design(
+    state: tauri::State<'_, AppState>,
+    kind: String,
+    design_id: String,
+) -> Result<serde_json::Value, String> {
+    let parsed = library_kind(&kind)?;
+    let record = state
+        .design_library()
+        .get_design(parsed, &design_id)
+        .map_err(|e| e.to_ipc_string())?;
+    if record.schema_status == crate::library::SchemaStatus::UnsupportedNewer {
+        return Err(crate::library::LibraryError::UnsupportedNewerSchema {
+            design_id: record.design_id,
+            schema_version: record.schema_version,
+        }
+        .to_ipc_string());
+    }
+    serde_json::to_value(record).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn save_design(
+    state: tauri::State<'_, AppState>,
+    kind: String,
+    design_id: String,
+    design: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let parsed = library_kind(&kind)?;
+    if parsed == DesignKind::Example {
+        return Err(state
+            .design_library()
+            .save_example_rejected(&design_id)
+            .to_ipc_string());
+    }
+    let record = state
+        .design_library()
+        .save_design(&design_id, design)
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(record).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn delete_design(
+    state: tauri::State<'_, AppState>,
+    kind: String,
+    design_id: String,
+) -> Result<serde_json::Value, String> {
+    let parsed = library_kind(&kind)?;
+    state
+        .design_library()
+        .delete_design(parsed, &design_id)
+        .map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn preview_migrate(
+    state: tauri::State<'_, AppState>,
+    design_id: String,
+) -> Result<serde_json::Value, String> {
+    let preview = state
+        .design_library()
+        .preview_migrate(&design_id)
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(preview).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn confirm_migrate(
+    state: tauri::State<'_, AppState>,
+    design_id: String,
+) -> Result<serde_json::Value, String> {
+    let record = state
+        .design_library()
+        .confirm_migrate(&design_id)
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(record).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn compute_design_hash(
+    state: tauri::State<'_, AppState>,
+    design: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let hash = state
+        .design_library()
+        .compute_hash_value(&design)
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(hash).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn is_dirty(
+    state: tauri::State<'_, AppState>,
+    design: serde_json::Value,
+    saved_hash: Option<String>,
+    design_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let result = state
+        .design_library()
+        .is_dirty(&design, saved_hash.as_deref(), design_id.as_deref())
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(result).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_disk_space(state: tauri::State<'_, AppState>) -> Result<serde_json::Value, String> {
+    let snapshot = state
+        .design_library()
+        .disk_snapshot(None)
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(snapshot).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn pre_run_disk_check(
+    state: tauri::State<'_, AppState>,
+    preset: Option<String>,
+    required_bytes: Option<u64>,
+    warning_bytes: Option<u64>,
+) -> Result<serde_json::Value, String> {
+    let result = state
+        .design_library()
+        .pre_run_disk_check(&DiskSpaceCheckRequest {
+            preset,
+            required_bytes,
+            warning_bytes,
+            path: None,
+        })
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(result).map_err(|e| e.to_string())
+}

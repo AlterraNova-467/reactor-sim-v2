@@ -1,6 +1,7 @@
 pub mod api;
 pub mod ipc;
 pub mod jobs;
+pub mod library;
 pub mod lifecycle;
 pub mod resources;
 pub mod shutdown;
