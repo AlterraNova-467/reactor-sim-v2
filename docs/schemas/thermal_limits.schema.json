@@ -124,7 +124,8 @@
         "retrieved_cross_check": {"type": "string", "minLength": 1},
         "pressure_dependent": {"type": "boolean"},
         "evaluation": {"type": "string", "minLength": 1},
-        "estimate": {"type": "boolean"}
+        "estimate": {"type": "boolean"},
+        "citation_incomplete": {"type": "boolean"}
       },
       "additionalProperties": false
     },

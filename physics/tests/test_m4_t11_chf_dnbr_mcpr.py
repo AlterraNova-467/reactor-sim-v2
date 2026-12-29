@@ -169,6 +169,9 @@ def test_default_limits_and_free_numeric_entry_rejected() -> None:
     assert dnbr_limit["warning_below"] == 1.50
     assert mcpr_limit["limit"] == 1.20
     assert mcpr_limit["warning_below"] == 1.30
+    assert "Rev 5 default" in mcpr_limit["citation"]
+    ge = select_thermal_limit("LIMIT-MCPR-GE-BWR4-SL-TWO-LOOP")
+    assert ge["limit"] == 1.07
     assert BUILTIN_LIMITS["LIMIT-DNBR-DEFAULT"]["limit"] == 1.30
     with pytest.raises(LimitSelectionError, match="free numeric"):
         select_thermal_limit(1.25)

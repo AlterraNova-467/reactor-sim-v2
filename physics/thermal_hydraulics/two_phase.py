@@ -11,14 +11,15 @@ Approved relations:
   The original Saha and Zuber (1974) paper was not retrieved, so its numeric
   validity ranges were not transcribed. Evaluations carry that unavailability
   and are not usable for final margins.
-- TP-CHEXAL-LELLOUCHE-1992-VOID: drift-flux void fraction. The 1992 journal
-  paper cited on the approved record was not retrieved. The equations and
-  Appendix A sample problems implemented here are those of Chexal and
-  Lellouche, EPRI NP-3989-SR Revision 1 (September 1986), the full-range
-  vertical-flow correlation named in the approved record title. RELAP5/MOD3
-  documents later modifications (NSAC-139); those modifications are not used
-  because the modified equation pages were not verified against a retrieved
-  source. HEM is not used for void or buoyancy.
+- TP-CHEXAL-LELLOUCHE-1992-VOID: drift-flux void fraction. The implemented
+  equations and Appendix A sample problems are Chexal and Lellouche,
+  EPRI NP-3989-SR Revision 1 (September 1986). The 1992 journal paper named
+  on the approval record was not retrieved, and the approval-record citation
+  Nucl. Technol. 98:116-130 was not verified as that 1992 paper. Results carry
+  approval_record_citation_mismatch_pending_signoff. RELAP5/MOD3 documents
+  later modifications (NSAC-139); those modifications are not used because
+  the modified equation pages were not verified against a retrieved source.
+  HEM is not used for void or buoyancy.
 - TP-FRIEDEL-1979: two-phase friction multiplier phi_lo^2, as given in
   IAEA (2024), Sodium Coolant Handbook, IAEAL 24-01660, Section 4.2.1.11,
   Eqs. (571)-(575). Approved limit mu_l/mu_g < 1000. Valid for horizontal and
@@ -309,9 +310,18 @@ def chexal_lellouche_void_fraction(
 ) -> VoidFractionResult:
     """Chexal-Lellouche void fraction from EPRI NP-3989-SR Rev. 1."""
     notes = [
-        "Equations and Appendix A samples are from EPRI NP-3989-SR Revision 1 (1986). The 1992 journal paper cited on the approved record was not retrieved.",
+        "Equations and Appendix A samples are from EPRI NP-3989-SR Revision 1 (1986).",
+        "approval_record_citation_mismatch_pending_signoff: the approval record names Chexal-Lellouche (1992) Nucl. Technol. 98:116-130; that paper was not retrieved, and the implemented source is the 1986 EPRI report.",
     ]
-    flags: list[ValidityFlag] = []
+    flags: list[ValidityFlag] = [
+        ValidityFlag(
+            CHEXAL_ID,
+            "citation",
+            1986.0,
+            "EPRI NP-3989-SR Revision 1 (1986); approval record 1992 citation not verified",
+            flag="approval_record_citation_mismatch_pending_signoff",
+        )
+    ]
     if coolant_id != "H2O":
         raise TwoPhaseUnavailableError(
             f"Chexal-Lellouche void fraction is implemented for H2O steam-water; {coolant_id} is refused"
@@ -319,9 +329,16 @@ def chexal_lellouche_void_fraction(
     if not vertical:
         flags.append(ValidityFlag(CHEXAL_ID, "orientation", 0.0, "vertical flow"))
     d_h = _pos("hydraulic_diameter_m", hydraulic_diameter_m)
-    # 1992 abstract: qualified for pipes up to 450 mm. The 1986 report compares pipes up to 18 in.
-    if d_h > 0.45:
-        flags.append(ValidityFlag(CHEXAL_ID, "hydraulic_diameter_m", d_h, "<= 0.45 m (1992 abstract)"))
+    # EPRI NP-3989-SR Rev. 1 compares pipes up to 18 in. 18 in = 0.4572 m.
+    if d_h > 0.4572:
+        flags.append(
+            ValidityFlag(
+                CHEXAL_ID,
+                "hydraulic_diameter_m",
+                d_h,
+                "<= 18 in (0.4572 m), EPRI NP-3989-SR Rev. 1 comparison range",
+            )
+        )
     if pressure_Pa >= p_crit_Pa:
         return VoidFractionResult(
             None,

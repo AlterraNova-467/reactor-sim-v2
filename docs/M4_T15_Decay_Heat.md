@@ -35,10 +35,10 @@ Because those terms are unavailable, every result from this model sets `usable_f
 
 The following ANSI/ANS-5.1-2014 additions are not included:
 
-- Explicit Cs-134 treatment for cooling time greater than 1e4 s.
+- Explicit Cs-134 treatment for cooling time at or above 1e4 s.
 - Other-actinide terms used for long spent-fuel cooling.
 
-Results with cooling time greater than 1e4 s carry the flag `later_standard_additions_not_included` and `usable_for_final_margins` False.
+The 1e4 s cutoff matches the G(t) refusal at t >= 1e4 s. Results with cooling time at or above 1e4 s carry the flag `later_standard_additions_not_included` and `usable_for_final_margins` False. U-239/Np-239 constants, Gmax(t) and the 2005 uncertainty tables remain `source_coefficients_unavailable` and refuse evaluation.
 
 DG-3050 Tables 4, 5, and 6 are the draft regulatory-guide spent-fuel method (H(t), structural activation, and long-lived actinide coefficients). They are not the ANSI/ANS-5.1-2005 U-239/Np-239 method and are not used as a substitute.
 

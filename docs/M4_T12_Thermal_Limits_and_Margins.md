@@ -62,17 +62,17 @@ Status `available` means every cited limit for that tier is present. Status `par
 
 | Material | Normal Operating | Design-Basis Accident | Melting / boiling / freezing |
 | --- | --- | --- | --- |
-| fuel.uo2 | data gap | data gap | melting 3120.0 K upper; IAEA-TECDOC-1496 Section 6.1.1.12; catalog uo2.json |
+| fuel.uo2 | data gap | data gap | melting 3120.0 K upper; IAEA-TECDOC-1496 Section 6.1.1.12; fresh fuel only; catalog uo2.json |
 | fuel.mox | data gap | data gap | melting 3023.0 K upper; Carbajo et al. (2001) Section 2 Eq. 1; catalog mox.json |
 | fuel.u10zr | data gap | data gap | melting 1405.0 K upper; Hofman, Walters and Bauer (1997) Table 1; catalog u10zr.json |
 | fuel.uc | data gap | data gap | melting 2780.0 K upper; Storms (1967) Chapter XI; catalog uc.json |
 | fuel.un | data gap | data gap | melting 3035.0 K upper; Hayes, Thomas and Peddicord (1990) Part I Table 1; catalog un.json |
-| fuel.triso_uo2_kernel | 1523.15 K upper; IAEA-TECDOC-1645, 1250 deg C | 1873.15 K upper; IAEA-TECDOC-1645 and NUREG/CR-6844, 1600 deg C | melting 3120.0 K upper; IAEA-TECDOC-1496 Section 6.1.1.12; catalog triso_uo2_kernel.json |
+| fuel.triso_uo2_kernel | 1523.15 K upper; IAEA-TECDOC-1645, 1250 deg C | 1873.15 K upper; IAEA-TECDOC-1645 and NUREG/CR-6844, 1600 deg C | melting 3120.0 K upper; IAEA-TECDOC-1496 Section 6.1.1.12; fresh fuel only; catalog triso_uo2_kernel.json |
 | fuel.triso_uco_kernel | data gap | data gap | melting 2720.0 K upper; IAEA-TECDOC-1674 Section 2.2; catalog triso_uco_kernel.json |
-| fuel.triso_buffer_pyc | data gap | data gap | melting 3800.0 K upper; catalog triso_buffer_pyc.json melting_point_K |
-| fuel.triso_ipyc | data gap | data gap | melting 3800.0 K upper; catalog triso_ipyc.json melting_point_K |
-| fuel.triso_sic | data gap | data gap | melting 3003.0 K upper; catalog triso_sic.json melting_point_K |
-| fuel.triso_opyc | data gap | data gap | melting 3800.0 K upper; catalog triso_opyc.json melting_point_K |
+| fuel.triso_buffer_pyc | data gap | data gap | melting 3800.0 K upper; PNNL-31427 Sections 3.2.3 and 3.3.3; Savvatimskiy (2003) original not retrieved |
+| fuel.triso_ipyc | data gap | data gap | melting 3800.0 K upper; PNNL-31427 Sections 3.2.3 and 3.3.3; Savvatimskiy (2003) original not retrieved |
+| fuel.triso_sic | data gap | data gap | catalog 3003.0 K; citation incomplete; not usable for final margins |
+| fuel.triso_opyc | data gap | data gap | melting 3800.0 K upper; PNNL-31427 Sections 3.2.3 and 3.3.3; Savvatimskiy (2003) original not retrieved |
 | fuel.flibe_uf4 | data gap | data gap | liquidus 732.0 K lower; Cantor et al. ORNL-TM-2316 Table 2.1; catalog flibe_uf4.json |
 
 ### 4.2 Clad and structure
@@ -108,7 +108,7 @@ Related cited DBA criterion, not a temperature tier: 10 CFR 50.46(b)(2) maximum 
 | coolant.sodium | data gap | data gap | freezing 370.98 K lower; boiling 1154.7 K upper; Fink and Leibowitz (1995) Table 1 |
 | coolant.lead | data gap | data gap | freezing 600.6 K lower; boiling 2021.0 K upper; OECD-NEA 7268 Chapter 2 Eqs. (2.1) and (2.7) |
 | coolant.lbe | data gap | data gap | freezing 398.0 K lower; boiling 1927.0 K upper; OECD-NEA 7268 Chapter 2 Eqs. (2.1) and (2.9) |
-| coolant.nak_78 | data gap | data gap | freezing 260.5 K lower; boiling 1058.15 K upper estimate; Foust (1972) Chapter 1 |
+| coolant.nak_78 | data gap | data gap | freezing 260.5 K lower; boiling 1058.15 K upper estimate; Foust (1972) Chapter 1; estimate never usable for final margins |
 | coolant.flibe | data gap | data gap | freezing 732.0 K lower; Williams, Toth and Clarno (2006) Table 3 |
 | coolant.flinak | data gap | data gap | freezing 727.0 K lower; Williams, Toth and Clarno (2006) Table 3 |
 
@@ -147,14 +147,17 @@ The staged record lists 73 data-gap or partial entries. Principal gaps:
 
 - Normal Operating limits were not retrieved for any TH material except fuel.triso_uo2_kernel.
 - Design-Basis Accident temperature limits were retrieved only for clad.zircaloy_2, clad.zircaloy_4, clad.zirlo and fuel.triso_uo2_kernel.
-- IAEA-TECDOC-1496 does not print a burnup-adjusted UO2 Normal Operating melting temperature. The melting tier uses the recommended fresh UO2 value 3120 K.
+- IAEA-TECDOC-1496 does not print a burnup-adjusted UO2 Normal Operating melting temperature. The melting tier uses the recommended fresh UO2 value 3120 K and labels it fresh fuel only.
 - IAEA-TECDOC-1496 does not print the approval-record Zircaloy waterside-corrosion figures of about 620-650 K outer or 700 K peak. Those figures are not used.
 - OECD-NEA 7268 Chapter 1 states a high steel corrosion rate above 773 K. That statement is not a 773-823 K Normal Operating limit.
 - ASME BPVC Section III Division 5 was not retrieved. Retrieved secondary sources discuss 316H, 304H and 800H. Catalog SS316, SS304, HT-9 and Hastelloy-N are not assigned those Division 5 values.
 - 10 CFR 50.46 names zircaloy or ZIRLO. M5 is a data gap for the DBA tier.
 - TRISO UO2 1250 deg C and 1600 deg C limits are not applied to the UCO kernel or to coating layers.
 - H2O and D2O freezing points were not retrieved. Helium and CO2/sCO2 catalog records have no melting or boiling point.
-- Catalog melting-point page references for TRISO PyC and SiC layers name density tables. The signed-off catalog values are reused; catalog files are outside the allowed-file list.
+- IAEA-TECDOC-1674 Table 2-1 is a density table and is not a melting citation. TRISO buffer, IPyC and OPyC melting 3800 K is cited to retrieved PNNL-31427 Sections 3.2.3 and 3.3.3, which cite Savvatimskiy (2003). The Savvatimskiy original was not retrieved.
+- TRISO SiC catalog melting 3003 K remains citation incomplete. Retrieved PNNL-31427 Section 3.4.3 prints Haynes (2011) SiC melting 3103 K, which is not the catalog 3003 K. The Snead et al. (2007) page for 3003 K was not retrieved. The SiC melting limit is not usable for final margins.
+- NaK-78 boiling 785 deg C is a Foust (1972) estimate and is never usable for final margins.
+- Catalog files under data/materials remain outside this ticket and were not edited.
 
 ## 7. Tests
 

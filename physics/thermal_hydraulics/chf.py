@@ -10,6 +10,10 @@ Approved records (data/thermal_hydraulics/approved_correlations.json):
 
 The look-up table values are read from data/thermal_hydraulics/groeneveld_2006_chf_lut.json.
 They are never typed, approximated or synthesized in this module.
+The Groeneveld et al. (2007) journal PDF was not retrieved for this ticket; the staged
+table remains the NUREG/KM-0011 / M4-T01 source. CTF Theory Manual 4.4 prints a
+Groeneveld quality range xe = -0.5 to 0.9; qualities above 0.9 are flagged.
+D2O CHF remains not usable for final margins.
 
 Out-of-range rule: no silent clamping and no table extrapolation. A point outside a
 cited range is flagged out_of_validity_range and usable_for_final_margins is False.
@@ -594,6 +598,19 @@ def groeneveld_chf(
             "D2O CHF conversion is not printed on the approved record; "
             "usable_for_final_margins is False"
         )
+    if x > 0.9:
+        flags.append(
+            ValidityFlag(
+                LUT_ID,
+                "quality",
+                x,
+                "CTF Theory Manual 4.4 printed Groeneveld quality range xe = -0.5 to 0.9",
+            )
+        )
+        notes.append(
+            "quality is above the CTF 4.4 printed Groeneveld limit of 0.9; "
+            "the staged 2006 table nodes extend to 1.0 and the evaluation is flagged"
+        )
     sat = saturation_properties(sat_id, sat_p)
     rho_f = sat.value("rho_f")
     rho_g = sat.value("rho_g")
@@ -678,7 +695,10 @@ def w3_uniform_chf_btu_hr_ft2(
     h_f_btu_lbm: float,
     h_in_btu_lbm: float,
 ) -> float:
-    """W-3 uniform CHF, CTF Eq. (544), English units as printed."""
+    """W-3 uniform CHF, CTF Eq. (544), English units as printed.
+
+    The leading pressure coefficient 2.022 is the value printed in CTF Eq. (544).
+    """
     p = float(pressure_psia)
     g = float(mass_flux_lbm_hr_ft2)
     x = float(quality)
@@ -884,13 +904,12 @@ BUILTIN_LIMITS: dict[str, dict[str, Any]] = {
         "warning_below": 1.30,
         "warning_level_tag": "Rev 5 engineering warning level",
         "citation": (
-            "Reactor Sim v2 Rev 5 Section 2.6 default MCPR >= 1.20 with warning below 1.30; "
-            "approval record cites NUREG-0800 SRP Section 4.4 and GE BWR Technical "
-            "Specifications OLMCPR. Retrieved NUREG-0800 Rev. 2 does not print the numeral "
-            "1.20. Retrieved NUREG-1433 Rev. 4 SL 2.1.1.2 prints MCPR safety limit 1.07 "
-            "(two-loop) and places the operating limit in the COLR."
+            "Rev 5 default: Reactor Sim v2 Rev 5 Section 2.6 MCPR >= 1.20 with warning "
+            "below 1.30. These numerals are Rev 5 defaults, not a retrieved plant "
+            "technical-specification operating limit. The cited GE BWR/4 two-loop safety "
+            "limit MCPR >= 1.07 is LIMIT-MCPR-GE-BWR4-SL-TWO-LOOP and is kept separate."
         ),
-        "citation_status": "default_numeric_citation_incomplete",
+        "citation_status": "rev5_default",
     },
     "LIMIT-MCPR-GE-BWR4-SL-TWO-LOOP": {
         "metric": "MCPR",
@@ -1113,7 +1132,8 @@ def evaluate_pin_dnbr(
     if onb_index is None:
         notes.append(
             "Tong F-factor set to 1: no zone has equilibrium quality >= 0; "
-            "wall-temperature ONB is not evaluated in this ticket"
+            "wall-temperature ONB is not evaluated in this ticket; "
+            "Tong ONB location is approximated by the first zone with equilibrium quality >= 0"
         )
     else:
         notes.append(

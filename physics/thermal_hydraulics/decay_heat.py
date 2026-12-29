@@ -18,9 +18,10 @@ are marked source_coefficients_unavailable and refuse evaluation:
 - fission-product one-sigma uncertainties
 
 Later additions that are not part of this 2005 implementation (explicit Cs-134
-treatment for cooling time above 1e4 s, and other-actinide terms for long
+treatment for cooling time at or above 1e4 s, and other-actinide terms for long
 spent-fuel cooling) are not included. Results in that regime carry
 later_standard_additions_not_included and usable_for_final_margins False.
+The 1e4 s cutoff matches the G(t) refusal at t >= 1e4 s.
 
 Fission fractions are required inputs. They are never defaulted to 100 percent
 U-235. Missing required inputs raise MissingDecayHeatInputError.
@@ -271,14 +272,14 @@ def evaluate_fission_product_decay_heat(
         )
         usable = False
 
-    if t > 1.0e4:
+    if t >= 1.0e4:
         flags.append(
             {
                 "flag": LATER_ADDITIONS_NOT_INCLUDED,
                 "correlation": MODEL_ID,
                 "variable": "cooling_time_s",
                 "value": t,
-                "valid_range": "explicit Cs-134 for t > 1e4 s and other-actinide terms are not included in this 2005 implementation",
+                "valid_range": "explicit Cs-134 for t >= 1e4 s and other-actinide terms are not included in this 2005 implementation",
             }
         )
         usable = False
