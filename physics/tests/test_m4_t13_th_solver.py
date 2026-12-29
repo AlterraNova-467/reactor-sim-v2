@@ -655,6 +655,28 @@ def test_th_solver_nonvertical_two_phase_channel_is_flagged() -> None:
     assert result.channels[0].usable_for_final_margins is False
 
 
+def test_boiling_channel_acceleration_and_form_losses_are_not_silently_zero() -> None:
+    mesh = build_th_mesh(_two_pin_square_design(), axial_zones=2)
+    power = _power_field(
+        mesh, {c.channel_id: 90.0e3 for c in mesh.columns}, COSINE_SHAPE[:2]
+    )
+    result = solve_full_core_th(
+        mesh,
+        power,
+        _water_inputs(total_mass_flow_kg_s=0.24, inlet_temperature_K=565.0),
+    )
+    assert REGIME_TWO_PHASE in result.th_summary["regimes_present"]
+    boiling = [ch for ch in result.channels if REGIME_TWO_PHASE in ch.regimes]
+    assert boiling
+    for channel in boiling:
+        assert channel.pressure_drop is not None
+        assert channel.pressure_drop.dP_acc_Pa != 0.0
+        assert channel.pressure_drop.dP_form_Pa != 0.0
+        joined = " ".join(channel.pressure_drop.notes)
+        assert "Eq. (2)" in joined
+        assert "Eq. (5)" in joined
+
+
 def test_th_solver_gravity_inputs_are_validated() -> None:
     mesh, power = _one_pin_water_mesh_and_power()
     with pytest.raises(THSolverError, match="non-zero"):

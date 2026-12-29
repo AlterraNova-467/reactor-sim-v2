@@ -6,10 +6,12 @@ pre-M4 sign-off item 8):
   friction and local form losses, with local densities. Missing loop geometry blocks
   the calculation. Parallel channels share equal pressure drop.
 - NC-CHURCHILL-CHU-1975: Churchill and Chu (1975) natural-convection Nusselt number
-  for Nu_N when Ri > 10.0 and in the mixed-convection combination.
+  for Nu_N when Ri > 10.0 and in the mixed-convection combination. Secondary
+  transcription: the original 1975 paper was not retrieved.
 - MC-CHURCHILL-1977-COMBINATION: Ri = Gr / Re^2; forced Ri < 0.1 -> Nu_F;
   mixed 0.1 <= Ri <= 10.0 -> Churchill (1977) n = 3 combination; natural Ri > 10.0
-  -> Nu_N. Assisting (Nu_F^3 + Nu_N^3)^(1/3); opposing (|Nu_F^3 - Nu_N^3|)^(1/3)
+  -> Nu_N. Churchill (1977) is a secondary transcription; the original paper was
+  not retrieved. Assisting (Nu_F^3 + Nu_N^3)^(1/3); opposing (|Nu_F^3 - Nu_N^3|)^(1/3)
   floored at max(Nu_laminar, 0.5 Nu_N) with an opposing-buoyancy degradation warning.
 - F3 Churchill (1977) and F8 Idelchik form losses, reused from M4-T05.
 - Two-phase natural circulation uses M4-T08 Friedel (1979) friction, Chexal-Lellouche
@@ -45,9 +47,11 @@ from typing import Any
 
 from physics.materials.thermophysical_registry import ValidityFlag
 from physics.thermal_hydraulics.coolant_properties import (
+    coolant_validity_ranges,
     evaluate_coolant_state,
     resolve_coolant_id,
     saturation_properties,
+    saturation_temperature_K,
 )
 from physics.thermal_hydraulics.forced_convection import (
     UNIFORM_HEAT_FLUX,
@@ -189,7 +193,7 @@ def churchill_chu_nusselt(rayleigh: float, prandtl: float) -> NaturalConvectionN
     if fl is not None:
         flags.append(fl)
     notes = (
-        "Churchill and Chu (1975) all-Rayleigh form as transcribed in retrieved Chapter 9 free-convection notes, Eq. (9.6); original 1975 paper not retrieved",
+        "Churchill and Chu (1975) all-Rayleigh form as a secondary transcription in retrieved Chapter 9 free-convection notes, Eq. (9.6); original 1975 paper not retrieved",
         "retrieved Chapter 9 notes state the Churchill and Chu form is most accurate for 1e-1 < Ra_L < 1e9",
     )
     return NaturalConvectionNusseltResult(
@@ -288,7 +292,11 @@ def mixed_convection_nusselt(
     notes: Sequence[str] = (),
     usable_for_final_margins: bool = True,
 ) -> MixedConvectionResult:
-    """Approved Ri classification and Churchill (1977) n = 3 combination."""
+    """Approved Ri classification and Churchill (1977) n = 3 combination.
+
+    Churchill (1977) is a secondary transcription from the approved record; the
+    original AIChE J. 23(1):10-16 paper was not retrieved.
+    """
     ri = _finite("richardson", richardson)
     nu_f = _pos("nu_forced", nu_forced)
     nu_n = _pos("nu_natural", nu_natural)
@@ -1073,3 +1081,449 @@ def rectangular_loop_segments(
         )
     )
     return segs
+
+
+# BARC/2001/E/034 VHVC published geometry. Fig. A-1.4 numeric coordinates were not
+# readable in the retrieved transcription, so heater and cooler axial offsets along
+# the vertical limbs are a logged placement assumption, not a fitted driving height.
+BARC_VHVC_D_M = 0.0269
+BARC_VHVC_H_M = 2.2
+BARC_VHVC_LT_M = 7.23
+BARC_VHVC_DZC_M = 0.9025
+BARC_VHVC_HEATER_LENGTH_M = 0.735
+BARC_VHVC_COOLER_LENGTH_M = 0.800
+BARC_VHVC_K_TOTAL = 4.8
+BARC_VHVC_P_PA = 101325.0
+BARC_VHVC_RELATIVE_ROUGHNESS = 0.0
+
+IAEA_1474_LAMINAR_C = 0.1768
+IAEA_1474_TURBULENT_C = 1.96
+IAEA_1474_LAMINAR_EXPONENT = 0.5
+IAEA_1474_TURBULENT_EXPONENT = 1.0 / 2.75
+
+
+def _loop_segment(
+    *,
+    segment_id: str,
+    length_m: float,
+    elevation_change_m: float,
+    temperature_K: float,
+    pressure_Pa: float,
+    hydraulic_diameter_m: float,
+    relative_roughness: float,
+    form_losses: Sequence[Mapping[str, Any]] = (),
+    role: str,
+) -> LoopSegment:
+    area = math.pi * hydraulic_diameter_m * hydraulic_diameter_m / 4.0
+    return LoopSegment(
+        segment_id=segment_id,
+        length_m=length_m,
+        hydraulic_diameter_m=hydraulic_diameter_m,
+        flow_area_m2=area,
+        elevation_change_m=elevation_change_m,
+        pressure_Pa=pressure_Pa,
+        temperature_K=temperature_K,
+        relative_roughness=relative_roughness,
+        form_losses=tuple(form_losses),
+        role=role,
+    )
+
+
+def barc_vhvc_loop_segments(
+    *,
+    loop_average_temperature_K: float,
+    heater_delta_T_K: float,
+    pressure_Pa: float = BARC_VHVC_P_PA,
+    relative_roughness: float = BARC_VHVC_RELATIVE_ROUGHNESS,
+    n_heater_nodes: int = 8,
+    n_cooler_nodes: int = 8,
+) -> list[LoopSegment]:
+    """Closed VHVC rectangle from published BARC/2001/E/034 dimensions.
+
+    Height H = 2.2 m and length Lt = 7.23 m are Table 12. Heater length 0.735 m
+    and cooler length 0.800 m are Section 3.1. VHVC centre-line elevation
+    difference Delta zc = 0.9025 m is Table 1. Fig. A-1.4 coordinates were not
+    readable, so the heater and cooler are centred on the published thermal-centre
+    elevations H/2 - Delta zc/2 and H/2 + Delta zc/2. That placement is logged
+    and is not adjusted to fit Table A-3.4. K_total = 4.8 is not tuned.
+    """
+    t_avg = _pos("loop_average_temperature_K", loop_average_temperature_K)
+    d_t = _finite("heater_delta_T_K", heater_delta_T_K)
+    if d_t <= 0.0:
+        raise NaturalCirculationInputError("heater_delta_T_K must be positive")
+    t_hot = t_avg + 0.5 * d_t
+    t_cold = t_avg - 0.5 * d_t
+    if t_cold <= 0.0:
+        raise NaturalCirculationInputError("cold-leg temperature must stay positive")
+    h = BARC_VHVC_H_M
+    d_h = BARC_VHVC_D_M
+    width = 0.5 * (BARC_VHVC_LT_M - 2.0 * h)
+    heater_l = BARC_VHVC_HEATER_LENGTH_M
+    cooler_l = BARC_VHVC_COOLER_LENGTH_M
+    if heater_l >= h or cooler_l >= h:
+        raise NaturalCirculationInputError("heater or cooler length exceeds loop height")
+    n_h = int(n_heater_nodes)
+    n_c = int(n_cooler_nodes)
+    if n_h < 1 or n_c < 1:
+        raise NaturalCirculationInputError("heater and cooler node counts must be >= 1")
+    dzc = BARC_VHVC_DZC_M
+    heater_start = 0.5 * h - 0.5 * dzc - 0.5 * heater_l
+    heater_end = heater_start + heater_l
+    cooler_centre = 0.5 * h + 0.5 * dzc
+    cooler_top = cooler_centre + 0.5 * cooler_l
+    cooler_bottom = cooler_centre - 0.5 * cooler_l
+    if heater_start <= 0.0 or heater_end >= h or cooler_bottom <= 0.0 or cooler_top >= h:
+        raise NaturalCirculationInputError(
+            "published heater, cooler and Delta zc do not fit inside loop height H"
+        )
+    losses = (
+        {
+            "location": "fitting",
+            "K": BARC_VHVC_K_TOTAL,
+            "citation": (
+                "BARC/2001/E/034 Section 4.1, K_total = 4.8 from Streeter and Wylie (1983)"
+            ),
+        },
+    )
+    segs: list[LoopSegment] = []
+    segs.append(
+        _loop_segment(
+            segment_id="hot_inlet_riser",
+            length_m=heater_start,
+            elevation_change_m=heater_start,
+            temperature_K=t_cold,
+            pressure_Pa=pressure_Pa,
+            hydraulic_diameter_m=d_h,
+            relative_roughness=relative_roughness,
+            form_losses=losses,
+            role="cold_leg",
+        )
+    )
+    dz_h = heater_l / n_h
+    for i in range(n_h):
+        frac = (i + 0.5) / n_h
+        segs.append(
+            _loop_segment(
+                segment_id=f"heater_{i}",
+                length_m=dz_h,
+                elevation_change_m=dz_h,
+                temperature_K=t_cold + frac * d_t,
+                pressure_Pa=pressure_Pa,
+                hydraulic_diameter_m=d_h,
+                relative_roughness=relative_roughness,
+                role="heater",
+            )
+        )
+    hot_remainder = h - heater_end
+    segs.append(
+        _loop_segment(
+            segment_id="hot_riser",
+            length_m=hot_remainder,
+            elevation_change_m=hot_remainder,
+            temperature_K=t_hot,
+            pressure_Pa=pressure_Pa,
+            hydraulic_diameter_m=d_h,
+            relative_roughness=relative_roughness,
+            role="hot_leg",
+        )
+    )
+    segs.append(
+        _loop_segment(
+            segment_id="top",
+            length_m=width,
+            elevation_change_m=0.0,
+            temperature_K=t_hot,
+            pressure_Pa=pressure_Pa,
+            hydraulic_diameter_m=d_h,
+            relative_roughness=relative_roughness,
+            role="hot_leg",
+        )
+    )
+    cold_upper = h - cooler_top
+    segs.append(
+        _loop_segment(
+            segment_id="cold_upper",
+            length_m=cold_upper,
+            elevation_change_m=-cold_upper,
+            temperature_K=t_hot,
+            pressure_Pa=pressure_Pa,
+            hydraulic_diameter_m=d_h,
+            relative_roughness=relative_roughness,
+            role="hot_leg",
+        )
+    )
+    dz_c = cooler_l / n_c
+    for i in range(n_c):
+        frac = (i + 0.5) / n_c
+        segs.append(
+            _loop_segment(
+                segment_id=f"cooler_{i}",
+                length_m=dz_c,
+                elevation_change_m=-dz_c,
+                temperature_K=t_hot - frac * d_t,
+                pressure_Pa=pressure_Pa,
+                hydraulic_diameter_m=d_h,
+                relative_roughness=relative_roughness,
+                role="cooler",
+            )
+        )
+    segs.append(
+        _loop_segment(
+            segment_id="cold_downcomer",
+            length_m=cooler_bottom,
+            elevation_change_m=-cooler_bottom,
+            temperature_K=t_cold,
+            pressure_Pa=pressure_Pa,
+            hydraulic_diameter_m=d_h,
+            relative_roughness=relative_roughness,
+            role="cold_leg",
+        )
+    )
+    segs.append(
+        _loop_segment(
+            segment_id="bottom",
+            length_m=width,
+            elevation_change_m=0.0,
+            temperature_K=t_cold,
+            pressure_Pa=pressure_Pa,
+            hydraulic_diameter_m=d_h,
+            relative_roughness=relative_roughness,
+            role="cold_leg",
+        )
+    )
+    return segs
+
+
+def solve_natural_circulation_power_imposed(
+    coolant_id: str,
+    *,
+    heater_power_W: float,
+    loop_average_temperature_K: float,
+    pressure_Pa: float,
+    segment_builder: Callable[[float], Sequence[LoopSegment]],
+    relative_tolerance: float = DEFAULT_BISECTION_RELATIVE_TOLERANCE,
+    max_iterations: int = 40,
+    gravity_direction: Sequence[float] = DEFAULT_GRAVITY_DIRECTION,
+    inclination_from_vertical_deg: float = 0.0,
+) -> LoopBalanceResult:
+    """Coupled steady-state power and flow: Delta T = Q / (m_dot * cp).
+
+    The heater temperature rise is not held at a measured value. At each
+    iteration cp is taken from M4-T04 at the declared loop-average temperature
+    and pressure, the segment temperatures are rebuilt from the current Delta T,
+    and the closed-loop momentum residual is solved for mass flow. K and driving
+    height are caller-declared and are not adjusted.
+    """
+    cid = resolve_coolant_id(coolant_id)
+    q = _pos("heater_power_W", heater_power_W)
+    t_avg = _pos("loop_average_temperature_K", loop_average_temperature_K)
+    p = _pos("pressure_Pa", pressure_Pa)
+    state = evaluate_coolant_state(cid, t_avg, p)
+    if state.cp is None:
+        raise NaturalCirculationUnavailableError(
+            f"cp unavailable for {cid} at T={t_avg} K, P={p} Pa"
+        )
+    cp = float(state.cp)
+
+    def _residual_at(mass_flow_kg_s: float) -> tuple[LoopBalanceResult, float]:
+        delta = q / (mass_flow_kg_s * cp)
+        segments = list(segment_builder(delta))
+        balance = evaluate_loop_pressure_balance(
+            cid,
+            segments,
+            mass_flow_kg_s,
+            gravity_direction=gravity_direction,
+            inclination_from_vertical_deg=inclination_from_vertical_deg,
+        )
+        return balance, delta
+
+    # Lower bracket keeps T_cold and T_hot inside the cited catalog liquid window.
+    # For H2O and D2O the hot-leg limit is also below M4-T04 saturation temperature.
+    t_lo_cat, t_hi_cat = coolant_validity_ranges(cid)["catalog_temp_range_K"]
+    t_cold_min = float(t_lo_cat)
+    t_hot_max = float(t_hi_cat)
+    if cid in ("H2O", "D2O"):
+        t_sat = saturation_temperature_K(cid, p)
+        if t_sat.value is None:
+            raise NaturalCirculationUnavailableError(
+                f"saturation temperature unavailable for {cid} at P={p} Pa"
+            )
+        t_hot_max = min(t_hot_max, float(t_sat.value))
+        # T_sat itself is a two-phase state in M4-T04. Walk the hot-leg cap down
+        # until liquid rho and mu are defined; the cap is not a fitted offset.
+        probe = t_hot_max
+        while probe > t_avg:
+            probe_state = evaluate_coolant_state(cid, probe, p)
+            if probe_state.rho is not None and probe_state.mu is not None:
+                t_hot_max = probe
+                break
+            probe = t_avg + 0.5 * (probe - t_avg)
+        else:
+            raise NaturalCirculationUnavailableError(
+                "no liquid hot-leg temperature is available below saturation"
+            )
+    if not (t_cold_min < t_avg < t_hot_max):
+        raise NaturalCirculationUnavailableError(
+            "loop-average temperature is outside the single-phase liquid window; "
+            "coupled power-imposed solve is refused"
+        )
+    d_t_max = 2.0 * min(t_avg - t_cold_min, t_hot_max - t_avg)
+    lo = q / (cp * d_t_max) * (1.0 + 1.0e-6)
+    hi = max(1.0, 10.0 * lo)
+    r_lo, _ = _residual_at(lo)
+    r_hi, _ = _residual_at(hi)
+    expand = 0
+    while r_hi.residual_Pa > 0.0 and expand < 40:
+        hi *= 2.0
+        r_hi, _ = _residual_at(hi)
+        expand += 1
+    if r_lo.residual_Pa < 0.0:
+        raise NaturalCirculationUnavailableError(
+            "coupled residual is already negative at the lower mass-flow bracket"
+        )
+    if r_hi.residual_Pa > 0.0:
+        raise NaturalCirculationUnavailableError(
+            "could not bracket a coupled power-imposed mass flow"
+        )
+    result: LoopBalanceResult | None = None
+    delta_t = 0.0
+    iterations = 0
+    converged = False
+    for iterations in range(1, max(max_iterations, DEFAULT_BISECTION_MAX_ITERATIONS) + 1):
+        mid = 0.5 * (lo + hi)
+        result, delta_t = _residual_at(mid)
+        scale = max(abs(result.buoyancy_pressure_Pa), abs(result.friction_pressure_Pa), 1.0e-12)
+        if abs(result.residual_Pa) <= relative_tolerance * scale:
+            converged = True
+            break
+        if result.residual_Pa > 0.0:
+            lo = mid
+        else:
+            hi = mid
+        if (hi - lo) <= relative_tolerance * max(mid, 1.0e-16):
+            converged = True
+            break
+    if result is None:
+        raise NaturalCirculationUnavailableError("coupled power-imposed solve produced no residual")
+    notes = list(result.notes)
+    notes.append(
+        "coupled power-imposed steady state: Delta T = Q / (m_dot * cp) iterated with M4-T04 cp"
+    )
+    notes.append("measured heater Delta T is not held fixed")
+    if not converged:
+        notes.append("coupled power-imposed iteration did not reach the mass-flow tolerance")
+    details = dict(result.details)
+    details.update(
+        {
+            "heater_power_W": q,
+            "heater_delta_T_K": delta_t,
+            "cp_J_kgK": cp,
+            "loop_average_temperature_K": t_avg,
+            "coupled_iterations": iterations,
+            "coupled_converged": converged,
+        }
+    )
+    usable = False
+    return LoopBalanceResult(
+        mass_flow_kg_s=result.mass_flow_kg_s,
+        buoyancy_pressure_Pa=result.buoyancy_pressure_Pa,
+        friction_pressure_Pa=result.friction_pressure_Pa,
+        form_loss_pressure_Pa=result.form_loss_pressure_Pa,
+        acceleration_pressure_Pa=result.acceleration_pressure_Pa,
+        pump_pressure_rise_Pa=result.pump_pressure_rise_Pa,
+        residual_Pa=result.residual_Pa,
+        iterations=iterations,
+        converged=converged,
+        two_phase=result.two_phase,
+        segment_reynolds=result.segment_reynolds,
+        flags=result.flags,
+        notes=tuple(dict.fromkeys(notes)),
+        usable_for_final_margins=usable,
+        details=details,
+    )
+
+
+def iaea_tecdoc_1474_modified_grashof(
+    *,
+    heater_power_W: float,
+    loop_height_m: float,
+    hydraulic_diameter_m: float,
+    flow_area_m2: float,
+    rho_kg_m3: float,
+    mu_Pa_s: float,
+    cp_J_kgK: float,
+    beta_per_K: float,
+    gravity_m_s2: float = STANDARD_GRAVITY_M_S2,
+) -> dict[str, float]:
+    """IAEA-TECDOC-1474 nomenclature: Gr_m = D^3 rho^2 beta g Delta T_r / mu^2.
+
+    Delta T_r = Q_h H / (A mu Cp).
+    """
+    q = _pos("heater_power_W", heater_power_W)
+    h = _pos("loop_height_m", loop_height_m)
+    d = _pos("hydraulic_diameter_m", hydraulic_diameter_m)
+    area = _pos("flow_area_m2", flow_area_m2)
+    rho = _pos("rho_kg_m3", rho_kg_m3)
+    mu = _pos("mu_Pa_s", mu_Pa_s)
+    cp = _pos("cp_J_kgK", cp_J_kgK)
+    beta = _finite("beta_per_K", beta_per_K)
+    g = _pos("gravity_m_s2", gravity_m_s2)
+    delta_t_r = q * h / (area * mu * cp)
+    gr_m = (d**3) * (rho**2) * beta * g * delta_t_r / (mu**2)
+    return {"delta_T_r_K": delta_t_r, "Gr_m": gr_m}
+
+
+def iaea_tecdoc_1474_annex13_reynolds(
+    *,
+    gr_m: float,
+    n_g: float,
+    delta_zc_m: float,
+    loop_height_m: float,
+    regime: str,
+) -> dict[str, Any]:
+    """IAEA-TECDOC-1474 Annex 13 Eqs. (20) and (21).
+
+    (Gr_m)_Delta zc = Gr_m * Delta zc / H, because Delta T_r is defined with H.
+    Eq. (20) laminar: Re = 0.1768 * [(Gr_m)_Delta zc / N_G]^0.5
+    Eq. (21) turbulent: Re = 1.96 * [(Gr_m)_Delta zc / N_G]^(1/2.75)
+    These equations apply only when the whole loop is laminar or wholly turbulent.
+    """
+    gr = _pos("gr_m", gr_m)
+    ng = _pos("n_g", n_g)
+    dzc = _pos("delta_zc_m", delta_zc_m)
+    h = _pos("loop_height_m", loop_height_m)
+    gr_dzc = gr * dzc / h
+    group = gr_dzc / ng
+    if regime == "laminar":
+        re = IAEA_1474_LAMINAR_C * group**IAEA_1474_LAMINAR_EXPONENT
+        equation = "IAEA-TECDOC-1474 Annex 13 Eq. (20)"
+    elif regime == "turbulent":
+        re = IAEA_1474_TURBULENT_C * group**IAEA_1474_TURBULENT_EXPONENT
+        equation = "IAEA-TECDOC-1474 Annex 13 Eq. (21)"
+    else:
+        raise NaturalCirculationInputError("regime must be 'laminar' or 'turbulent'")
+    return {
+        "reynolds": re,
+        "Gr_m_delta_zc": gr_dzc,
+        "N_G": ng,
+        "equation": equation,
+        "regime": regime,
+    }
+
+
+def uniform_loop_geometric_number(
+    *,
+    total_length_m: float,
+    hydraulic_diameter_m: float,
+    k_total: float,
+    friction_factor: float,
+) -> float:
+    """IAEA-TECDOC-1474 Eq. (23) with Le = K D / f from Eq. (10)."""
+    lt = _pos("total_length_m", total_length_m)
+    d = _pos("hydraulic_diameter_m", hydraulic_diameter_m)
+    k = _finite("k_total", k_total)
+    f = _pos("friction_factor", friction_factor)
+    if k < 0.0:
+        raise NaturalCirculationInputError("k_total must be >= 0")
+    leff = lt + k * d / f
+    return leff / d

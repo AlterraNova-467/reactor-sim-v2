@@ -100,6 +100,17 @@ def test_capture_factor_matches_relap7_equation_inside_limits():
     assert result["usable_for_final_margins"] is True
 
 
+def test_later_additions_flag_at_1e4_s():
+    result = evaluate_fission_product_decay_heat(
+        irradiation_history=_simple_history(),
+        cooling_time_s=1.0e4,
+        reactor_type="LWR",
+        apply_capture_correction=False,
+    )
+    assert result["usable_for_final_margins"] is False
+    assert any(flag["flag"] == "later_standard_additions_not_included" for flag in result["flags"])
+
+
 def test_capture_factor_refuses_at_and_above_1e4_s():
     result = neutron_capture_factor_G(1.0e4, 1.0e7, 2.0)
     assert result["G"] is None

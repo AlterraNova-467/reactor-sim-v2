@@ -105,6 +105,7 @@ def test_uo2_melting_matches_retrieved_tecdoc_1496() -> None:
     melting = next(lim for lim in limits if lim["kind"] == "melting")
     assert melting["value_K"] == 3120.0
     assert "3120" in melting["retrieved_cross_check"]
+    assert "fresh" in melting["applicability"]
     assert material_limit_record("fuel.uo2")["tiers"][TIER_NORMAL]["status"] == "data_gap"
 
 
@@ -273,6 +274,19 @@ def test_nak78_boiling_estimate_is_not_usable_for_final_margins() -> None:
     assert boiling["estimate"] is True
     assert boiling["limit_K"] == pytest.approx(1058.15)
     assert result["usable_for_final_margins"] is False
+    staged = material_limit_record("coolant.nak_78")["tiers"][TIER_MELT]["limits"]
+    nak_boil = next(lim for lim in staged if lim["kind"] == "boiling")
+    assert "never usable" in nak_boil["applicability"]
+
+
+def test_triso_sic_melting_citation_incomplete_is_not_usable() -> None:
+    result = evaluate_material_tier("fuel.triso_sic", 1000.0, tier=TIER_MELT)
+    melting = next(item for item in result["limits"] if item["kind"] == "melting")
+    assert melting["citation_incomplete"] is True
+    assert result["usable_for_final_margins"] is False
+    pyc = material_limit_record("fuel.triso_ipyc")["tiers"][TIER_MELT]["limits"][0]
+    assert "PNNL-31427" in pyc["source_citation"]
+    assert "density table" in pyc["source_page_or_table"]
 
 
 def test_limits_json_is_the_staged_record() -> None:

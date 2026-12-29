@@ -68,7 +68,7 @@ A request at 22 MPa returns no CHF, sets `out_of_validity_range`, and sets `usab
 
 `CHF = CHF_LUT(P, G, X) * K1 * K2 * K3 * K4 * K5 * K6 * K7 * K8`.
 
-Approved table limits used here: 0.1-21 MPa, 0-8000 kg/(m^2 s), quality -0.5 to 1.0. CTF Theory Manual 4.4 prints a quality upper limit of 0.9; the approved record and the staged table use 1.0, and that approved range is the one applied.
+Approved table limits used here: 0.1-21 MPa, 0-8000 kg/(m^2 s), quality -0.5 to 1.0. CTF Theory Manual 4.4 prints a Groeneveld quality range xe = -0.5 to 0.9. Qualities above 0.9 are evaluated with the staged table and flagged against that CTF printed limit.
 
 Correction factors follow the retrieved CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125, Section 12.9.5, Eqs. (562)-(570), page images of document pages 170-172:
 
@@ -101,7 +101,7 @@ W-3 uses CTF Section 12.9.3 Eqs. (544)-(549), which is the form named on approve
 
 Cited W-3 range: 800-2300 psia, `G/1e6` = 1-5 lbm/(hr ft^2), heated diameter 0.2-0.7 in, quality -0.15 to 0.15, heated length 10-144 in. Outside that range the cross-check is reported not applicable, with `out_of_validity_range` flags. No extrapolation.
 
-Tong (1967), J. Nucl. Energy 21(3):241-248, was not retrieved. Tong (1972) TID-25887 was retrieved; its OCR prints 2.002 where CTF and the approved record print 2.022. The implemented coefficient is the approved CTF value 2.022.
+Tong (1967), J. Nucl. Energy 21(3):241-248, was not retrieved. Tong (1972) TID-25887 was retrieved; its OCR prints 2.002 where CTF and the approved record print 2.022. The implemented leading coefficient 2.022 is the value printed in CTF Eq. (544).
 
 ### 4.4 DNBR, CPR and MCPR
 
@@ -116,8 +116,8 @@ Limits change only by selecting a built-in identifier. A numeric argument raises
 | Identifier | Limit | Warning | Citation status |
 | --- | --- | --- | --- |
 | `LIMIT-DNBR-DEFAULT` | DNBR >= 1.30 | below 1.50 | Cited: Tong (1967) W-3 95/95; NUREG-0800 SRP Section 4.4 Rev. 1 page 4.4-2 typical minimum DNBR 1.30 using W-3; Rev 5 Section 2.6 for the 1.50 warning |
-| `LIMIT-MCPR-DEFAULT` | MCPR >= 1.20 | below 1.30 | Default numeric citation incomplete. Rev 5 Section 2.6 states the 1.20 / 1.30 values. Retrieved NUREG-0800 Rev. 2 does not print 1.20. Retrieved NUREG-1433 Rev. 4 SL 2.1.1.2 prints MCPR safety limit 1.07 for two-loop operation and places the operating limit in the COLR. |
-| `LIMIT-MCPR-GE-BWR4-SL-TWO-LOOP` | MCPR >= 1.07 | none | Cited: NUREG-1433 Vol. 1 Rev. 4 SL 2.1.1.2 |
+| `LIMIT-MCPR-DEFAULT` | MCPR >= 1.20 | below 1.30 | Rev 5 defaults: Reactor Sim v2 Rev 5 Section 2.6 MCPR >= 1.20 with warning below 1.30. These numerals are Rev 5 defaults, not a retrieved plant operating limit. |
+| `LIMIT-MCPR-GE-BWR4-SL-TWO-LOOP` | MCPR >= 1.07 | none | Cited GE BWR/4 two-loop safety limit, kept separate: NUREG-1433 Vol. 1 Rev. 4 SL 2.1.1.2 |
 
 The 1.50 and 1.30 warning levels are tagged as Rev 5 engineering warning levels.
 
@@ -157,12 +157,12 @@ Schemas were not edited, so `python data/schema_validator.py` was not required.
 
 ## 8. Deviations / Unavailable
 
-- Tong (1967) original paper was not retrieved. W-3 uses the approved CTF 4.4 form.
-- Groeneveld et al. (2007) journal PDF was not retrieved in this ticket. Table values come from the M4-T01 staged transcription, re-checked against the raw file checksum and NUREG/KM-0011 Appendix C nodes.
+- Tong (1967) original paper was not retrieved. W-3 uses the approved CTF 4.4 form. The leading coefficient 2.022 is the value printed in CTF Eq. (544).
+- Groeneveld et al. (2007) journal PDF was not retrieved. Table values come from the M4-T01 staged transcription, re-checked against the raw file checksum and NUREG/KM-0011 Appendix C nodes.
 - D2O CHF conversion after the approved matching groups uses the KIT boiling-number match. That conversion is not printed on the approved record, so D2O CHF is not usable for final margins.
-- MCPR default 1.20 is the Rev 5 ticket value. A retrieved source that prints 1.20 as a universal operating limit was not found. Citation status is `default_numeric_citation_incomplete`.
-- Tong F-factor integration starts at the first zone with equilibrium quality >= 0. Bergles-Rohsenow ONB needs wall temperature and is not coupled in this ticket. If no zone reaches quality 0, F = 1.
-- CTF quality upper limit 0.9 is not used; the approved table range extends to 1.0.
+- MCPR 1.20 and warning 1.30 are labeled Rev 5 defaults. The cited GE BWR/4 two-loop safety limit 1.07 is kept separate.
+- Tong F-factor integration starts at the first zone with equilibrium quality >= 0. That onset location is a Tong ONB approximation. Bergles-Rohsenow ONB needs wall temperature and is not coupled in this ticket. If no zone reaches quality 0, F = 1.
+- Qualities above the CTF 4.4 printed Groeneveld limit of 0.9 are flagged.
 - Groeneveld low-flow correction for 0 < G < 100 kg/(m^2 s) is not in the approved CTF K1-K8 set used here and is not applied.
 - K6 is applied only when the caller supplies both average and maximum heat flux.
 - Spacer K3 is applied only when spacer loss coefficient and elevations are supplied. The M4-T03 mesh does not carry spacer data.

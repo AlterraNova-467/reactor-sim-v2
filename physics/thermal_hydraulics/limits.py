@@ -209,6 +209,12 @@ def _resolve_limit_value_K(
             f"{limit['limit_id']}: cited value is marked as an estimate and is not "
             "usable for final margins"
         )
+    if limit.get("citation_incomplete"):
+        usable = False
+        notes.append(
+            f"{limit['limit_id']}: melting or sublimation citation is incomplete and is not "
+            "usable for final margins"
+        )
     if limit.get("pressure_dependent"):
         if pressure_Pa is None:
             notes.append(
@@ -302,6 +308,8 @@ def evaluate_material_tier(
             }
             if limit.get("estimate"):
                 item["estimate"] = True
+            if limit.get("citation_incomplete"):
+                item["citation_incomplete"] = True
             if limit_K is None:
                 item["status"] = "unavailable"
                 item["margin"] = None

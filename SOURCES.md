@@ -104,3 +104,63 @@ Approval: Nuclear engineer read-only pre-M4 thermal-hydraulics correlations sign
 - Decay heat: ANSI/ANS-5.1-2014 (R2023) with erratum; constants deferred to M4-T15.
 - Pebble beds: KTA 3102.2 and KTA 3102.3; Wakao et al.; Ergun (1952, Chem. Eng. Prog. 48(2):89-94); Yuan et al., ANL/OSTI 2997217.
 - Power conversion: Balje n_s-d_s diagrams; ASME PTC 6; Dostal, Driscoll and Hejzlar (2004, MIT-ANP-TR-100).
+
+## M4 consolidated sources, M4-T02 through M4-T18, with M4-T20 audit notes
+
+This section appends the M4 ticket sources. Earlier SOURCES.md entries are unchanged.
+
+### M4-T02 thermophysical registry
+- Registry and blocked-model record: docs/M4_T02_Thermophysical_Registry.md.
+- FLiBe-UF4 models flibe_uf4_ornl_cp, flibe_uf4_ornl_k and flibe_uf4_ornl_mu stay source_coefficients_unavailable. Pure FLiBe values are not substituted.
+- Hastelloy-N hastelloy_n_ornl_k and hastelloy_n_ornl_cp stay source_coefficients_unavailable until ORNL-TM-871 table values are retrieved and verified.
+
+### M4-T03 through M4-T07
+- M4-T03 mesh, channel map and power mapping: docs/M4_T03_TH_Mesh_and_Power_Mapping.md.
+- M4-T04 coolant properties: CoolProp 8.1.0 IF97::Water, Water, HeavyWater, Helium and CarbonDioxide, plus the cited liquid-metal and molten-salt correlations already listed above. docs/M4_T04_Coolant_Properties.md.
+- M4-T05 forced convection and friction: Gnielinski (1976), Churchill (1977), Cheng-Todreas (1986), Idelchik form losses. docs/M4_T05_Forced_Convection.md.
+- M4-T06 liquid metals: Mikityuk (2009), Skupinski et al. (1965), Seban and Shimazaki (1951), OECD-NEA (2015) Pb and LBE boiling, Foust (1972) NaK-78 boiling estimate. docs/M4_T06_Liquid_Metal.md.
+- M4-T07 gas, molten salt and pebble beds: docs/M4_T07_Gas_and_Molten_Salt_Regimes.md. Jackson (2002) near-critical CO2 evaluation remains refused because the formula was not staged. FLiBe-UF4 channel evaluation remains refused. Poppendiek (1954) adiabatic laminar internal generation uses T_w - T_b = q''' R^2 / (16 k).
+
+### M4-T08 two-phase boiling
+- Bergles and Rohsenow (1964); Thom et al. (1965); Chen (1966); CTF Theory Manual 4.4.
+- Chen original pressure range 0.055-3.48 MPa. The approval-record 7-15.5 MPa extension printed page was not verified. Pressures above 7.0 MPa are unverified_range_extension and are not usable for final margins.
+- Saha and Zuber (1974) original paper and numeric validity ranges were not retrieved. Ranges remain explicitly missing.
+- Chexal-Lellouche implemented source: EPRI NP-3989-SR Revision 1 (September 1986). The approval-record citation Chexal and Lellouche (1992), Nucl. Technol. 98:116-130, was not retrieved. Evaluations carry approval_record_citation_mismatch_pending_signoff.
+- Friedel (1979) two-phase friction from IAEA (2024) Sodium Coolant Handbook Eqs. (571)-(575).
+- D2O boiling heat transfer, D2O void fraction and D2O two-phase pressure drop remain refused.
+- docs/M4_T08_Two_Phase_Boiling_Channels.md.
+
+### M4-T09 natural and mixed circulation
+- Churchill and Chu (1975) and Churchill (1977) AIChE J. 23(1):10-16 are secondary transcriptions; the original papers were not retrieved.
+- BARC/2001/E/034 VHVC benchmark: D = 26.9 mm, H = 2.2 m, Lt = 7.23 m, Delta zc = 0.9025 m, heater 0.735 m, cooler 0.800 m, K_total = 4.8. Pressure logged as 101325 Pa. Relative roughness logged as eps/D = 0. Fig. A-1.4 coordinates were not readable.
+- Coupled power-imposed solve: Delta T = Q / (m_dot cp). All 18 Table A-3.4 rows. Loop solver remains unvalidated_loop_solver and not usable for final margins. K and driving height are not tuned.
+- Independent check: IAEA-TECDOC-1474 Annex 13 Eqs. (20) and (21), retrieved and verified from the PDF. Nomenclature Gr_m = D^3 rho^2 beta g Delta T_r / mu^2, Delta T_r = Q_h H / (A mu Cp).
+- docs/M4_T09_Natural_and_Mixed_Circulation.md.
+
+### M4-T10 through M4-T12
+- M4-T10 radial conduction and gap: CTF Theory Manual 4.4 Section 11.2. docs/M4_T10_Radial_Conduction_and_Gap.md.
+- M4-T11 CHF: 2006 Groeneveld look-up table staged by M4-T01; Groeneveld et al. (2007) journal PDF was not retrieved. CTF 4.4 prints quality xe = -0.5 to 0.9; qualities above 0.9 are flagged. W-3 leading coefficient 2.022 is CTF Eq. (544). Tong ONB location is approximated by the first zone with equilibrium quality >= 0. MCPR 1.20 / warning 1.30 are Rev 5 defaults. GE BWR/4 two-loop safety limit MCPR 1.07 is kept separate. D2O CHF remains not usable for final margins. docs/M4_T11_CHF_DNBR_MCPR.md.
+- M4-T12 limits: 10 CFR 50.46(b)(1); IAEA-TECDOC-1496 fresh UO2 melting 3120 K, labeled fresh fuel only; IAEA-TECDOC-1645 and NUREG/CR-6844 TRISO limits. TRISO PyC/buffer melting 3800 K cited to PNNL-31427 (June 2021) Sections 3.2.3 and 3.3.3; Savvatimskiy (2003) original not retrieved. IAEA-TECDOC-1674 Table 2-1 is a density table and is not the melting citation. TRISO SiC catalog 3003 K citation is incomplete and not usable for final margins. NaK-78 boiling estimate is never usable for final margins. docs/M4_T12_Thermal_Limits_and_Margins.md.
+
+### M4-T13 through M4-T16 and M4-T18
+- M4-T13 full-core 3D TH solver. Boiling acceleration uses MIT OCW 22.06 Fall 2010 Eq. (2). Two-phase form loss uses Eq. (5) with the inlet-zone mixture density. docs/M4_T13_Full_Core_3D_TH_Solver.md.
+- M4-T14 Picard coupling: docs/M4_T14_OpenMC_TH_Picard_Coupling.md. OpenMC temperature settings interpolation / multipole / range (250, 2500) K.
+- M4-T15 decay heat: ANSI/ANS-5.1-2005 tables in NRC DG-3050; G(t) from RELAP-7 Eq. (931) for t < 1e4 s. Cutoffs aligned at t >= 1e4 s. U-239/Np-239, G_max and 2005 uncertainties remain source_coefficients_unavailable. docs/M4_T15_Decay_Heat.md.
+- M4-T16 MWt bounds: docs/M4_T16_MWt_Bounds.md.
+- M4-T18 CFD ignore toggle: docs/M4_T18_CFD_Ignore_Toggle_and_SolverAdapter.md.
+
+### M4-T17 power conversion
+- docs/M4_T17_Power_Conversion.md. This M4-T21a ticket does not edit physics/power_conversion or docs/M4_T17_*.
+- Balje n_s-d_s diagrams: source_coefficients_unavailable. Scaling evaluation refuses.
+- ASME PTC 6: source_coefficients_unavailable. Scaling evaluation refuses.
+- Dostal, Driscoll and Hejzlar (2004), MIT-ANP-TR-100: source_coefficients_unavailable. Scaling evaluation refuses.
+
+### M4-T20 Nuclear engineer audit notes applied in M4-T21a
+- Natural circulation: coupled Delta T = Q / (m_dot cp); full VHVC geometry; IAEA-TECDOC-1474 Annex 13 independent check; unvalidated loop solver retained.
+- Boiling pressure drop: two-phase acceleration and declared form losses are no longer silently zero.
+- Chexal-Lellouche labeled 1986 EPRI with approval-record citation mismatch pending sign-off.
+- Chen extension above 7.0 MPa unverified; Saha-Zuber ranges still missing; D2O boiling refused.
+- Poppendiek 1/16 factor confirmed; FLiBe-UF4 and near-critical CO2 remain refused.
+- MCPR defaults, W-3 2.022, CTF quality 0.9, Groeneveld 2007 PDF not retrieved, Tong ONB approximation, D2O CHF unusable.
+- TRISO melting citations, NaK boiling estimate, fresh-fuel UO2 3120 K.
+- Decay-heat 1e4 s cutoffs aligned; ANS-5.1-2005 gaps remain refused.

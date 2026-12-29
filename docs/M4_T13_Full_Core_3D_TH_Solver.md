@@ -65,6 +65,8 @@ Nothing in this list is defaulted when the dependent calculation needs a caller-
 
 Any channel, correlation, power map, conduction result, CHF result or thermal-limit evaluation that is outside range or not usable sets `th_summary.usable_for_final_margins` to False and appends the reason. Missing Normal Operating limits recorded by M4-T12 remain data gaps. Missing structure temperature or structure material is recorded; the structure field stays empty unless `structure_temperature_K` is declared. No structure heat path is invented.
 
+Boiling-channel pressure drop includes two-phase acceleration from MIT OCW 22.06 Fall 2010 Eq. (2), `dP_acc = G^2 (1/rho_m,out - 1/rho_m,in)`, with `rho_m` the M4-T08 void-weighted mixture density. Declared channel form losses are passed into the boiling pressure drop and evaluated with MIT OCW 22.06 Fall 2010 Eq. (5), `dP_form = K G^2 / (2 rho_m)`, using the inlet-zone mixture density. If a mixture density is missing, or declared form losses are not passed in, the boiling pressure drop is flagged and is not usable for final margins. Form losses are not silently set to zero.
+
 Unavailable combinations stay unavailable:
 
 - FLiBe-UF4 properties and Nusselt evaluation

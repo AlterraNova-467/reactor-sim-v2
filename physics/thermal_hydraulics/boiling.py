@@ -10,9 +10,11 @@ Approved correlations (data/thermal_hydraulics/approved_correlations.json):
     q'' [W/m^2] = 1.0e6 * (dT_sat[K] / 22.65)^2 * exp(2 * P[MPa] / 8.7)
   5.2 <= P <= 13.8 MPa. Wall temperature is the inversion of this relation.
 - B3 Chen (1966) saturated flow boiling, h = h_fc + h_nb. Original range
-  0.055 <= P <= 3.48 MPa; the documented extension 7-15.5 MPa cites
-  Salko et al. (2023), CTF Theory Manual Version 4.4, ORNL/SPR-2023/3125,
-  Section 12.7.3 and Section 12.8.1. The Reynolds-number factor F and the
+  0.055 <= P <= 3.48 MPa. The approval-record extension 7-15.5 MPa was not
+  found as a printed range in the retrieved CTF Theory Manual Version 4.4
+  Sections 12.7.3 and 12.8.1. RELAP5/MOD3 notes a Chen database maximum of
+  7.0 MPa for saturated water. Pressures above 7.0 MPa carry
+  unverified_range_extension and are not usable for final margins. The Reynolds-number factor F and the
   suppression factor S were graphical in Chen (1966); the curve fits used here
   are those coded in CTF Eqs. (507), (508), (525) and (527), with the
   Forster-Zuber microscopic coefficient 0.00122 of CTF Eq. (506). The pressure
@@ -258,14 +260,22 @@ def _chen_pressure_flags(pressure_MPa: float) -> tuple[list[ValidityFlag], list[
     flags: list[ValidityFlag] = []
     notes: list[str] = []
     in_original = B3_P_ORIGINAL_MPA[0] <= pressure_MPa <= B3_P_ORIGINAL_MPA[1]
-    in_extended = B3_P_EXTENDED_MPA[0] <= pressure_MPa <= B3_P_EXTENDED_MPA[1]
     if in_original:
         return flags, notes
-    if in_extended:
+    if pressure_MPa > 7.0:
+        flags.append(
+            ValidityFlag(
+                B3_ID,
+                "pressure_MPa",
+                pressure_MPa,
+                "original 0.055-3.48 MPa; approval-record 7-15.5 MPa extension unverified",
+                flag="unverified_range_extension",
+            )
+        )
         notes.append(
-            "Chen pressure is outside the original 0.055-3.48 MPa range and inside the "
-            "documented 7-15.5 MPa extension of Salko et al. (2023), ORNL/SPR-2023/3125, "
-            "Section 12.7.3"
+            "Chen pressure is above 7.0 MPa; the 7-15.5 MPa extension printed page was not "
+            "verified in retrieved CTF 4.4 text, so the evaluation is unverified_range_extension "
+            "and not usable for final margins"
         )
         return flags, notes
     flags.append(
@@ -273,8 +283,13 @@ def _chen_pressure_flags(pressure_MPa: float) -> tuple[list[ValidityFlag], list[
             B3_ID,
             "pressure_MPa",
             pressure_MPa,
-            "0.055-3.48 MPa original, or 7-15.5 MPa documented extension",
+            "0.055-3.48 MPa original Chen range",
         )
+    )
+    notes.append(
+        "Chen pressure is outside the original 0.055-3.48 MPa range; RELAP5/MOD3 notes a "
+        "saturated-water database maximum of 7.0 MPa, and the approval-record 7-15.5 MPa "
+        "printed page was not verified"
     )
     return flags, notes
 

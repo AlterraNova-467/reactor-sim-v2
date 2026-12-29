@@ -100,11 +100,11 @@
               "unit": "K",
               "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
               "source_page_or_table": "Section 6.1.1.12, Melting point of UO2 (3120 +/- 30 K); catalog data/materials/fuels/uo2.json melting_point_K",
-              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.1.1.12, Melting point of UO2 (3120 +/- 30 K); catalog data/materials/fuels/uo2.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.1.1.12, Melting point of UO2 (3120 +/- 30 K); catalog data/materials/fuels/uo2.json melting_point_K; fresh fuel only",
               "read_only": true,
               "source_value": 3120.0,
               "source_unit": "K",
-              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "applicability": "fresh UO2 fuel only; IAEA-TECDOC-1496 Section 6.1.1.12 melting point 3120 +/- 30 K",
               "retrieved_cross_check": "IAEA-TECDOC-1496 (2006) Section 6.1.1.12: recommended melting temperature of UO2.00 is Tm = 3120 +/- 30 K (IPTS-68). Retrieved 2026-12-28 from https://www-pub.iaea.org/mtcd/publications/pdf/te_1496_web.pdf"
             }
           ]
@@ -323,11 +323,11 @@
               "unit": "K",
               "source_citation": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs)",
               "source_page_or_table": "Section 6.1.1.12; catalog data/materials/fuels/triso_uo2_kernel.json melting_point_K",
-              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.1.1.12; catalog data/materials/fuels/triso_uo2_kernel.json melting_point_K",
+              "hover_note": "IAEA-TECDOC-1496 (2006, Thermophysical Properties Database of Materials for LWRs and HWRs); Section 6.1.1.12; catalog data/materials/fuels/triso_uo2_kernel.json melting_point_K; fresh fuel only",
               "read_only": true,
               "source_value": 3120.0,
               "source_unit": "K",
-              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "applicability": "fresh UO2 fuel only; IAEA-TECDOC-1496 Section 6.1.1.12 melting point 3120 +/- 30 K",
               "retrieved_cross_check": "IAEA-TECDOC-1496 (2006) Section 6.1.1.12: recommended melting temperature of UO2.00 is Tm = 3120 +/- 30 K (IPTS-68). Retrieved 2026-12-28 from https://www-pub.iaea.org/mtcd/publications/pdf/te_1496_web.pdf"
             }
           ]
@@ -398,13 +398,14 @@
               "bound": "upper",
               "value_K": 3800.0,
               "unit": "K",
-              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
-              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, Buffer PyC density (1.05 g/cm^3); catalog data/materials/fuels/triso_buffer_pyc.json melting_point_K",
-              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, Buffer PyC density (1.05 g/cm^3); catalog data/materials/fuels/triso_buffer_pyc.json melting_point_K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); melting citation: Wells, Phillips and Geelhood, PNNL-31427 (June 2021), Sections 3.2.3 and 3.3.3, recommended PyC and buffer melting temperature 3800 K, citing Savvatimskiy (2003). Savvatimskiy original was not retrieved.",
+              "source_page_or_table": "PNNL-31427 Sections 3.2.3 and 3.3.3, melting temperature 3800 K; catalog melting_point_K retained. IAEA-TECDOC-1674 Table 2-1 is a density table and is not the melting citation.",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); melting citation: Wells, Phillips and Geelhood, PNNL-31427 (June 2021), Sections 3.2.3 and 3.3.3, recommended PyC and buffer melting temperature 3800 K, citing Savvatimskiy (2003). Savvatimskiy original was not retrieved.; PNNL-31427 Sections 3.2.3 and 3.3.3, melting temperature 3800 K; catalog melting_point_K retained. IAEA-TECDOC-1674 Table 2-1 is a density table and is not the melting citation.",
               "read_only": true,
               "source_value": 3800.0,
               "source_unit": "K",
-              "applicability": "catalog cited melting, solidus or liquidus temperature"
+              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "retrieved_cross_check": "PNNL-31427 (June 2021) Sections 3.2.3 and 3.3.3 print 3800 K for buffer and PyC. Retrieved 2026-12-29 from http://large.stanford.edu/courses/2024/ph241/rabbat-neto1/docs/pnnl-31427.pdf"
             }
           ]
         }
@@ -436,13 +437,14 @@
               "bound": "upper",
               "value_K": 3800.0,
               "unit": "K",
-              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
-              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, IPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_ipyc.json melting_point_K",
-              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, IPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_ipyc.json melting_point_K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); melting citation: Wells, Phillips and Geelhood, PNNL-31427 (June 2021), Sections 3.2.3 and 3.3.3, recommended PyC and buffer melting temperature 3800 K, citing Savvatimskiy (2003). Savvatimskiy original was not retrieved.",
+              "source_page_or_table": "PNNL-31427 Sections 3.2.3 and 3.3.3, melting temperature 3800 K; catalog melting_point_K retained. IAEA-TECDOC-1674 Table 2-1 is a density table and is not the melting citation.",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); melting citation: Wells, Phillips and Geelhood, PNNL-31427 (June 2021), Sections 3.2.3 and 3.3.3, recommended PyC and buffer melting temperature 3800 K, citing Savvatimskiy (2003). Savvatimskiy original was not retrieved.; PNNL-31427 Sections 3.2.3 and 3.3.3, melting temperature 3800 K; catalog melting_point_K retained. IAEA-TECDOC-1674 Table 2-1 is a density table and is not the melting citation.",
               "read_only": true,
               "source_value": 3800.0,
               "source_unit": "K",
-              "applicability": "catalog cited melting, solidus or liquidus temperature"
+              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "retrieved_cross_check": "PNNL-31427 (June 2021) Sections 3.2.3 and 3.3.3 print 3800 K for buffer and PyC. Retrieved 2026-12-29 from http://large.stanford.edu/courses/2024/ph241/rabbat-neto1/docs/pnnl-31427.pdf"
             }
           ]
         }
@@ -475,12 +477,13 @@
               "value_K": 3003.0,
               "unit": "K",
               "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
-              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, CVD SiC layer density (3.20 g/cm^3); catalog data/materials/fuels/triso_sic.json melting_point_K",
-              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, CVD SiC layer density (3.20 g/cm^3); catalog data/materials/fuels/triso_sic.json melting_point_K",
+              "source_page_or_table": "citation incomplete: catalog value 3003 K; IAEA-TECDOC-1674 Table 2-1 is CVD SiC density, not melting. Retrieved PNNL-31427 Section 3.4.3 prints Haynes (2011) SiC melting 3103 K, which is not the catalog 3003 K. Snead et al. (2007) Section 3.1 page for 3003 K was not retrieved. Not usable for final margins.",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); citation incomplete: catalog value 3003 K; IAEA-TECDOC-1674 Table 2-1 is CVD SiC density, not melting. Retrieved PNNL-31427 Section 3.4.3 prints Haynes (2011) SiC melting 3103 K, which is not the catalog 3003 K. Snead et al. (2007) Section 3.1 page for 3003 K was not retrieved. Not usable for final margins.",
               "read_only": true,
               "source_value": 3003.0,
               "source_unit": "K",
-              "applicability": "catalog cited melting, solidus or liquidus temperature"
+              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "citation_incomplete": true
             }
           ]
         }
@@ -512,13 +515,14 @@
               "bound": "upper",
               "value_K": 3800.0,
               "unit": "K",
-              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification)",
-              "source_page_or_table": "IAEA-TECDOC-1674 Table 2-1, OPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_opyc.json melting_point_K",
-              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); IAEA-TECDOC-1674 Table 2-1, OPyC nominal density (1.90 g/cm^3); catalog data/materials/fuels/triso_opyc.json melting_point_K",
+              "source_citation": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); melting citation: Wells, Phillips and Geelhood, PNNL-31427 (June 2021), Sections 3.2.3 and 3.3.3, recommended PyC and buffer melting temperature 3800 K, citing Savvatimskiy (2003). Savvatimskiy original was not retrieved.",
+              "source_page_or_table": "PNNL-31427 Sections 3.2.3 and 3.3.3, melting temperature 3800 K; catalog melting_point_K retained. IAEA-TECDOC-1674 Table 2-1 is a density table and is not the melting citation.",
+              "hover_note": "IAEA-TECDOC-1674 (2012, Advances in High Temperature Gas Cooled Reactor Fuel Technology) and INL/EXT-10-18097 (AGR-1 TRISO Fuel Specification); melting citation: Wells, Phillips and Geelhood, PNNL-31427 (June 2021), Sections 3.2.3 and 3.3.3, recommended PyC and buffer melting temperature 3800 K, citing Savvatimskiy (2003). Savvatimskiy original was not retrieved.; PNNL-31427 Sections 3.2.3 and 3.3.3, melting temperature 3800 K; catalog melting_point_K retained. IAEA-TECDOC-1674 Table 2-1 is a density table and is not the melting citation.",
               "read_only": true,
               "source_value": 3800.0,
               "source_unit": "K",
-              "applicability": "catalog cited melting, solidus or liquidus temperature"
+              "applicability": "catalog cited melting, solidus or liquidus temperature",
+              "retrieved_cross_check": "PNNL-31427 (June 2021) Sections 3.2.3 and 3.3.3 print 3800 K for buffer and PyC. Retrieved 2026-12-29 from http://large.stanford.edu/courses/2024/ph241/rabbat-neto1/docs/pnnl-31427.pdf"
             }
           ]
         }
@@ -1527,11 +1531,12 @@
               "unit": "K",
               "source_citation": "Foust, O.J. (1972), Sodium-NaK Engineering Handbook, Vol. 1",
               "source_page_or_table": "Chapter 1, eutectic NaK-78 boiling point 785 degC (estimate); 785 degC = 1058.15 K; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
-              "hover_note": "Foust, O.J. (1972), Sodium-NaK Engineering Handbook, Vol. 1; Chapter 1, eutectic NaK-78 boiling point 785 degC (estimate); 785 degC = 1058.15 K; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS",
+              "hover_note": "Foust, O.J. (1972), Sodium-NaK Engineering Handbook, Vol. 1; Chapter 1, eutectic NaK-78 boiling point 785 degC (estimate); 785 degC = 1058.15 K; reused from M4-T06 physics/thermal_hydraulics/liquid_metal.py CITED_BOILING_POINTS; estimate, never usable for final margins",
               "read_only": true,
               "source_value": 1058.15,
               "source_unit": "K",
-              "estimate": true
+              "estimate": true,
+              "applicability": "estimate; never usable for final margins"
             }
           ]
         }

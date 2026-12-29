@@ -31,7 +31,7 @@ The verdict text below is the Nuclear engineer sign-off of December 21, 2026 as 
 
 6. **Gas regime and near-critical CO2 flag band** - approved with changes. Approve H1/H2/H4 with CoolProp gas properties; add variable-property correction (T_b / T_w)^0.5 when T_w / T_b > 1.2. Flag constant-property Gnielinski as out_of_validity_range for CO2 when 0.95*P_c <= P <= 1.5*P_c (7.01-11.07 MPa) AND |T - T_pc(P)| <= 30 K (require Jackson 2002 supercritical correlation if sCO2 core cooling is exercised inside that band).
 
-7. **Molten salt regime and internal heat generation** - approved with changes. Approve H1/H2 with ORNL salt properties plus Sieder-Tate (mu_b / mu_w)^0.14 (or (Pr_b / Pr_w)^0.11). For internal heat generation in fuel salt, cite and implement analytic superposition (Poppendiek 1954 Chem. Eng. Prog. Symp. Ser. 50(11):93-104; Sparrow and Siegel 1958; e.g., laminar circular channel with adiabatic wall T_w - T_b = 11 q''' R^2 / (48 k)).
+7. **Molten salt regime and internal heat generation** - approved with changes. Approve H1/H2 with ORNL salt properties plus Sieder-Tate (mu_b / mu_w)^0.14 (or (Pr_b / Pr_w)^0.11). For internal heat generation in fuel salt, cite and implement analytic superposition (Poppendiek 1954 Chem. Eng. Prog. Symp. Ser. 50(11):93-104; Sparrow and Siegel 1958; e.g., laminar circular channel with adiabatic wall and uniform internal generation, T_w - T_b = q''' R^2 / (16 k)). The earlier 11/48 example was the no-generation uniform-wall-flux factor and is not the adiabatic internal-generation result.
 
 8. **Natural and mixed circulation (explicit Richardson boundaries)** - approved with changes. Approve closed-loop buoyancy momentum balance (blocking if loop geometry undeclared), parallel-channel equal-dP distribution, Churchill and Chu (1975); explicit Ri = Gr/Re^2 boundaries: forced Ri < 0.1 -> Nu_F; mixed 0.1 <= Ri <= 10.0 -> Churchill (1977) AIChE J. 23(1):10-16 n = 3 (assisting (Nu_F^3 + Nu_N^3)^(1/3), opposing (|Nu_F^3 - Nu_N^3|)^(1/3) floored at max(Nu_laminar, 0.5*Nu_N) with opposing-buoyancy degradation warning); natural Ri > 10.0 -> Nu_N (Churchill and Chu 1975).
 
@@ -128,4 +128,14 @@ This entry appends the deviation. Earlier sections are unchanged.
 - G(t) for cooling time below 1e4 s is taken from RELAP-7 Theory Manual INL/EXT-14-31366 Revision 3, Section 10.2, Equation (931), which states that the 2005 standard uses that factor.
 - U-239/Np-239 constants, Gmax(t) at or above 1e4 s, and the 2005 uncertainty tables were not found as printed values in a public NRC/DOE source. Those items are `source_coefficients_unavailable` and evaluation refuses.
 - ANSI/ANS-5.1-2014 additions that are not part of this 2005 implementation (explicit Cs-134 for cooling time above 1e4 s, and other-actinide terms for long spent-fuel cooling) are not included. Results in that regime are flagged and are not usable for final margins.
+
+## 8. M4-T21a citation and range notes, 29 December 2026
+
+These notes append the M4-T20 audit corrections. Earlier approval text is unchanged.
+
+- Chexal-Lellouche: the 1992 journal paper Nucl. Technol. 98:116-130 was not retrieved. The implemented source is EPRI NP-3989-SR Revision 1 (1986). Evaluations carry `approval_record_citation_mismatch_pending_signoff`. The 1992 citation is not claimed for the implemented equations.
+- Chen (1966): the 7-15.5 MPa extension printed page was not verified in retrieved CTF 4.4 text. Pressures above 7.0 MPa are `unverified_range_extension` and are not usable for final margins.
+- Saha-Zuber (1974) numeric validity ranges were not retrieved and remain explicitly missing.
+- Poppendiek adiabatic laminar internal generation uses `T_w - T_b = q''' R^2 / (16 k)`. The earlier 11/48 example was the no-generation uniform-wall-flux factor.
+- FLiBe-UF4 properties and unstaged Jackson (2002) near-critical CO2 evaluation remain refused.
 

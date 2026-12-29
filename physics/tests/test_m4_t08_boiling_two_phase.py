@@ -155,9 +155,9 @@ def test_chen_saturated_wall_temperature_above_saturation() -> None:
     assert res.correlation_id == B3_ID
     assert res.value is not None
     assert res.value > res.details["T_sat_K"]
-    # 7 MPa is the documented extension, not the original Chen range.
-    assert any("7-15.5" in n for n in res.notes)
-    assert res.usable_for_final_margins
+    # 7 MPa is outside the original Chen range. The 7-15.5 MPa printed page was not verified.
+    assert res.out_of_validity_range
+    assert not res.usable_for_final_margins
 
 
 def test_chen_outside_original_and_extension_flagged() -> None:
@@ -315,7 +315,9 @@ def test_chexal_lellouche_reproduces_epri_table_a1(case: tuple) -> None:
     assert res.distribution_parameter_C0 == pytest.approx(co, abs=0.01)
     assert res.drift_velocity_m_s / FT_TO_M == pytest.approx(vgj, rel=0.03)
     assert res.void_fraction == pytest.approx(alpha, abs=0.005)
-    assert any("1992" in n for n in res.notes)
+    assert any("1986" in n for n in res.notes)
+    assert any(f.flag == "approval_record_citation_mismatch_pending_signoff" for f in res.flags)
+    assert not res.usable_for_final_margins
     assert res.details and CHEXAL_ID
 
 

@@ -60,6 +60,7 @@ from physics.thermal_hydraulics.friction import (
     FrictionInputError,
     channel_is_vertical_to_gravity,
     elevation_scale_factor,
+    form_loss_pressure_drop_Pa,
     normalize_gravity_direction,
     solve_parallel_channel_flow,
     validate_inclination_from_vertical_deg,
@@ -422,6 +423,7 @@ def _boiling_pressure_drop(
     mass_flow_kg_s: float,
     flow_area_m2: float,
     boiling: Any,
+    form_losses: Sequence[Mapping[str, Any]] | None = None,
 ) -> ChannelPressureDrop | None:
     zones = list(boiling.details.get("zones") or [])
     if not zones:
@@ -429,6 +431,8 @@ def _boiling_pressure_drop(
     d_fric = 0.0
     d_grav = 0.0
     missing = False
+    rho_in = None
+    rho_out = None
     for zone in zones:
         if zone.get("dp_fric_Pa") is None and zone.get("flow_quality") not in (0.0, None):
             missing = True
@@ -438,10 +442,56 @@ def _boiling_pressure_drop(
             missing = True
         else:
             d_grav += float(zone["dp_grav_Pa"])
+        rho_m = zone.get("mixture_density_kg_m3")
+        if rho_m is not None:
+            if rho_in is None:
+                rho_in = float(rho_m)
+            rho_out = float(rho_m)
+        elif zone.get("flow_quality") not in (0.0, None):
+            missing = True
     flags: list[ValidityFlag] = list(boiling.flags)
-    notes = ["two-phase channel pressure drop assembled from M4-T08 Friedel and void-weighted elevation terms"]
+    notes = [
+        "two-phase channel pressure drop assembled from M4-T08 Friedel and void-weighted elevation terms",
+        (
+            "two-phase acceleration pressure drop uses MIT OCW 22.06 Fall 2010 Eq. (2): "
+            "dP_acc = G^2 (1/rho_m,out - 1/rho_m,in), with rho_m = alpha rho_v + (1-alpha) rho_l "
+            "from the M4-T08 void-weighted density"
+        ),
+    ]
     usable = bool(boiling.usable_for_final_margins) and not missing
+    g = mass_flow_kg_s / flow_area_m2
+    d_acc = 0.0
+    if rho_in is None or rho_out is None:
+        missing = True
+        notes.append(
+            "two-phase acceleration pressure drop refused because a boiling-zone mixture density is missing"
+        )
+    else:
+        d_acc = g * g * (1.0 / rho_out - 1.0 / rho_in)
+    d_form = 0.0
+    if form_losses is None:
+        missing = True
+        notes.append(
+            "declared channel form losses were not passed into the boiling pressure drop; "
+            "form losses are unsupported for this boiling channel and not usable for final margins"
+        )
+    elif form_losses:
+        rho_form = rho_in if rho_in is not None else rho_out
+        if rho_form is None:
+            missing = True
+            notes.append(
+                "declared form losses are unsupported because no boiling-zone mixture density is available"
+            )
+        else:
+            form = form_loss_pressure_drop_Pa(g, rho_form, losses=list(form_losses))
+            d_form = form.pressure_drop_Pa
+            notes.append(
+                "two-phase form loss uses MIT OCW 22.06 Fall 2010 Eq. (5): "
+                "dP_form = K G^2 / (2 rho_m), with the inlet-zone void-weighted mixture density"
+            )
+            notes.extend(form.notes)
     if missing:
+        usable = False
         notes.append(
             "one or more boiling zones refused two-phase pressure drop; "
             "the incomplete sum is not usable for final margins"
@@ -449,12 +499,12 @@ def _boiling_pressure_drop(
     return ChannelPressureDrop(
         channel_id=channel_id,
         mass_flow_kg_s=mass_flow_kg_s,
-        mass_flux=mass_flow_kg_s / flow_area_m2,
+        mass_flux=g,
         dP_fric_Pa=d_fric,
-        dP_form_Pa=0.0,
+        dP_form_Pa=d_form,
         dP_grav_Pa=d_grav,
-        dP_acc_Pa=0.0,
-        dP_total_Pa=d_fric + d_grav,
+        dP_acc_Pa=d_acc,
+        dP_total_Pa=d_fric + d_form + d_grav + d_acc,
         segment_reynolds=(),
         segment_friction_factors=(),
         friction_correlations=("B-FRIEDEL-1979",),
@@ -710,7 +760,13 @@ def _solve_water_channel(
                 usable = False
                 reasons.append(f"{channel_id}: two-phase boiling result not usable for final margins")
             flow_area = mesh.column_by_id()[channel_id].flow_area_m2
-            boiling_dp = _boiling_pressure_drop(channel_id, mass_flow_kg_s, flow_area, boiling)
+            boiling_dp = _boiling_pressure_drop(
+                channel_id,
+                mass_flow_kg_s,
+                flow_area,
+                boiling,
+                form_losses=inputs.form_losses,
+            )
             if boiling_dp is not None:
                 pressure_drop = boiling_dp
                 if not boiling_dp.usable_for_final_margins:

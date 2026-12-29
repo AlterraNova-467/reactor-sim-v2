@@ -35,7 +35,7 @@ If neither a CHF value nor a post_chf flag is supplied, the zone note states tha
 | --- | --- | --- | --- |
 | B1-BERGLES-ROHSENOW-1964-ONB | q''_ONB = 1082 P[bar]^1.156 (1.8 dT_sat)^(2.16/P[bar]^0.0234), q'' in W/m^2 | 0.1 <= P <= 13.8 MPa | Bergles and Rohsenow (1964), J. Heat Transfer 86(3):365-372; SI units as stated in Liu, Lee and Garimella (2005), Int. J. Heat Mass Transfer 48:5134-5149, Eq. (3) |
 | B2-THOM-1965-SUBCOOLED | q'' = 1.0e6 (dT_sat/22.65)^2 exp(2 P[MPa]/8.7); wall superheat by inversion | 5.2 <= P <= 13.8 MPa | Thom et al. (1965); approved SI form, Nuclear engineer item 9 |
-| B3-CHEN-1966-SATURATED | h = h_fc + h_nb; F and S from the CTF curve fits | original 0.055 <= P <= 3.48 MPa; documented extension 7-15.5 MPa | Chen (1966); Salko et al. (2023), ORNL/SPR-2023/3125, Sections 12.7.3 and 12.8.1, Eqs. (505)-(508), (525), (527) |
+| B3-CHEN-1966-SATURATED | h = h_fc + h_nb; F and S from the CTF curve fits | original 0.055 <= P <= 3.48 MPa; pressures above 7.0 MPa are `unverified_range_extension` | Chen (1966); Salko et al. (2023), ORNL/SPR-2023/3125, Sections 12.7.3 and 12.8.1, Eqs. (505)-(508), (525), (527) |
 
 Chen implementation notes:
 
@@ -43,7 +43,8 @@ Chen implementation notes:
 - S follows CTF Eq. (507). The manual leaves the equalities at 32.5 and 50.9 open; the coded boundaries are Re_2phi <= 32.5, 32.5 < Re_2phi <= 50.9, and Re_2phi > 50.9 with S = 0.1.
 - The microscopic term uses the Forster-Zuber coefficient 0.00122. Delta-P is P_sat(T_w) - P from the M4-T04 saturation backend, not the English-unit approximation in CTF Eq. (509).
 - The liquid Reynolds number uses G(1-x) and saturated-liquid properties (CTF Eq. 524). Wall temperature solves q'' = h_fc (T_w - T_sat) + h_nb(T_w) (T_w - T_sat).
-- Pressures between 3.48 MPa and 7 MPa, and above 15.5 MPa, are evaluated and flagged out_of_validity_range.
+- Pressures between 3.48 MPa and 7.0 MPa are evaluated and flagged out_of_validity_range against the original Chen range.
+- The approval-record 7-15.5 MPa extension printed page was not verified in the retrieved CTF 4.4 text. RELAP5 notes give a saturated-water database maximum of 7.0 MPa. Pressures above 7.0 MPa carry `unverified_range_extension` and `usable_for_final_margins = False`.
 
 Thom is the approved subcooled-boiling wall-temperature correlation. It relates heat flux to wall superheat and does not add a separate forced-convection term.
 
@@ -51,11 +52,11 @@ Thom is the approved subcooled-boiling wall-temperature correlation. It relates 
 
 Equilibrium quality is x_e = (h - h_f) / h_fg.
 
-Saha-Zuber OSV uses the RELAP5/MOD3 Volume 4 and CTF form: Pe = G D_h cp_f / k_f; Nu' = 455 for Pe <= 70000; St' = 0.0065 for Pe > 70000. The original Saha and Zuber (1974) paper was not retrieved, so its numeric validity ranges were not transcribed. Every OSV evaluation carries that unavailability and is not usable for final margins.
+Saha-Zuber OSV uses the RELAP5/MOD3 Volume 4 and CTF form: Pe = G D_h cp_f / k_f; Nu' = 455 for Pe <= 70000; St' = 0.0065 for Pe > 70000. The original Saha and Zuber (1974) paper and its numeric validity ranges were not retrieved in M4-T21a either, so those ranges stay explicitly missing. Every OSV evaluation carries that unavailability and is not usable for final margins.
 
 Before OSV, flow quality and void fraction are zero. After OSV, while the bulk is still subcooled, no approved relation gives flow quality. Void fraction and Friedel pressure drop are refused in that region.
 
-For 0 <= x_e <= 1, flow quality is the saturated equilibrium quality. Void fraction is the Chexal-Lellouche drift-flux solution of alpha (C0 j + V_gj) = j_g. The 1992 journal paper cited on the approved record was not retrieved. The implemented equations and Appendix A sample problems are from Chexal and Lellouche, EPRI NP-3989-SR Revision 1 (September 1986). RELAP5/MOD3 documents later modifications; those modifications are not used because the modified equation pages were not verified against a retrieved source. HEM is not used. Elevation pressure drop uses the void-weighted density alpha rho_g + (1 - alpha) rho_f.
+For 0 <= x_e <= 1, flow quality is the saturated equilibrium quality. Void fraction is the Chexal-Lellouche drift-flux solution of alpha (C0 j + V_gj) = j_g. The 1992 journal paper cited on the approved record, Nucl. Technol. 98:116-130, was not retrieved, so equation identity with that 1992 paper is not claimed. The implemented equations and Appendix A sample problems are from Chexal and Lellouche, EPRI NP-3989-SR Revision 1 (September 1986). Every Chexal-Lellouche evaluation carries `approval_record_citation_mismatch_pending_signoff`. The 1986 report comparison range includes pipes up to 18 in (0.4572 m). RELAP5/MOD3 documents later modifications; those modifications are not used because the modified equation pages were not verified against a retrieved source. HEM is not used. Elevation pressure drop uses the void-weighted density alpha rho_g + (1 - alpha) rho_f.
 
 Friedel phi_lo^2 uses IAEA (2024) Sodium Coolant Handbook, Section 4.2.1.11, Eqs. (571)-(575), with M4-T05 Churchill or bare-rod bundle friction factors for the liquid-only and vapor-only Reynolds numbers. The approved limit mu_l/mu_g < 1000 is checked. The handbook states the correlation for horizontal and vertical upward flow.
 
@@ -91,7 +92,8 @@ A 10-zone hexagonal channel at 7.0 MPa, inlet 540 K, 0.25 kg/s and 180 kW with a
 ## 7. Unavailable items
 
 - Saha and Zuber (1974) original paper and its numeric validity ranges were not retrieved. OSV is evaluated with the RELAP5/CTF form and flagged unavailable for final margins.
-- Chexal and Lellouche (1992), the citation on the approved record, was not retrieved. The 1986 EPRI Revision 1 equations are used and the substitution of source is recorded. Later RELAP5 modifications are not used.
+- Chexal and Lellouche (1992), the citation on the approved record, was not retrieved. The 1986 EPRI Revision 1 equations are used, the source is labeled 1986, and `approval_record_citation_mismatch_pending_signoff` is set. Later RELAP5 modifications are not used.
+- Chen pressures above 7.0 MPa are `unverified_range_extension` and are not usable for final margins.
 - Subcooled flow quality after OSV has no approved relation. Void fraction and Friedel pressure drop are refused there.
 - D2O boiling heat transfer, D2O void fraction and D2O two-phase pressure drop have no approved treatment in the M4-T08 records and are refused.
 - CHF and post-CHF wall temperature are M4-T11. Post-CHF identification requires a supplied CHF value or flag.
