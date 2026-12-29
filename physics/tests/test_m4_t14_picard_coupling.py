@@ -638,8 +638,8 @@ def test_live_openmc_picard_coupling_small(tmp_path: Path) -> None:
     xs = Path(os.environ["OPENMC_CROSS_SECTIONS"])
     if not xs.is_file():
         pytest.skip("OPENMC_CROSS_SECTIONS is set but the file is missing")
-    # Two-pin vacuum cores leak with 40 particles (no fission sites); M3-T07 live runs use
-    # AP1000-scale lattices with 50+ particles — here 300 particles banks sites reliably.
+    # Two-pin vacuum cores need enough particles to bank fission sites (300 here).
+    # axial_zones must stay in [10, 20] per Section 2.5 TH mesh validation.
     design = _two_pin_square_design()
     config = PicardConfig(
         design_snapshot=design,
@@ -657,7 +657,7 @@ def test_live_openmc_picard_coupling_small(tmp_path: Path) -> None:
         ),
         th_inputs=_water_inputs(),
         thermal_power_W=40.0e3,
-        axial_zones=2,
+        axial_zones=10,
         skip_prerun_gate=True,
     )
     result = run_picard_coupling(config)
