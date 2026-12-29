@@ -10,10 +10,20 @@ Each Picard iteration:
 1. Runs OpenMC through `SerialJobQueue` using the M3 `run_openmc_eigenvalue` runner.
 2. Maps pin-zone power with M4-T03 `map_power`.
 3. Runs the M4-T13 `solve_full_core_th` solver. Gravity direction is the caller-supplied M4-T13 vector and is not rewritten.
-4. Updates OpenMC material temperatures from the 3D TH field and recomputes densities with the M2 density correlations at those temperatures.
+4. Maps the 3D TH field back onto OpenMC distributed-cell instances and recomputes densities with the M2 density correlations at those temperatures.
 5. Applies the approved OpenMC temperature treatment for the next eigenvalue run.
 
-OpenMC pin lattices reuse universes. Catalog materials therefore receive volume-weighted temperatures from the 3D TH cells. Geometry archetype builders are outside the M4-T14 allowed-file list. The 3D fields remain in `th_summary`.
+OpenMC 0.16.0 `Cell.temperature` and `Cell.density` accept a list with one value per distributed instance. After `Geometry.determine_paths()`, instance index `i` is `cell.paths[i]`. That is the same ordering M4-T03 uses for `CellInstanceFilter` bins `(cell_id, instance)`. Each fuel, clad, structure and coolant instance is matched to a TH channel by the M4-T03 world `(x, y)` path resolution.
+
+Pin-lattice fuel, clad and coolant cells are full-height. TH axial zones are not separate OpenMC cells. Each instance therefore receives the overlap-weighted axial temperature of its channel, and provenance records:
+
+```text
+feedback_spatial_resolution = "per_instance_radial; axial_limited_to_existing_cell_discretization"
+```
+
+The axial average is recorded with that flag. It is not treated as a resolved 3D axial field.
+
+Per-instance density is supported in OpenMC 0.16.0 and is assigned on the same cells. Per-material volume-weighted temperatures remain only as an explicit fallback for a quantity or cell that cannot be assigned per instance (for example a coolant cell with no matching TH channel, or structure cells when `structure_temperature_K` is not declared). Fallbacks are written to provenance `distributed_cell_feedback.fallbacks`.
 
 No precomputed physics tables are used.
 
@@ -57,4 +67,4 @@ The M4-T09 unvalidated loop-solver flag and any TH `usable_for_final_margins = F
 
 ## 5. Verification on this implementation host
 
-Mocked OpenMC tests cover convergence, the iteration cap, gravity pass-through, T09 flag propagation, WMP inspection and the three-state lifecycle. A live OpenMC test runs only when `OPENMC_CROSS_SECTIONS` is set.
+Mocked OpenMC tests cover convergence, the iteration cap, gravity pass-through, T09 flag propagation, WMP inspection, the three-state lifecycle, and per-instance temperature lists in `cell.paths` order. A live OpenMC test runs only when `OPENMC_CROSS_SECTIONS` is set and checks that a distributed cell temperature is a list whose length equals the number of instances.

@@ -226,6 +226,15 @@
       "items": {
         "type": "number"
       }
+    },
+    "feedback_spatial_resolution": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Spatial resolution of OpenMC temperature/density feedback (M4-T14). Records when axial zones are not separate cells."
+    },
+    "distributed_cell_feedback": {
+      "type": "object",
+      "description": "Per-instance OpenMC distributed-cell feedback report (M4-T14)."
     }
   },
   "additionalProperties": false,

@@ -251,6 +251,10 @@ def run_coupled_picard(
             ],
         },
     }
+    if result.coupling_summary.get("feedback_spatial_resolution"):
+        summary["provenance"]["feedback_spatial_resolution"] = result.coupling_summary[
+            "feedback_spatial_resolution"
+        ]
     # Shannon entropy for the parent is taken from the last child OpenMC run when present.
     last_child = result.history[-1]["child_run_id"]
     child_summary_path = Path(config.jobs_root) / last_child / "result_summary.json"

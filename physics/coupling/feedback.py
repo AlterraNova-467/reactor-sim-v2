@@ -143,11 +143,11 @@ def map_th_temperatures_to_materials(
         "temperature_overrides_K": temperatures,
         "pressure_overrides_MPa": {mid: float(pressure_MPa) for mid in temperatures},
         "densities": densities,
-        "mapping": "volume_weighted_mean_of_3d_th_cells_onto_shared_openmc_materials",
+        "mapping": "per_material_fallback_volume_weighted_mean_of_3d_th_cells",
         "mapping_note": (
-            "OpenMC pin lattices reuse universes, so catalog materials receive "
-            "volume-weighted temperatures from the 3D TH field. Geometry archetype "
-            "builders are outside the M4-T14 allowed-file list."
+            "Per-material temperatures are retained only as the explicit fallback "
+            "when a distributed-cell quantity cannot be assigned. Primary feedback "
+            "uses OpenMC 0.16 Cell.temperature and Cell.density instance lists."
         ),
         "flags": flags,
         "usable_for_final_margins": usable,

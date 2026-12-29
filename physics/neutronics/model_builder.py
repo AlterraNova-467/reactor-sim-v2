@@ -18,6 +18,7 @@ from typing import Any
 
 import openmc
 
+from physics.coupling.distributed import apply_distributed_cell_feedback
 from physics.coupling.temperature import resolve_temperature_treatment
 from physics.geometry.archetypes import register_builtin_archetypes
 from physics.geometry.archetypes.clipping import parse_cylindrical_clip
@@ -287,6 +288,7 @@ def build_full_core_openmc_model(
     particles: int = 100,
     seed: int = 1,
     temperature_overrides_K: dict[str, float] | None = None,
+    distributed_cell_feedback: dict[str, Any] | None = None,
     pressure_overrides_MPa: dict[str, float] | None = None,
     density_scale_overrides: dict[str, float] | None = None,
     void_material_ids: set[str] | frozenset[str] | tuple[str, ...] | None = None,
@@ -463,6 +465,10 @@ def build_full_core_openmc_model(
     else:
         tallies = openmc.Tallies()
 
+    distributed_report: dict[str, Any] | None = None
+    if distributed_cell_feedback is not None:
+        distributed_report = apply_distributed_cell_feedback(geometry, distributed_cell_feedback)
+
     # Initialize immutable P.7 job folder and export XMLs
     job_folder = existing_job_folder if existing_job_folder is not None else JobFolder.initialize(jobs_root, run_id, design_snapshot)
     xml_dir = job_folder.openmc_xml_dir
@@ -503,6 +509,18 @@ def build_full_core_openmc_model(
     }
     if tally_metadata is not None:
         prov["tally_metadata"] = tally_metadata.to_dict()
+    if distributed_report is not None:
+        prov["feedback_spatial_resolution"] = distributed_report["feedback_spatial_resolution"]
+        prov["distributed_cell_feedback"] = {
+            "mapping": distributed_report["mapping"],
+            "per_instance_temperature": distributed_report["per_instance_temperature"],
+            "per_instance_density": distributed_report["per_instance_density"],
+            "n_assigned_cells": distributed_report["n_assigned_cells"],
+            "max_overlapping_axial_zones": distributed_report["max_overlapping_axial_zones"],
+            "axial_resolution_note": distributed_report["axial_resolution_note"],
+            "fallbacks": distributed_report["fallbacks"],
+            "openmc_support": distributed_report["openmc_support"],
+        }
     job_folder.provenance_path.write_text(json.dumps(prov, indent=2) + "\n", encoding="utf-8")
 
     return ModelBuildResult(

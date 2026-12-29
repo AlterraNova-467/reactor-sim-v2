@@ -112,6 +112,7 @@ class EigenvalueRunConfig:
     tally_config: TallyConfig | None = None
     thermal_power_W: float | None = None
     temperature_overrides_K: dict[str, float] | None = None
+    distributed_cell_feedback: dict[str, Any] | None = None
     pressure_overrides_MPa: dict[str, float] | None = None
     density_scale_overrides: dict[str, float] | None = None
     void_material_ids: tuple[str, ...] | None = None
@@ -261,6 +262,8 @@ def _write_executed_provenance(
         "wmp_active",
         "wmp_data_available",
         "temperature_range_K",
+        "feedback_spatial_resolution",
+        "distributed_cell_feedback",
     ):
         if key in existing:
             prov[key] = existing[key]
@@ -402,6 +405,7 @@ def run_openmc_eigenvalue(
             trigger_batch_interval=config.trigger_batch_interval,
             tally_config=config.tally_config,
             temperature_overrides_K=config.temperature_overrides_K,
+            distributed_cell_feedback=config.distributed_cell_feedback,
             pressure_overrides_MPa=config.pressure_overrides_MPa,
             density_scale_overrides=config.density_scale_overrides,
             void_material_ids=config.void_material_ids,

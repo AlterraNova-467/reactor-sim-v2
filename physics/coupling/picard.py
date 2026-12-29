@@ -20,6 +20,10 @@ from physics.coupling.criteria import (
     max_abs_temperature_change,
     max_relative_pin_zone_power_change,
 )
+from physics.coupling.distributed import (
+    apply_under_relaxation_to_payload,
+    build_distributed_feedback_payload,
+)
 from physics.coupling.feedback import (
     apply_under_relaxation,
     detect_sign_flip_oscillation,
@@ -161,12 +165,14 @@ def run_picard_coupling(
     queue = SerialJobQueue(Path(config.jobs_root), max_restarts=0)
     history: list[dict[str, Any]] = []
     temperature_overrides: dict[str, float] | None = None
+    distributed_feedback: dict[str, Any] | None = None
     previous_power: MappedPowerField | None = None
     previous_th_fields: dict[str, Any] | None = None
     start_iteration = 1
     last_th_summary: dict[str, Any] | None = None
     last_keff: dict[str, float] | None = None
     last_map: dict[str, Any] | None = None
+    last_distributed_report: dict[str, Any] | None = None
     usable = True
     reasons: list[str] = []
     omega_log: list[dict[str, Any]] = []
@@ -174,9 +180,11 @@ def run_picard_coupling(
     if resume_state:
         history = list(resume_state.get("history") or [])
         temperature_overrides = resume_state.get("temperature_overrides_K")
+        distributed_feedback = resume_state.get("distributed_cell_feedback")
         start_iteration = int(resume_state.get("next_iteration") or (len(history) + 1))
         last_th_summary = resume_state.get("th_summary")
         last_keff = resume_state.get("keff")
+        last_distributed_report = resume_state.get("distributed_cell_feedback_report")
         usable = bool(resume_state.get("usable_for_final_margins", True))
         reasons = list(resume_state.get("reasons") or [])
         omega_log = list(resume_state.get("omega_log") or [])
@@ -194,6 +202,8 @@ def run_picard_coupling(
                 {
                     "history": history,
                     "temperature_overrides_K": temperature_overrides,
+                    "distributed_cell_feedback": distributed_feedback,
+                    "distributed_cell_feedback_report": last_distributed_report,
                     "next_iteration": iteration,
                     "th_summary": last_th_summary,
                     "keff": last_keff,
@@ -207,6 +217,7 @@ def run_picard_coupling(
         child_id = f"{config.run_id}_picard_{iteration:02d}"
         child_settings = {
             "temperature_overrides_K": temperature_overrides,
+            "distributed_cell_feedback": distributed_feedback,
             "iteration": iteration,
         }
         queue.enqueue(
@@ -253,6 +264,7 @@ def run_picard_coupling(
                 tally_config=tally_config,
                 thermal_power_W=thermal_power_W,
                 temperature_overrides_K=spec.settings.get("temperature_overrides_K"),
+                distributed_cell_feedback=spec.settings.get("distributed_cell_feedback"),
                 pressure_overrides_MPa=_pressure,
             )
             result = config.openmc_runner(
@@ -283,6 +295,14 @@ def run_picard_coupling(
         child_dir = Path(record.job_dir) if record.job_dir is not None else Path(config.jobs_root) / child_id
         tally_summary = json.loads((child_dir / "tally_summary.json").read_text(encoding="utf-8"))
         result_summary = json.loads((child_dir / "result_summary.json").read_text(encoding="utf-8"))
+        child_prov_path = child_dir / "provenance.json"
+        if child_prov_path.is_file():
+            child_prov = json.loads(child_prov_path.read_text(encoding="utf-8"))
+            if child_prov.get("distributed_cell_feedback") is not None:
+                last_distributed_report = {
+                    "feedback_spatial_resolution": child_prov.get("feedback_spatial_resolution"),
+                    **dict(child_prov["distributed_cell_feedback"]),
+                }
         power = config.power_mapper(
             mesh,
             tally_summary,
@@ -342,6 +362,19 @@ def run_picard_coupling(
             float(omega_info["omega"]),
         )
         temperature_overrides = relaxed_T
+        proposed_distributed = build_distributed_feedback_payload(
+            design=config.design_snapshot,
+            mesh=mesh,
+            th_result=th_result,
+            pressure_MPa=pressure_MPa,
+            material_fallback=mapped,
+            structure_temperature_K=config.th_inputs.structure_temperature_K,
+        )
+        distributed_feedback = apply_under_relaxation_to_payload(
+            distributed_feedback,
+            proposed_distributed,
+            float(omega_info["omega"]),
+        )
 
         power_change = None
         fuel_dT = None
@@ -402,6 +435,7 @@ def run_picard_coupling(
                 gravity=gravity,
                 omega_log=omega_log,
                 last_map=mapped,
+                last_distributed_report=last_distributed_report,
                 th_summary=last_th_summary,
                 keff=last_keff,
             )
@@ -437,6 +471,7 @@ def run_picard_coupling(
         gravity=gravity,
         omega_log=omega_log,
         last_map=last_map,
+        last_distributed_report=last_distributed_report,
         th_summary=last_th_summary,
         keff=last_keff,
     )
@@ -469,6 +504,7 @@ def _coupling_summary(
     gravity: tuple[float, ...],
     omega_log: list[dict[str, Any]],
     last_map: Mapping[str, Any] | None,
+    last_distributed_report: Mapping[str, Any] | None,
     th_summary: Mapping[str, Any] | None,
     keff: Mapping[str, float] | None,
 ) -> dict[str, Any]:
@@ -520,10 +556,17 @@ def _coupling_summary(
             "temperature_overrides_K": last_map["temperature_overrides_K"],
             "densities": last_map["densities"],
             "mapping": last_map["mapping"],
+            "mapping_note": last_map.get("mapping_note"),
+            "role": "per_material_fallback_only",
         },
         "keff": None if keff is None else dict(keff),
         "accuracy_tier": config.eigenvalue.accuracy_tier,
         "live_openmc_only": True,
         "precomputed_tables": False,
     }
+    if last_distributed_report is not None:
+        payload["distributed_cell_feedback"] = dict(last_distributed_report)
+        spatial = last_distributed_report.get("feedback_spatial_resolution")
+        if spatial is not None:
+            payload["feedback_spatial_resolution"] = spatial
     return payload

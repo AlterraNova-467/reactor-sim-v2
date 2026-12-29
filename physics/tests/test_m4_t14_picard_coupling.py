@@ -9,12 +9,18 @@ from types import SimpleNamespace
 from typing import Any
 
 import jsonschema
+import openmc
 import pytest
 
 from physics.coupling.criteria import load_picard_criteria
+from physics.coupling.distributed import (
+    apply_distributed_cell_feedback,
+    build_distributed_feedback_payload,
+)
 from physics.coupling.feedback import (
     apply_under_relaxation,
     detect_sign_flip_oscillation,
+    map_th_temperatures_to_materials,
     select_under_relaxation_omega,
 )
 from physics.coupling.picard import PicardConfig, run_picard_coupling
@@ -24,12 +30,17 @@ from physics.coupling.temperature import (
     inspect_wmp_availability,
     resolve_temperature_treatment,
 )
+from physics.geometry.archetypes import register_builtin_archetypes
+from physics.geometry.registry import DEFAULT_REGISTRY
+from physics.geometry.subparts import SubPartLibrary
 from physics.neutronics.runner import EigenvalueRunConfig, EigenvalueRunResult
+from physics.neutronics.tallies import _resolve_instance_xy_cm
 from physics.tests.test_m4_t05_forced_convection import _power_field
 from physics.tests.test_m4_t13_th_solver import (
     _two_pin_square_design,
     _water_inputs,
 )
+from physics.thermal_hydraulics.mesh import build_th_mesh
 from physics.thermal_hydraulics.solver import (
     ChannelSolveRecord,
     FullCoreTHResult,
@@ -446,6 +457,127 @@ def test_t09_unvalidated_flag_propagates_to_coupled_result(tmp_path: Path) -> No
     not os.environ.get("OPENMC_CROSS_SECTIONS"),
     reason="live OpenMC verification requires OPENMC_CROSS_SECTIONS",
 )
+def _two_pin_geometry() -> openmc.Geometry:
+    register_builtin_archetypes()
+    design = _two_pin_square_design()
+    materials = {
+        "fuel.uo2": openmc.Material(name="fuel.uo2"),
+        "clad.zircaloy_4": openmc.Material(name="clad.zircaloy_4"),
+        "coolant.h2o": openmc.Material(name="coolant.h2o"),
+        "coolant.helium": openmc.Material(name="coolant.helium"),
+    }
+    subparts = SubPartLibrary.from_design_dict(
+        {"hierarchy": {"sub_parts": design["sub_parts"]}}
+    )
+    arch = DEFAULT_REGISTRY.get(design["archetype"])
+    config = dict(design["archetype_config"])
+    config["boundary_type"] = "vacuum"
+    return arch.build_openmc_geometry(config, subparts, materials)
+
+
+def _channel_temperatures_from_stub(mesh, th_result) -> dict[str, dict[str, float]]:
+    out: dict[str, dict[str, float]] = {}
+    for rec in th_result.channels:
+        fuel = [float(c["T_fuel_K"]) for c in rec.cells]
+        clad = [float(c["T_clad_outer_K"]) for c in rec.cells]
+        cool = [float(c["T_coolant_K"]) for c in rec.cells]
+        out[rec.channel_id] = {
+            "fuel": sum(fuel) / len(fuel),
+            "clad": sum(clad) / len(clad),
+            "coolant": sum(cool) / len(cool),
+        }
+    del mesh
+    return out
+
+
+def test_distributed_cell_temperatures_follow_instance_path_order() -> None:
+    design = _two_pin_square_design()
+    mesh = build_th_mesh(design, axial_zones=2)
+    power = _power_field(mesh, {c.channel_id: 20.0e3 for c in mesh.columns})
+    th_result = _stub_th_solver(mesh, power, _water_inputs())
+    # Distinct pin temperatures so instance order is observable.
+    columns = list(mesh.columns)
+    assert len(columns) == 2
+    for rec in th_result.channels:
+        scale = 1.0 if rec.channel_id == columns[0].channel_id else 1.2
+        for cell in rec.cells:
+            cell["T_fuel_K"] = 800.0 * scale
+            cell["T_clad_outer_K"] = 600.0 * scale
+            cell["T_coolant_K"] = 560.0 * scale
+    treatment = {
+        "settings_temperature": {"range": (250.0, 2500.0)},
+        "temperature_range_K": (250.0, 2500.0),
+    }
+    mapped = map_th_temperatures_to_materials(
+        design=design,
+        mesh=mesh,
+        th_result=th_result,
+        treatment=treatment,
+        pressure_MPa=15.5,
+    )
+    payload = build_distributed_feedback_payload(
+        design=design,
+        mesh=mesh,
+        th_result=th_result,
+        pressure_MPa=15.5,
+        material_fallback=mapped,
+    )
+    geometry = _two_pin_geometry()
+    report = apply_distributed_cell_feedback(geometry, payload)
+    assert report["per_instance_temperature"] is True
+    assert report["per_instance_density"] is True
+    assert report["feedback_spatial_resolution"] == (
+        "per_instance_radial; axial_limited_to_existing_cell_discretization"
+    )
+
+    geometry.determine_paths()
+    cells = geometry.get_all_cells()
+    lattices = geometry.get_all_lattices()
+    expected = _channel_temperatures_from_stub(mesh, th_result)
+    fuel_cells = [
+        cell
+        for cell in cells.values()
+        if isinstance(cell.fill, openmc.Material) and cell.fill.name == "fuel.uo2"
+    ]
+    assert fuel_cells
+    fuel = fuel_cells[0]
+    assert fuel.num_instances == 2
+    assert isinstance(fuel.temperature, list)
+    assert len(fuel.temperature) == fuel.num_instances
+    assert isinstance(fuel.density, list)
+    assert len(fuel.density) == fuel.num_instances
+
+    columns_by_xy = {(round(c.x_cm, 4), round(c.y_cm, 4)): c.channel_id for c in mesh.columns}
+    observed_order: list[str] = []
+    for inst in range(fuel.num_instances):
+        x_cm, y_cm = _resolve_instance_xy_cm(fuel.paths[inst], cells, lattices)
+        channel_id = None
+        for (cx, cy), cid in columns_by_xy.items():
+            if abs(cx - x_cm) <= 1.0e-4 and abs(cy - y_cm) <= 1.0e-4:
+                channel_id = cid
+                break
+        assert channel_id is not None
+        observed_order.append(channel_id)
+        assert fuel.temperature[inst] == pytest.approx(expected[channel_id]["fuel"])
+    assert observed_order[0] != observed_order[1]
+    assert fuel.temperature[0] != pytest.approx(fuel.temperature[1])
+
+    # The assigned list must follow cell.paths order, not a sorted channel order.
+    path_channel_ids = []
+    for inst in range(fuel.num_instances):
+        x_cm, y_cm = _resolve_instance_xy_cm(fuel.paths[inst], cells, lattices)
+        match = min(
+            mesh.columns,
+            key=lambda col: (col.x_cm - x_cm) ** 2 + (col.y_cm - y_cm) ** 2,
+        )
+        path_channel_ids.append(match.channel_id)
+    assert path_channel_ids == observed_order
+
+
+@pytest.mark.skipif(
+    not os.environ.get("OPENMC_CROSS_SECTIONS"),
+    reason="live OpenMC verification requires OPENMC_CROSS_SECTIONS",
+)
 def test_live_openmc_picard_coupling_small(tmp_path: Path) -> None:
     xs = Path(os.environ["OPENMC_CROSS_SECTIONS"])
     if not xs.is_file():
@@ -476,3 +608,24 @@ def test_live_openmc_picard_coupling_small(tmp_path: Path) -> None:
     if not result.converged:
         assert result.verified is False
         assert "iteration cap" in result.verified_reason
+    last_child = result.history[-1]["child_run_id"]
+    xml_dir = tmp_path / "jobs" / last_child / "openmc_xml"
+    materials = openmc.Materials.from_xml(str(xml_dir / "materials.xml"))
+    geometry = openmc.Geometry.from_xml(path=str(xml_dir / "geometry.xml"), materials=materials)
+    geometry.determine_paths()
+    distributed = [
+        cell
+        for cell in geometry.get_all_cells().values()
+        if cell.fill_type in ("material", "distribmat") and int(cell.num_instances) > 1
+    ]
+    assert distributed
+    checked = False
+    for cell in distributed:
+        if cell.temperature is None:
+            continue
+        assert isinstance(cell.temperature, list)
+        assert len(cell.temperature) == int(cell.num_instances)
+        checked = True
+        break
+    assert checked
+    assert result.coupling_summary.get("feedback_spatial_resolution")

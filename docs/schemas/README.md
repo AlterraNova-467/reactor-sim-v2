@@ -32,7 +32,7 @@ Formal JSON Schema files, Draft 2020-12, for the design file, the immutable per-
 7. `accuracy_tier` is `screening` or `verification`, matching the two-tier accuracy rule in Section 2.5.
 8. The six reactivity coefficients use the keys `fuel_doppler`, `moderator_temperature`, `coolant_void`, `reflector_worth`, `control_worth`, and `shutdown_margin`, each with `value` and `std_dev`.
 9. `th_summary` contents are fixed in M4-T13: accuracy tier, temperature fields, margins, usability flags and provenance. Provenance records the normalized gravity direction and channel inclination from vertical. `power_conversion` remains an object that rejects nulls until its M4 ticket. Nulls stay forbidden.
-10. `coupling_summary` contents are fixed in M4-T14: convergence flag, approved iteration cap, iteration history, Picard criteria and temperature-treatment provenance (`wmp_active`, `temperature_method`, nuclear data library).
+10. `coupling_summary` contents are fixed in M4-T14: convergence flag, approved iteration cap, iteration history, Picard criteria and temperature-treatment provenance (`wmp_active`, `temperature_method`, nuclear data library). After TH feedback is applied, provenance records `feedback_spatial_resolution` for the OpenMC distributed-cell temperature and density lists.
 
 ## Validation
 
