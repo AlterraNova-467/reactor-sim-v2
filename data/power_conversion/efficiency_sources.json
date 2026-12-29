@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "record_id": "power_conversion_efficiency_sources",
+  "record_type": "power_conversion_efficiency_sources",
+  "ticket": "M4-T17",
+  "date_added": "2026-12-29",
+  "source_citation": "Balje, O.E., Turbomachines: A Guide to Design, Selection and Theory (n_s-d_s diagrams); ASME PTC 6, Steam Turbines; Dostal, V., Driscoll, M.J. and Hejzlar, P. (2004), A Supercritical Carbon Dioxide Cycle for Next Generation Nuclear Reactors, MIT-ANP-TR-100",
+  "source_page_or_table": "Nuclear engineer pre-M4 sign-off item 20; POWER-CONVERSION-COMPONENTS",
+  "default_efficiencies_allowed": false,
+  "sources": [
+    {
+      "source_id": "balje_ns_ds",
+      "name": "Balje n_s-d_s turbomachinery diagrams",
+      "status": "source_coefficients_unavailable",
+      "reason": "Balje n_s-d_s diagram ordinates and efficiency maps were not retrieved and verified. Evaluation refuses. Explicit cited design inputs remain permitted.",
+      "source_citation": "Balje, O.E., Turbomachines: A Guide to Design, Selection and Theory",
+      "source_page_or_table": "n_s-d_s diagrams; pages not retrieved",
+      "date_added": "2026-12-29"
+    },
+    {
+      "source_id": "asme_ptc_6",
+      "name": "ASME PTC 6 Steam Turbines",
+      "status": "source_coefficients_unavailable",
+      "reason": "ASME PTC 6 performance-test corrections and efficiency values were not retrieved and verified. Evaluation refuses. Explicit cited design inputs remain permitted.",
+      "source_citation": "ASME PTC 6, Steam Turbines",
+      "source_page_or_table": "standard text not retrieved",
+      "date_added": "2026-12-29"
+    },
+    {
+      "source_id": "dostal_2004_mit_sco2",
+      "name": "Dostal 2004 MIT sCO2 report",
+      "status": "source_coefficients_unavailable",
+      "reason": "Dostal, Driscoll and Hejzlar (2004) MIT-ANP-TR-100 component efficiency tables were not retrieved and verified in this ticket. Evaluation refuses. Explicit cited design inputs remain permitted.",
+      "source_citation": "Dostal, V., Driscoll, M.J. and Hejzlar, P. (2004), A Supercritical Carbon Dioxide Cycle for Next Generation Nuclear Reactors, MIT-ANP-TR-100",
+      "source_page_or_table": "MIT-ANP-TR-100 tables not retrieved",
+      "date_added": "2026-12-29"
+    },
+    {
+      "source_id": "explicit_cited_design_input",
+      "name": "Explicit cited design input",
+      "status": "available",
+      "reason": "A user- or design-supplied efficiency or loss is accepted only when the numeric value and a citation or Unverified/Extrapolated tag are both present.",
+      "source_citation": "Reactor Sim v2 Builder's Instructions Rev 5 Sections 0.2 and 2.7; POWER-CONVERSION-COMPONENTS",
+      "source_page_or_table": "docs/M4_Correlation_Approval_Record.md item 20",
+      "date_added": "2026-12-29"
+    }
+  ]
+}

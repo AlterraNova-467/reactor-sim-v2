@@ -658,7 +658,7 @@
     },
     "power_conversion": {
       "type": "object",
-      "description": "MWt and net MWe results (Section 2.7). M4-T16 writes calculated max_operating and max_safe bounds. Each bound carries an explanatory note. User-supplied MWt values are rejected.",
+      "description": "MWt and net MWe results (Section 2.7). M4-T16 writes calculated max_operating and max_safe bounds. M4-T17 writes cycle, working fluid, gross and net MWe, component state table and balance residuals. User-supplied MWt values are rejected.",
       "properties": {
         "correlation_id": {
           "type": "string"
@@ -684,6 +684,36 @@
         },
         "user_mwt_override_accepted": {
           "type": "boolean"
+        },
+        "thermodynamic_cycle": {
+          "type": "string"
+        },
+        "working_fluid": {
+          "type": "string"
+        },
+        "gross_MWe": {
+          "type": "number"
+        },
+        "net_MWe": {
+          "type": "number"
+        },
+        "thermal_efficiency_net": {
+          "type": "number"
+        },
+        "components": {
+          "type": "array"
+        },
+        "state_table": {
+          "type": "array"
+        },
+        "balances": {
+          "type": "object"
+        },
+        "heat_sinks": {
+          "type": "array"
+        },
+        "losses": {
+          "type": "object"
         }
       },
       "additionalProperties": true
