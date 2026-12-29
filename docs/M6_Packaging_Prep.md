@@ -162,6 +162,11 @@ Hidden processes:
 - NSIS launches PowerShell with `-WindowStyle Hidden`
 - The end user is not asked to type conda, curl, or OpenMC commands
 
+Line endings:
+
+- `.gitattributes` sets `*.sh text eol=lf` so `installer/setup_wsl_env.sh` stays LF after a Windows checkout with `core.autocrlf=true`
+- `installer/bootstrap_wsl_openmc.ps1` copies `setup_wsl_env.sh` through `tr -d '\r'` into a WSL temp file before `bash` runs it, so a CRLF copy still executes
+
 Current runtime path note: the Tauri worker still launches `/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python`. The bootstrapper creates `$HOME/miniforge3/envs/reactor_sim_v2`, which matches that path on the lock host. Making the worker path host-independent is remaining M6 work in `src-tauri/src/**`, which this prep change does not touch.
 
 Nuclear data destination: `$HOME/reactor_sim_v2_data/nuclear_data`, matching the lock-host storage root `/home/drewm/reactor_sim_v2_data/nuclear_data/` when `HOME=/home/drewm`.

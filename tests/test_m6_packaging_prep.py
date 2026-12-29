@@ -8,6 +8,7 @@ import io
 import json
 import py_compile
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -120,6 +121,7 @@ def test_packaging_files_contain_zero_emojis() -> None:
         TAURI_CONF,
         DOCS_FILE,
         TEST_FILE,
+        REPO_ROOT / ".gitattributes",
         *REQUIRED_INSTALLER_FILES,
     ]
     for path in paths:
@@ -129,21 +131,31 @@ def test_packaging_files_contain_zero_emojis() -> None:
 
 
 def test_ruff_check_installer_and_this_test_file() -> None:
+    ruff_bin = shutil.which("ruff")
+    if ruff_bin is not None:
+        cmd = [ruff_bin, "check", str(INSTALLER_DIR), str(TEST_FILE)]
+    else:
+        cmd = [sys.executable, "-m", "ruff", "check", str(INSTALLER_DIR), str(TEST_FILE)]
     result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "ruff",
-            "check",
-            str(INSTALLER_DIR),
-            str(TEST_FILE),
-        ],
+        cmd,
         check=False,
         capture_output=True,
         text=True,
         cwd=str(REPO_ROOT),
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_gitattributes_and_setup_script_enforce_lf_line_endings() -> None:
+    gitattributes = REPO_ROOT / ".gitattributes"
+    assert gitattributes.is_file(), "missing .gitattributes"
+    text = gitattributes.read_text(encoding="utf-8")
+    assert "*.sh text eol=lf" in text
+    setup_script = INSTALLER_DIR / "setup_wsl_env.sh"
+    raw = setup_script.read_bytes()
+    assert b"\r" not in raw, "installer/setup_wsl_env.sh contains CR bytes"
+    bootstrap = (INSTALLER_DIR / "bootstrap_wsl_openmc.ps1").read_text(encoding="utf-8")
+    assert "tr -d '\\r'" in bootstrap
 
 
 def test_fetch_nuclear_data_dry_run_reads_official_manifest(tmp_path: Path) -> None:

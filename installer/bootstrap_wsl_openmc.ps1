@@ -262,12 +262,20 @@ if ((Split-Path -Leaf $payloadRootWin) -eq "resources") {
 }
 $payloadRootWsl = Convert-ToWslPath $payloadRootWin
 
-$setupCmd = "export REACTOR_SIM_V2_BOOTSTRAP_LOG=`$HOME/reactor_sim_v2_bootstrap.log; "
+# Normalize CRLF to LF before bash runs the script. A Windows checkout with
+# core.autocrlf=true can rewrite installer/setup_wsl_env.sh even when Git
+# attributes request LF. Copy through tr -d '\r' into a WSL temp file so an
+# end-user install never fails on pipefail\r or $'{\r' syntax errors.
+$setupArgs = "--repo-root '$payloadRootWsl'"
 if ($DryRun) {
-    $setupCmd += "bash '$setupWsl' --dry-run --repo-root '$payloadRootWsl'"
-} else {
-    $setupCmd += "bash '$setupWsl' --repo-root '$payloadRootWsl'"
+    $setupArgs = "--dry-run $setupArgs"
 }
+$setupCmd = "export REACTOR_SIM_V2_BOOTSTRAP_LOG=`$HOME/reactor_sim_v2_bootstrap.log; "
+$setupCmd += "tmp=`$(mktemp); "
+$setupCmd += "tr -d '\r' < '$setupWsl' > `"`$tmp`"; "
+$setupCmd += "chmod +x `"`$tmp`"; "
+$setupCmd += "bash `"`$tmp`" $setupArgs; "
+$setupCmd += "status=`$?; rm -f `"`$tmp`"; exit `$status"
 $setupCode = Invoke-WslBash -Distro $distro -BashCommand $setupCmd
 if ($setupCode -ne 0) {
     Fail-Bootstrap "setup_wsl_env.sh failed with exit code $setupCode"

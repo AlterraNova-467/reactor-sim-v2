@@ -1,0 +1,4 @@
+# Keep POSIX shell scripts LF so WSL bash can execute them after a Windows
+# checkout with core.autocrlf=true.
+*.sh text eol=lf
+installer/setup_wsl_env.sh text eol=lf
