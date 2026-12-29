@@ -1,4 +1,5 @@
 use std::process::{Child, Command, Stdio};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 #[cfg(target_os = "windows")]

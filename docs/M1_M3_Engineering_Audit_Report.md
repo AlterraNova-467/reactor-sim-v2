@@ -33,7 +33,7 @@ Out of scope by instruction: `frontend/**`, M5 UI, `src-tauri/tauri.conf.json`, 
 
 - File: `src-tauri/src/solver_runner/supervisor.rs`
 - Root cause: children inherited the parent process group, so `kill -TERM -<pid>` did not address a private group. After the parent was killed, descendants were reparented and kept running. Separately, procps-ng `/usr/bin/kill -TERM -<pid>` returns success without signalling the group unless `--` ends option parsing. `Drop` also skipped tree termination.
-- Fix: spawn Unix children with `process_group(0)`; signal the group with `kill -<SIG> -- -<pid>`; send `TERM`, wait, then `KILL`; `Drop` terminates the tree. After a child has already been reaped, termination does not signal a possibly reused PID.
+- Fix: spawn Unix children with `process_group(0)`; signal the group with `kill -<SIG> -- -<pid>`; send `TERM`, wait, then `KILL`; `Drop` terminates the tree. After a child has already been reaped, termination does not signal a possibly reused PID. `use std::time::{Duration, Instant}` is gated with `#[cfg(unix)]` because those types are used only by the Unix wait loop.
 - Regression test: `src-tauri/tests/solver_runner.rs` `solver_runner_terminates_long_running_process_tree` asserts no descendant matching a unique marker remains.
 
 ### B3. WSL2 kill walked only direct children
