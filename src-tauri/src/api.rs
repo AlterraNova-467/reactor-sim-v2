@@ -28,7 +28,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/runs/{run_id}/resume", post(post_resume_run))
         .route("/api/v1/runs/{run_id}/cancel", post(post_cancel_run))
         .route("/api/v1/runs/{run_id}/events", get(ws_run_events))
-        .route("/api/v1/runs/{run_id}/events/snapshot", get(get_run_events_snapshot))
+        .route(
+            "/api/v1/runs/{run_id}/events/snapshot",
+            get(get_run_events_snapshot),
+        )
         .route("/api/v1/runs/{run_id}/progress", get(get_run_progress))
         .route("/api/v1/runs/{run_id}/result", get(get_run_result))
         .route("/api/v1/runs/{run_id}/plots", get(get_run_plots))
@@ -152,7 +155,8 @@ async fn stream_events_jsonl(
                 let line = lines[sent_lines];
                 sent_lines += 1;
                 if let Ok(event) = parse_event_line(line) {
-                    let encoded = serde_json::to_string(&event).unwrap_or_else(|_| line.to_string());
+                    let encoded =
+                        serde_json::to_string(&event).unwrap_or_else(|_| line.to_string());
                     if socket.send(Message::Text(encoded.into())).await.is_err() {
                         return;
                     }
@@ -181,7 +185,9 @@ async fn stream_events_jsonl(
     }
 }
 // ---------------------------------------------------------------------------
-// M3-T23: live run progress, results and plot data
+// M3-T23 / M4-T19: live run progress, results and plot data.
+// M4 TH, decay heat, MWt bounds and power-conversion artifacts are included
+// in the same /result and /plots payloads when the job-folder files exist.
 // ---------------------------------------------------------------------------
 
 use crate::jobs::feedback::{self, FeedbackError, LocatedRun};

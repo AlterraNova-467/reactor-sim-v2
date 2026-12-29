@@ -1,10 +1,12 @@
-//! Live run feedback for M3-T23: progress, result and plot-data payloads.
+//! Live run feedback for M3-T23 and M4-T19: progress, result and plot-data payloads.
 //!
 //! Progress is derived strictly from the structured records in
 //! <job_dir>/events.jsonl (never from worker.log or raw solver stdout).
-//! Result payloads read result_summary.json, tally_summary.json and provenance.json.
-//! Plot-data payloads expose the five M3 plot series in a renderer-independent form
-//! that the frontend turns into SVG (and, through the SVG, PNG) exports.
+//! Result payloads read result_summary.json, tally_summary.json and provenance.json,
+//! then attach M4 job-folder artifacts (th_summary, decay heat, MWt bounds,
+//! power conversion) when those files or nested result_summary objects exist.
+//! Plot-data payloads expose the M3 plot series and the M4 temperature-profile,
+//! safety-margin, decay-heat and coupling-history series.
 //! Cancelled runs never return result or plot payloads.
 
 use chrono::{DateTime, FixedOffset};
@@ -23,17 +25,25 @@ pub const PLOT_SHANNON_ENTROPY_BY_BATCH: &str = "shannon_entropy_by_batch";
 pub const PLOT_POWER_PROFILES: &str = "power_profiles";
 pub const PLOT_FLUX_SPECTRUM: &str = "flux_spectrum";
 pub const PLOT_CONTROL_WORTH_CURVES: &str = "control_worth_curves";
+pub const PLOT_TEMPERATURE_PROFILES: &str = "temperature_profiles";
+pub const PLOT_SAFETY_MARGINS: &str = "safety_margins";
+pub const PLOT_DECAY_HEAT_CURVES: &str = "decay_heat_curves";
+pub const PLOT_COUPLING_ITERATION_HISTORY: &str = "coupling_iteration_history";
 
-pub const PLOT_IDS: [&str; 5] = [
+pub const PLOT_IDS: [&str; 9] = [
     PLOT_KEFF_BY_BATCH,
     PLOT_SHANNON_ENTROPY_BY_BATCH,
     PLOT_POWER_PROFILES,
     PLOT_FLUX_SPECTRUM,
     PLOT_CONTROL_WORTH_CURVES,
+    PLOT_TEMPERATURE_PROFILES,
+    PLOT_SAFETY_MARGINS,
+    PLOT_DECAY_HEAT_CURVES,
+    PLOT_COUPLING_ITERATION_HISTORY,
 ];
 
 /// Result and plot files that a cancellation must remove (partial or stale outputs).
-pub const CANCELLABLE_OUTPUT_FILES: [&str; 17] = [
+pub const CANCELLABLE_OUTPUT_FILES: [&str; 24] = [
     "result_summary.json",
     "tally_summary.json",
     "entropy_plot_data.json",
@@ -51,6 +61,13 @@ pub const CANCELLABLE_OUTPUT_FILES: [&str; 17] = [
     "moderation_optimizer_result.json",
     "reflector_optimizer_result.json",
     "sensitivity_sweep_result.json",
+    "th_summary.json",
+    "th_plot_data.json",
+    "decay_heat_result.json",
+    "decay_heat_plot_data.json",
+    "mwt_bounds_result.json",
+    "power_conversion_result.json",
+    "power_conversion_plot_data.json",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,7 +155,10 @@ pub fn locate_on_disk(jobs_root: &Path, run_id: &str) -> Result<LocatedRun, Feed
     }
     let job_dir = jobs_root.join(run_id);
     if !job_dir.is_dir() {
-        return Err(FeedbackError::NotFound(format!("run not found: {}", run_id)));
+        return Err(FeedbackError::NotFound(format!(
+            "run not found: {}",
+            run_id
+        )));
     }
     Ok(LocatedRun {
         run_id: run_id.to_string(),
@@ -147,12 +167,13 @@ pub fn locate_on_disk(jobs_root: &Path, run_id: &str) -> Result<LocatedRun, Feed
     })
 }
 
-fn read_json_if_exists(path: &Path) -> Result<Option<Value>, FeedbackError> {
+pub(crate) fn read_json_if_exists(path: &Path) -> Result<Option<Value>, FeedbackError> {
     if !path.exists() {
         return Ok(None);
     }
-    let raw = std::fs::read_to_string(path)
-        .map_err(|e| FeedbackError::ReadFailure(format!("failed to read {}: {}", path.display(), e)))?;
+    let raw = std::fs::read_to_string(path).map_err(|e| {
+        FeedbackError::ReadFailure(format!("failed to read {}: {}", path.display(), e))
+    })?;
     let value: Value = serde_json::from_str(&raw).map_err(|e| {
         FeedbackError::ReadFailure(format!("invalid JSON in {}: {}", path.display(), e))
     })?;
@@ -281,7 +302,9 @@ pub struct RunProgress {
 }
 
 fn status_label(status: Option<RunLifecycleState>) -> Option<String> {
-    status.and_then(|s| serde_json::to_value(s).ok()).and_then(|v| v.as_str().map(|s| s.to_string()))
+    status
+        .and_then(|s| serde_json::to_value(s).ok())
+        .and_then(|v| v.as_str().map(|s| s.to_string()))
 }
 
 fn infer_status_from_events(events: &[WorkerEvent], cancelled: bool) -> String {
@@ -376,7 +399,8 @@ pub fn build_progress(
         } else if let Some(b) = payload_u64(ev, "completed_batches") {
             current_batch = Some(b);
         }
-        if let Some(t) = payload_u64(ev, "total_batches").or_else(|| payload_u64(ev, "target_batches"))
+        if let Some(t) =
+            payload_u64(ev, "total_batches").or_else(|| payload_u64(ev, "target_batches"))
         {
             total_batches = Some(t);
         }
@@ -441,7 +465,8 @@ pub fn build_progress(
         Some(secs.max(0.0))
     });
 
-    let status = status_label(run.status).unwrap_or_else(|| infer_status_from_events(&events, cancelled));
+    let status =
+        status_label(run.status).unwrap_or_else(|| infer_status_from_events(&events, cancelled));
     let terminal = cancelled || matches!(status.as_str(), "completed" | "failed" | "cancelled");
 
     let eta_s = if terminal {
@@ -518,14 +543,16 @@ fn verified_parts(summary: &Value) -> (Option<bool>, Option<String>) {
     match summary.get("verified") {
         Some(Value::Object(o)) => (
             o.get("value").and_then(|v| v.as_bool()),
-            o.get("reason").and_then(|v| v.as_str()).map(|s| s.to_string()),
+            o.get("reason")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string()),
         ),
         Some(Value::Bool(b)) => (Some(*b), None),
         _ => (None, None),
     }
 }
 
-fn insert_opt(obj: &mut Map<String, Value>, key: &str, value: Option<Value>) {
+pub(crate) fn insert_opt(obj: &mut Map<String, Value>, key: &str, value: Option<Value>) {
     if let Some(v) = value {
         if !v.is_null() {
             obj.insert(key.to_string(), v);
@@ -544,10 +571,11 @@ pub fn build_result(run: &LocatedRun) -> Result<Value, FeedbackError> {
     let summary = read_json_if_exists(&summary_path)?;
     let parent_results = collect_parent_results(&run.job_dir)?;
 
+    let m4_present = crate::jobs::m4_results::m4_artifacts_present(&run.job_dir)?;
     let summary = match summary {
         Some(s) => s,
         None => {
-            if parent_results.is_empty() {
+            if parent_results.is_empty() && !m4_present {
                 return Err(FeedbackError::NotReady(format!(
                     "result_summary.json is not available yet for run {}",
                     run.run_id
@@ -564,9 +592,19 @@ pub fn build_result(run: &LocatedRun) -> Result<Value, FeedbackError> {
     let mut out = Map::new();
     out.insert("run_id".to_string(), Value::from(run.run_id.clone()));
     let status = status_label(run.status)
-        .or_else(|| summary.get("status").and_then(|v| v.as_str()).map(|s| s.to_string()))
+        .or_else(|| {
+            summary
+                .get("status")
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+        })
         .unwrap_or_else(|| infer_status_from_events(&events, false));
     out.insert("status".to_string(), Value::from(status));
+    let summary_for_m4 = if summary.is_null() {
+        None
+    } else {
+        Some(summary.clone())
+    };
 
     if !summary.is_null() {
         let (verified, verified_reason) = verified_parts(&summary);
@@ -583,8 +621,16 @@ pub fn build_result(run: &LocatedRun) -> Result<Value, FeedbackError> {
                 })
                 .map(Value::from),
         );
-        insert_opt(&mut out, "accuracy_tier", summary.get("accuracy_tier").cloned());
-        insert_opt(&mut out, "failure_reason", summary.get("failure_reason").cloned());
+        insert_opt(
+            &mut out,
+            "accuracy_tier",
+            summary.get("accuracy_tier").cloned(),
+        );
+        insert_opt(
+            &mut out,
+            "failure_reason",
+            summary.get("failure_reason").cloned(),
+        );
 
         if let Some(k) = summary.get("keff") {
             let mean = k.get("mean").and_then(|v| v.as_f64());
@@ -605,8 +651,16 @@ pub fn build_result(run: &LocatedRun) -> Result<Value, FeedbackError> {
                 );
             }
         }
-        insert_opt(&mut out, "peaking_factors", summary.get("peaking_factors").cloned());
-        insert_opt(&mut out, "shannon_entropy", summary.get("shannon_entropy").cloned());
+        insert_opt(
+            &mut out,
+            "peaking_factors",
+            summary.get("peaking_factors").cloned(),
+        );
+        insert_opt(
+            &mut out,
+            "shannon_entropy",
+            summary.get("shannon_entropy").cloned(),
+        );
         insert_opt(
             &mut out,
             "embedded_provenance",
@@ -649,8 +703,17 @@ pub fn build_result(run: &LocatedRun) -> Result<Value, FeedbackError> {
     out.insert("warnings".to_string(), Value::Array(warnings));
 
     if !parent_results.is_empty() {
-        out.insert("multi_run_results".to_string(), Value::Object(parent_results));
+        out.insert(
+            "multi_run_results".to_string(),
+            Value::Object(parent_results),
+        );
     }
+
+    crate::jobs::m4_results::attach_m4_result_fields(
+        &run.job_dir,
+        summary_for_m4.as_ref(),
+        &mut out,
+    )?;
 
     Ok(Value::Object(out))
 }
@@ -658,7 +721,10 @@ pub fn build_result(run: &LocatedRun) -> Result<Value, FeedbackError> {
 const PARENT_RESULT_FILES: [(&str, &str); 8] = [
     ("control_sweep", "control_sweep_result.json"),
     ("coefficients", "coefficients_result.json"),
-    ("two_library_sensitivity", "two_library_sensitivity_result.json"),
+    (
+        "two_library_sensitivity",
+        "two_library_sensitivity_result.json",
+    ),
     ("shielding_dose", "shielding_dose_result.json"),
     ("criticality_search", "criticality_search_result.json"),
     ("moderation_optimizer", "moderation_optimizer_result.json"),
@@ -676,21 +742,32 @@ fn collect_parent_results(job_dir: &Path) -> Result<Map<String, Value>, Feedback
     Ok(out)
 }
 
-fn series_unavailable(reason: &str) -> Value {
+pub(crate) fn series_unavailable(reason: &str) -> Value {
     json!({ "available": false, "reason": reason })
 }
 
 fn keff_by_batch_series(events: &[WorkerEvent]) -> Value {
     let mut points = Vec::new();
-    for ev in events.iter().filter(|e| e.event_type == EventType::BatchUpdate) {
+    for ev in events
+        .iter()
+        .filter(|e| e.event_type == EventType::BatchUpdate)
+    {
         let Some(batch) = payload_u64(ev, "batch") else {
             continue;
         };
         let mut p = Map::new();
         p.insert("batch".to_string(), Value::from(batch));
-        insert_opt(&mut p, "k_generation", ev.payload.get("k_generation").cloned());
+        insert_opt(
+            &mut p,
+            "k_generation",
+            ev.payload.get("k_generation").cloned(),
+        );
         insert_opt(&mut p, "keff_mean", ev.payload.get("keff_mean").cloned());
-        insert_opt(&mut p, "keff_std_dev", ev.payload.get("keff_std_dev").cloned());
+        insert_opt(
+            &mut p,
+            "keff_std_dev",
+            ev.payload.get("keff_std_dev").cloned(),
+        );
         if let Some(inactive_flag) = ev.payload.get("inactive") {
             p.insert("inactive".to_string(), inactive_flag.clone());
         }
@@ -739,7 +816,10 @@ fn entropy_series(
             s.insert("available".to_string(), Value::from(true));
             s.insert("source".to_string(), Value::from("result_summary.json"));
             s.insert("batches".to_string(), Value::Array(batches));
-            s.insert("entropy_float64".to_string(), Value::Array(per_batch.clone()));
+            s.insert(
+                "entropy_float64".to_string(),
+                Value::Array(per_batch.clone()),
+            );
             insert_opt(
                 &mut s,
                 "source_converged",
@@ -756,7 +836,10 @@ fn entropy_series(
     }
     let mut batches = Vec::new();
     let mut entropy = Vec::new();
-    for ev in events.iter().filter(|e| e.event_type == EventType::EntropyUpdate) {
+    for ev in events
+        .iter()
+        .filter(|e| e.event_type == EventType::EntropyUpdate)
+    {
         if let (Some(b), Some(h)) = (payload_u64(ev, "batch"), payload_f64(ev, "shannon_entropy")) {
             batches.push(Value::from(b));
             entropy.push(Value::from(h));
@@ -794,32 +877,66 @@ fn power_profiles_series(tally: Option<&Value>) -> Value {
     s.insert("available".to_string(), Value::from(true));
     s.insert("source".to_string(), Value::from("tally_summary.json"));
     if let Some(r) = radial {
-        let rings = r.get("rings").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+        let rings = r
+            .get("rings")
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
         let mut rr = Map::new();
         insert_opt(&mut rr, "unit", r.get("unit").cloned());
         rr.insert(
             "r_center_cm".to_string(),
-            Value::Array(rings.iter().filter_map(|x| x.get("r_center_cm").cloned()).collect()),
+            Value::Array(
+                rings
+                    .iter()
+                    .filter_map(|x| x.get("r_center_cm").cloned())
+                    .collect(),
+            ),
         );
         rr.insert(
             "r_inner_cm".to_string(),
-            Value::Array(rings.iter().filter_map(|x| x.get("r_inner_cm").cloned()).collect()),
+            Value::Array(
+                rings
+                    .iter()
+                    .filter_map(|x| x.get("r_inner_cm").cloned())
+                    .collect(),
+            ),
         );
         rr.insert(
             "r_outer_cm".to_string(),
-            Value::Array(rings.iter().filter_map(|x| x.get("r_outer_cm").cloned()).collect()),
+            Value::Array(
+                rings
+                    .iter()
+                    .filter_map(|x| x.get("r_outer_cm").cloned())
+                    .collect(),
+            ),
         );
         rr.insert(
             "mean_bin_power".to_string(),
-            Value::Array(rings.iter().filter_map(|x| x.get("mean_bin_power").cloned()).collect()),
+            Value::Array(
+                rings
+                    .iter()
+                    .filter_map(|x| x.get("mean_bin_power").cloned())
+                    .collect(),
+            ),
         );
         rr.insert(
             "std_dev".to_string(),
-            Value::Array(rings.iter().filter_map(|x| x.get("std_dev").cloned()).collect()),
+            Value::Array(
+                rings
+                    .iter()
+                    .filter_map(|x| x.get("std_dev").cloned())
+                    .collect(),
+            ),
         );
         rr.insert(
             "relative_power".to_string(),
-            Value::Array(rings.iter().filter_map(|x| x.get("relative_power").cloned()).collect()),
+            Value::Array(
+                rings
+                    .iter()
+                    .filter_map(|x| x.get("relative_power").cloned())
+                    .collect(),
+            ),
         );
         rr.insert(
             "relative_std_dev".to_string(),
@@ -887,7 +1004,10 @@ fn control_worth_series(job_dir: &Path) -> Result<Value, FeedbackError> {
             }
         }
     } else {
-        s.insert("source".to_string(), Value::from("control_sweep_result.json"));
+        s.insert(
+            "source".to_string(),
+            Value::from("control_sweep_result.json"),
+        );
     }
     if let Some(r) = result {
         if !s.contains_key("curves") {
@@ -932,7 +1052,10 @@ pub fn build_plot_data(run: &LocatedRun, plot_id: Option<&str>) -> Result<Value,
     let mut plots = Map::new();
     let wanted = |id: &str| plot_id.map(|p| p == id).unwrap_or(true);
     if wanted(PLOT_KEFF_BY_BATCH) {
-        plots.insert(PLOT_KEFF_BY_BATCH.to_string(), keff_by_batch_series(&events));
+        plots.insert(
+            PLOT_KEFF_BY_BATCH.to_string(),
+            keff_by_batch_series(&events),
+        );
     }
     if wanted(PLOT_SHANNON_ENTROPY_BY_BATCH) {
         plots.insert(
@@ -947,7 +1070,10 @@ pub fn build_plot_data(run: &LocatedRun, plot_id: Option<&str>) -> Result<Value,
         );
     }
     if wanted(PLOT_FLUX_SPECTRUM) {
-        plots.insert(PLOT_FLUX_SPECTRUM.to_string(), flux_spectrum_series(tally.as_ref()));
+        plots.insert(
+            PLOT_FLUX_SPECTRUM.to_string(),
+            flux_spectrum_series(tally.as_ref()),
+        );
     }
     if wanted(PLOT_CONTROL_WORTH_CURVES) {
         plots.insert(
@@ -955,6 +1081,7 @@ pub fn build_plot_data(run: &LocatedRun, plot_id: Option<&str>) -> Result<Value,
             control_worth_series(&run.job_dir)?,
         );
     }
+    crate::jobs::m4_results::insert_m4_plot_series(&run.job_dir, plot_id, &mut plots)?;
 
     let mut out = Map::new();
     out.insert("run_id".to_string(), Value::from(run.run_id.clone()));
@@ -1007,4 +1134,3 @@ pub fn discard_cancelled_outputs(job_dir: &Path) -> Result<Vec<String>, String> 
     }
     Ok(removed)
 }
-

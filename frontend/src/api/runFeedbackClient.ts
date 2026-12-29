@@ -1,9 +1,10 @@
 /**
- * Typed clients for live run feedback (M3-T23): progress, structured events,
- * result payloads and plot data, over the localhost API or Tauri IPC.
+ * Typed clients for live run feedback (M3-T23, M4-T19): progress, structured
+ * events, result payloads and plot data, over the localhost API or Tauri IPC.
  *
- * These clients carry data only; the M5 run control page and viewer layout are
- * not built here.
+ * Result payloads include M4 th_summary, temperature fields, decay heat,
+ * cooling time, MWt bounds and net MWe when those job-folder artifacts exist.
+ * These clients carry data only; the M5 pages and viewer layout are not built here.
  */
 
 import { DEFAULT_LOCALHOST_API_BASE, isTauriRuntime } from "../backendClient";
@@ -21,7 +22,11 @@ export type PlotId =
   | "shannon_entropy_by_batch"
   | "power_profiles"
   | "flux_spectrum"
-  | "control_worth_curves";
+  | "control_worth_curves"
+  | "temperature_profiles"
+  | "safety_margins"
+  | "decay_heat_curves"
+  | "coupling_iteration_history";
 
 export const PLOT_IDS: readonly PlotId[] = [
   "keff_by_batch",
@@ -29,6 +34,10 @@ export const PLOT_IDS: readonly PlotId[] = [
   "power_profiles",
   "flux_spectrum",
   "control_worth_curves",
+  "temperature_profiles",
+  "safety_margins",
+  "decay_heat_curves",
+  "coupling_iteration_history",
 ];
 
 export interface KeffReading {
@@ -132,6 +141,56 @@ export interface RunResultPayload {
   };
   warnings: { ts_utc: string; stage: string; payload: Record<string, unknown> }[];
   multi_run_results?: Record<string, Record<string, unknown>>;
+  th_summary_available: boolean;
+  th_summary?: Record<string, unknown>;
+  th_summary_source?: string;
+  temperature_fields?: {
+    fuel?: unknown[];
+    clad?: unknown[];
+    coolant?: unknown[];
+    structure?: unknown[];
+  };
+  usable_for_final_margins?: boolean;
+  margin_usability_reasons?: string[];
+  unvalidated_loop_solver?: boolean;
+  validity_flags?: unknown[];
+  flags?: unknown[];
+  usable_for_final_margins_reason?: string;
+  out_of_validity_range?: boolean;
+  mdnbr?: number;
+  mcpr?: number;
+  margins?: Record<string, unknown>;
+  safety_margins?: Record<string, unknown>;
+  coupling_summary_available?: boolean;
+  coupling_summary?: Record<string, unknown>;
+  decay_heat_available: boolean;
+  decay_heat?: Record<string, unknown>;
+  decay_heat_source?: string;
+  decay_heat_flags?: unknown[];
+  decay_heat_usable_for_final_margins?: boolean;
+  cooling_time_s?: number;
+  mwt_bounds_available: boolean;
+  mwt_bounds?: Record<string, unknown>;
+  mwt_bounds_source?: string;
+  max_operating?: Record<string, unknown>;
+  max_safe?: Record<string, unknown>;
+  max_operating_mwt?: number;
+  max_safe_mwt?: number;
+  coupling_mode?: string;
+  max_operating_usable_for_final_margins?: boolean;
+  max_safe_usable_for_final_margins?: boolean;
+  max_operating_data_gaps?: unknown[];
+  max_safe_data_gaps?: unknown[];
+  power_conversion_available: boolean;
+  power_conversion?: Record<string, unknown>;
+  power_conversion_source?: string;
+  net_MWe?: number;
+  gross_MWe?: number;
+  thermal_efficiency_net?: number;
+  thermodynamic_cycle?: string;
+  working_fluid?: string;
+  power_conversion_usable_for_final_margins?: boolean;
+  power_conversion_flags?: unknown[];
 }
 
 export interface PlotSeriesBase {
@@ -237,6 +296,39 @@ export interface ControlWorthSeries extends PlotSeriesBase {
   shutdown_margin?: Record<string, unknown>;
 }
 
+export interface TemperatureProfilesSeries extends PlotSeriesBase {
+  axial_temperature_profiles?: unknown[];
+  radial_temperature_profiles?: unknown[];
+  radial_conduction_profiles?: unknown[];
+}
+
+export interface SafetyMarginsSeries extends PlotSeriesBase {
+  safety_margins?: Record<string, unknown>;
+  mdnbr?: number;
+  mcpr?: number;
+  margins?: Record<string, unknown>;
+  accuracy_tier?: string;
+  usable_for_final_margins?: boolean;
+  margin_usability_reasons?: string[];
+  unvalidated_loop_solver?: boolean;
+  validity_flags?: unknown[];
+}
+
+export interface DecayHeatCurvesSeries extends PlotSeriesBase {
+  decay_heat_curves?: Record<string, unknown> | unknown[];
+  curves?: unknown[];
+  cooling_times_s?: number[];
+  decay_heat_W?: number[];
+  cooling_time_s?: number;
+  usable_for_final_margins?: boolean;
+  flags?: unknown[];
+}
+
+export interface CouplingIterationHistorySeries extends PlotSeriesBase {
+  history?: unknown[];
+  series?: Record<string, unknown>;
+}
+
 export interface PlotDataPayload {
   run_id: string;
   status: RunStatus | string;
@@ -247,6 +339,10 @@ export interface PlotDataPayload {
     power_profiles?: PowerProfilesSeries;
     flux_spectrum?: FluxSpectrumSeries;
     control_worth_curves?: ControlWorthSeries;
+    temperature_profiles?: TemperatureProfilesSeries;
+    safety_margins?: SafetyMarginsSeries;
+    decay_heat_curves?: DecayHeatCurvesSeries;
+    coupling_iteration_history?: CouplingIterationHistorySeries;
   };
 }
 
