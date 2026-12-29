@@ -160,4 +160,12 @@ async fn pause_resume_cancel_discards_partial_results() {
     assert!(!job_dir.join("result_summary.json").exists());
     assert!(job_dir.join("input_design.json").exists());
     assert_eq!(run.run_id, "run-cancel-1");
+
+    let provenance: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(job_dir.join("provenance.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(provenance["execution_state"], "cancelled");
+    let events = std::fs::read_to_string(job_dir.join("events.jsonl")).unwrap();
+    assert!(events.contains("cancelled_by_user"));
 }

@@ -55,9 +55,10 @@ impl Wsl2SolverRunner {
             return;
         }
 
-        // Terminate the Linux worker process and any child processes it spawned inside WSL2.
+        // Terminate the Linux worker and every descendant inside WSL2. pkill -P
+        // only reaches direct children, so walk the tree before signalling.
         let kill_script = format!(
-            "pkill -TERM -P {pid} 2>/dev/null || true; kill -TERM {pid} 2>/dev/null || true; sleep 0.1; pkill -KILL -P {pid} 2>/dev/null || true; kill -KILL {pid} 2>/dev/null || true",
+            "kill_tree() {{ pid=\"$1\"; sig=\"$2\"; for child in $(pgrep -P \"$pid\" 2>/dev/null); do kill_tree \"$child\" \"$sig\"; done; kill \"-$sig\" \"$pid\" 2>/dev/null || true; }}; kill_tree {pid} TERM; sleep 0.1; kill_tree {pid} KILL",
             pid = linux_pid
         );
         let mut cmd = Command::new("wsl.exe");

@@ -76,9 +76,14 @@
       "type": "string",
       "enum": [
         "initialized",
-        "executed"
+        "running",
+        "paused",
+        "executed",
+        "completed",
+        "failed",
+        "cancelled"
       ],
-      "description": "initialized: the job folder exists and no solver execution has been recorded yet, so solver, version, library, seed, batches, and particles are absent (never null or placeholder); executed: all six are recorded."
+      "description": "initialized: the job folder exists and no solver execution has been recorded yet, so solver, version, library, seed, batches, and particles are absent (never null or placeholder); executed: all six are recorded. The serial job queue and Rust cancel path also persist running, paused, completed, failed, and cancelled."
     },
     "solver": {
       "type": "string",
@@ -176,6 +181,28 @@
       "format": "date-time",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
       "description": "RFC 3339 UTC timestamp ending in Z."
+    },
+    "updated_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "RFC 3339 UTC timestamp ending in Z, written when execution_state is updated after creation."
+    },
+    "parent_job_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Parent multi-run identifier recorded by the serial job queue."
+    },
+    "restarts_used": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Automatic worker restarts consumed for this run."
+    },
+    "failure_reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Explicit failure reason when execution_state is failed."
     },
     "toolchain_versions": {
       "type": "object",

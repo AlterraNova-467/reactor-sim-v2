@@ -1,6 +1,6 @@
 use reactor_sim_v2::jobs::{
     events::{parse_event_line, read_events_jsonl, EventType},
-    folder::JobFolder,
+    folder::{update_provenance_execution_state, JobFolder},
 };
 use serde_json::json;
 use std::fs;
@@ -156,5 +156,22 @@ fn job_folder_exports_provenance_for_schema_validation() {
         fs::write(export_dir.join("provenance.json"), raw.as_bytes()).expect("export provenance");
     }
 
+    cleanup_job_root(&temp_jobs);
+}
+
+#[test]
+fn provenance_execution_state_update_records_cancelled() {
+    let temp_jobs = std::env::temp_dir().join(format!(
+        "reactor-sim-v2-job-prov-cancel-{}",
+        uuid::Uuid::new_v4().simple()
+    ));
+    let folder = JobFolder::initialize(&temp_jobs, "job-prov-cancel-01", &json!({"mode": "test"}))
+        .expect("initialize job folder");
+    update_provenance_execution_state(&folder.root, "cancelled")
+        .expect("persist cancelled execution_state");
+    let raw = fs::read_to_string(&folder.provenance_path).expect("read provenance.json");
+    let prov: serde_json::Value = serde_json::from_str(&raw).expect("parse provenance.json");
+    assert_eq!(prov["execution_state"], "cancelled");
+    assert!(prov["updated_utc"].as_str().expect("updated_utc").ends_with('Z'));
     cleanup_job_root(&temp_jobs);
 }

@@ -83,12 +83,16 @@ fn solver_runner_terminates_long_running_process_tree() {
     std::fs::create_dir_all(&job_dir).expect("create temp job dir");
 
     // Write a short Python script that spawns a child sleep subprocess and waits.
+    let marker = format!("rsv2_sleep_tree_{}", uuid::Uuid::new_v4().simple());
     let sleeper_script = job_dir.join("sleep_tree.py");
     std::fs::write(
         &sleeper_script,
-        "import subprocess, sys, time\n\
-         child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n\
-         time.sleep(60)\n",
+        format!(
+            "import subprocess, sys, time\n\
+             child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)  # {}'])\n\
+             time.sleep(60)\n",
+            marker
+        ),
     )
     .expect("write sleep_tree.py");
 
@@ -113,5 +117,34 @@ fn solver_runner_terminates_long_running_process_tree() {
     let after_status = runner.status().expect("status after terminate");
     assert_eq!(after_status, ProcessStatus::Terminated);
 
+    // Descendant sleep processes must not remain after process-tree termination.
+    std::thread::sleep(Duration::from_millis(200));
+    let leftover = std::process::Command::new("pgrep")
+        .args(["-f", &marker])
+        .output();
+    if let Ok(out) = leftover {
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            text.trim().is_empty(),
+            "orphaned descendant still running after terminate: {}",
+            text
+        );
+    }
+
     let _ = std::fs::remove_dir_all(&temp_jobs);
+}
+
+#[test]
+fn native_python_resolution_finds_an_existing_interpreter() {
+    let resolved = reactor_sim_v2::solver_runner::resolve_native_python();
+    assert!(
+        std::path::Path::new(&resolved).is_file()
+            || std::process::Command::new(&resolved)
+                .arg("--version")
+                .output()
+                .map(|o| o.status.success())
+                .unwrap_or(false),
+        "resolved interpreter is not executable: {}",
+        resolved
+    );
 }

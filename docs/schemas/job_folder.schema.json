@@ -35,6 +35,12 @@
       "pattern": "^[A-Za-z0-9_-]+$",
       "description": "Run identifier; also the job folder name jobs/<run_id>/ (matches the Rust job-folder writer rule)."
     },
+    "job_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Optional alias of run_id written by the job-folder listing builder."
+    },
     "input_design": {
       "type": "object",
       "description": "Design snapshot used for this run; written once and immutable.",

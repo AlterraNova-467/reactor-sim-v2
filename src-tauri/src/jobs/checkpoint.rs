@@ -75,7 +75,10 @@ pub fn write_interrupted_result_summary(
         "schema_version": "1.0.0",
         "run_id": run_id,
         "status": "failed",
-        "verified": false,
+        "verified": {
+            "value": false,
+            "reason": failure_reason,
+        },
         "accuracy_tier": "screening",
         "completed_utc": Utc::now().to_rfc3339(),
         "failure_reason": failure_reason,

@@ -207,3 +207,29 @@ impl JobFolder {
         Ok(())
     }
 }
+
+/// Persist a run-archive execution_state so cancellation and failure remain
+/// detectable after the in-memory run table is gone.
+pub fn update_provenance_execution_state(job_dir: &Path, execution_state: &str) -> Result<(), String> {
+    let provenance_path = job_dir.join("provenance.json");
+    let raw = fs::read_to_string(&provenance_path)
+        .map_err(|e| format!("failed to read provenance.json: {}", e))?;
+    let mut prov: Value = serde_json::from_str(&raw)
+        .map_err(|e| format!("invalid provenance.json: {}", e))?;
+    let obj = prov
+        .as_object_mut()
+        .ok_or_else(|| "provenance.json is not a JSON object".to_string())?;
+    obj.insert(
+        "execution_state".to_string(),
+        Value::from(execution_state.to_string()),
+    );
+    obj.insert(
+        "updated_utc".to_string(),
+        Value::from(Utc::now().to_rfc3339_opts(SecondsFormat::Micros, true)),
+    );
+    let encoded = serde_json::to_vec_pretty(&prov)
+        .map_err(|e| format!("failed to serialize provenance.json: {}", e))?;
+    fs::write(&provenance_path, encoded)
+        .map_err(|e| format!("failed to write provenance.json: {}", e))?;
+    Ok(())
+}

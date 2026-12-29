@@ -33,3 +33,30 @@ fn wakelock_raii_guard_engages_and_releases_cleanly() {
     assert!(!manager.is_engaged());
     assert_eq!(manager.active_count(), 0);
 }
+
+#[test]
+fn wakelock_force_release_does_not_decrement_a_later_acquire() {
+    let manager = WakeLockManager::new();
+    let stale = manager.acquire("run-stale").expect("acquire stale");
+    assert_eq!(manager.active_count(), 1);
+
+    manager.force_release_all();
+    assert_eq!(manager.active_count(), 0);
+    assert!(!manager.is_engaged());
+
+    let current = manager.acquire("run-current").expect("acquire current");
+    assert_eq!(manager.active_count(), 1);
+    assert!(manager.is_engaged());
+
+    drop(stale);
+    assert_eq!(
+        manager.active_count(),
+        1,
+        "dropping a pre-force-release guard must not decrement a later acquire"
+    );
+    assert!(manager.is_engaged());
+
+    drop(current);
+    assert_eq!(manager.active_count(), 0);
+    assert!(!manager.is_engaged());
+}

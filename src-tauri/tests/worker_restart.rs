@@ -64,7 +64,11 @@ fn worker_restart_caps_at_two_and_marks_third_crash_interrupted() {
     )
     .expect("parse summary");
     assert_eq!(summary["status"], "failed");
-    assert_eq!(summary["verified"], false);
+    assert_eq!(summary["verified"]["value"], false);
+    assert!(summary["verified"]["reason"]
+        .as_str()
+        .unwrap_or("")
+        .contains("exceeded 2 automatic restarts"));
     assert!(summary["failure_reason"]
         .as_str()
         .unwrap_or("")

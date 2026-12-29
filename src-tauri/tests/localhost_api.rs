@@ -146,3 +146,43 @@ async fn localhost_api_run_creation_and_websocket_events_stream() {
     server_handle.abort();
     let _ = std::fs::remove_dir_all(&temp_jobs);
 }
+
+#[tokio::test]
+async fn localhost_api_rejects_invalid_run_id() {
+    let temp_jobs = std::env::temp_dir().join(format!(
+        "reactor-sim-v2-api-invalid-{}",
+        uuid::Uuid::new_v4().simple()
+    ));
+    let state = AppState::new("127.0.0.1:18420".to_string(), repo_root(), temp_jobs.clone());
+    let app = build_router(state);
+
+    let get_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/runs/bad.id")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(get_resp.status(), StatusCode::BAD_REQUEST);
+    let body = get_resp.into_body().collect().await.unwrap().to_bytes();
+    let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(json["error_code"], "invalid_request");
+
+    let post_resp = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/runs")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"mode":"probe","run_id":"bad.id"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(post_resp.status(), StatusCode::BAD_REQUEST);
+
+    let _ = std::fs::remove_dir_all(&temp_jobs);
+}

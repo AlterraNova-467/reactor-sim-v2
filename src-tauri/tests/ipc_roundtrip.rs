@@ -75,3 +75,17 @@ async fn ipc_roundtrip_worker_probe_completes() {
 
     let _ = std::fs::remove_dir_all(&temp_jobs);
 }
+
+#[tokio::test]
+async fn ipc_rejects_invalid_run_id() {
+    let temp_jobs = std::env::temp_dir().join(format!(
+        "reactor-sim-v2-ipc-invalid-{}",
+        uuid::Uuid::new_v4().simple()
+    ));
+    let state = AppState::new(default_api_bind(), repo_root(), temp_jobs.clone());
+    let err = get_run_status_inner(&state, "bad.id")
+        .await
+        .expect_err("invalid run_id must be rejected");
+    assert!(err.contains("invalid run_id"));
+    let _ = std::fs::remove_dir_all(&temp_jobs);
+}
