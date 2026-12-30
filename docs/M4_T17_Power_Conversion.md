@@ -167,3 +167,21 @@ An optional ORC recuperator is not modeled. The existing recuperated solver path
 `docs/schemas/design.schema.json` already accepts `working_fluid` as a free string, so the Rankine working-fluid field is not enumerated and the schema is unchanged.
 
 `efficiency_sources.json` is unchanged. No new efficiency source was retrieved.
+
+## 11. M5-T15 true Combined Cycle
+
+M5-T15 adds a new cycle option `combined_cycle`. It is distinct from `combined_indirect`. The alias `combined` continues to select `combined_indirect`. Existing Rankine, Brayton, sCO2, Air, ORC and `combined_indirect` results are unchanged.
+
+Reactor heat enters the Brayton topping loop only. The Rankine bottoming loop is driven only by heat recovered from topping turbine exhaust in a counterflow heat-recovery steam generator (HRSG). Implementation: `physics/power_conversion/combined_cycle.py`. Selection requires `thermodynamic_cycle`, then `topping_fluid`, then `bottoming_fluid`.
+
+Topping fluids are the gas Brayton fluids `He`, `CO2` and `Air`. Bottoming fluids are `H2O` and the M5-T14 ORC fluids `R245fa`, `Toluene`, `Isopentane` and `n-Pentane`. An ORC fluid is rejected as a topping fluid. Air is rejected as a bottoming fluid. `combined_indirect` still rejects Air and ORC fluids.
+
+The topping loop reuses the existing closed Brayton component set: compressor, heater, turbine and cooler. The HRSG is inserted after the topping turbine and before the topping cooler. The bottoming loop reuses the existing Rankine pump, turbine and condenser. Both streams use CoolProp real-fluid properties. Ideal-gas and constant-cp shortcuts are not used. Water uses the existing IAPWS-IF97 path.
+
+HRSG pinch-point temperature difference and economizer approach temperature are required cited inputs. No default pinch or approach is supplied. `efficiency_sources.json` is unchanged because no cited default was retrieved. HRSG gas-side and fluid-side pressure drops are required cited inputs and reuse the existing declared pressure-drop convention. No loss coefficient is invented.
+
+The HRSG is discretized into economizer, evaporator and superheater zones. The pinch traverse uses 32 segments per zone, matching the existing recuperator numerical setting `RECUPERATOR_PINCH_SEGMENTS`. The minimum gas-to-fluid temperature difference is checked along the whole profile. A pinch violation, a temperature crossover, exhaust colder than the bottoming inlet, or an infeasible approach fails closed with a structured error. Out-of-range CoolProp states fail closed with `CycleFluidOutOfRangeError`.
+
+Reported Combined Cycle quantities include topping net work, bottoming net work, HRSG duty, stack temperature, overall thermal efficiency (combined net work divided by reactor heat) and the per-loop efficiencies. The closed topping loop rejects residual heat in the topping cooler. Stack heat rejection is zero for that closed loop; stack temperature is the HRSG gas outlet temperature. The first-law check is reactor heat = combined net work + topping cooler rejection + stack rejection + bottoming condenser rejection.
+
+Combined Cycle results carry `pending_nuclear_engineer_milestone_review` and `usable_for_final_margins = False`. The HRSG pinch and approach handbook citation is `verify upstream`.

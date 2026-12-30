@@ -678,6 +678,133 @@
           "minLength": 1,
           "description": "Required for combined_indirect. Reactor primary fluid."
         },
+        "topping_fluid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required for combined_cycle. Brayton topping working fluid."
+        },
+        "bottoming_fluid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required for combined_cycle. Rankine bottoming working fluid."
+        },
+        "topping": {
+          "type": "object",
+          "description": "Required for combined_cycle. Closed Brayton topping loop inputs.",
+          "properties": {
+            "mass_flow_kg_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cycle_inlet": {
+              "type": "object",
+              "properties": {
+                "pressure_Pa": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "temperature_K": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "saturated_liquid": {
+                  "type": "boolean"
+                },
+                "outlet_state": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "components": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/power_conversion_component"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "bottoming": {
+          "type": "object",
+          "description": "Required for combined_cycle. Rankine bottoming loop inputs.",
+          "properties": {
+            "mass_flow_kg_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "cycle_inlet": {
+              "type": "object",
+              "properties": {
+                "pressure_Pa": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "temperature_K": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "saturated_liquid": {
+                  "type": "boolean"
+                },
+                "outlet_state": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "components": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/power_conversion_component"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "hrsg": {
+          "type": "object",
+          "description": "Required for combined_cycle. Counterflow HRSG. Pinch and approach are required cited inputs and are never defaulted.",
+          "required": [
+            "pinch_K",
+            "approach_K",
+            "gas_pressure_drop_Pa",
+            "fluid_pressure_drop_Pa",
+            "steam_outlet_temperature_K"
+          ],
+          "properties": {
+            "component_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pinch_K": {
+              "$ref": "#/$defs/cited_number",
+              "description": "Required pinch-point temperature difference. No default is supplied."
+            },
+            "approach_K": {
+              "$ref": "#/$defs/cited_number",
+              "description": "Required economizer approach temperature. No default is supplied."
+            },
+            "gas_pressure_drop_Pa": {
+              "$ref": "#/$defs/cited_number"
+            },
+            "fluid_pressure_drop_Pa": {
+              "$ref": "#/$defs/cited_number"
+            },
+            "steam_outlet_temperature_K": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "$ref": "#/$defs/cited_number"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
         "mass_flow_kg_s": {
           "type": "number",
           "exclusiveMinimum": 0

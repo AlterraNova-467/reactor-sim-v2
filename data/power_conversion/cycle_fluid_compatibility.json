@@ -79,6 +79,38 @@
       "requires_primary_fluid": true,
       "recuperated": false,
       "notes": "Indirect cycle: reactor primary fluid transfers heat through an intermediate heat exchanger or steam generator to the power-cycle working fluid. FLiBe-UF4 remains refused."
+    },
+    "combined_cycle": {
+      "name": "Combined cycle: Brayton topping, HRSG, Rankine bottoming",
+      "working_fluids": [
+        "He",
+        "CO2",
+        "Air"
+      ],
+      "topping_fluids": [
+        "He",
+        "CO2",
+        "Air"
+      ],
+      "bottoming_fluids": [
+        "H2O",
+        "R245fa",
+        "Toluene",
+        "Isopentane",
+        "n-Pentane"
+      ],
+      "primary_fluids": [],
+      "requires_primary_fluid": false,
+      "recuperated": false,
+      "selection_order": [
+        "thermodynamic_cycle",
+        "topping_fluid",
+        "bottoming_fluid"
+      ],
+      "notes": "True combined cycle. Reactor heat enters the Brayton topping loop only. The Rankine bottoming loop is driven only by HRSG heat recovered from topping turbine exhaust. Distinct from combined_indirect. Topping fluids are the gas Brayton fluids He, CO2 and Air. Bottoming fluids are H2O and the M5-T14 ORC fluids. Pinch and approach are required explicit inputs.",
+      "source_citation": "CoolProp 8.1.0 real-fluid properties already recorded for He, CO2, Air, H2O and the M5-T14 ORC fluids; M5-T13 Air Brayton path; M5-T14 ORC Rankine path; M4-T17 POWER-CONVERSION-COMPONENTS. HRSG pinch and approach handbook citation: verify upstream.",
+      "source_page_or_table": "data/power_conversion/cycle_fluid_compatibility.json working_fluid_records; physics/power_conversion/combined_cycle.py",
+      "date_added": "2026-12-30"
     }
   },
   "working_fluid_records": {
@@ -89,7 +121,8 @@
       "model": "pseudo-pure Helmholtz EOS",
       "pseudo_pure": true,
       "compatible_cycles": [
-        "brayton_gas"
+        "brayton_gas",
+        "combined_cycle"
       ],
       "incompatible_cycles": [
         "rankine_steam",
@@ -118,7 +151,8 @@
       "coolprop_backend": "R245fa",
       "model": "Helmholtz EOS",
       "compatible_cycles": [
-        "rankine_steam"
+        "rankine_steam",
+        "combined_cycle"
       ],
       "incompatible_cycles": [
         "brayton_gas",
@@ -157,7 +191,8 @@
       "coolprop_backend": "Toluene",
       "model": "Helmholtz EOS",
       "compatible_cycles": [
-        "rankine_steam"
+        "rankine_steam",
+        "combined_cycle"
       ],
       "incompatible_cycles": [
         "brayton_gas",
@@ -196,7 +231,8 @@
       "coolprop_backend": "Isopentane",
       "model": "Helmholtz EOS",
       "compatible_cycles": [
-        "rankine_steam"
+        "rankine_steam",
+        "combined_cycle"
       ],
       "incompatible_cycles": [
         "brayton_gas",
@@ -235,7 +271,8 @@
       "coolprop_backend": "n-Pentane",
       "model": "Helmholtz EOS",
       "compatible_cycles": [
-        "rankine_steam"
+        "rankine_steam",
+        "combined_cycle"
       ],
       "incompatible_cycles": [
         "brayton_gas",

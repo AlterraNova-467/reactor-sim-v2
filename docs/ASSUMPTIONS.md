@@ -175,3 +175,17 @@ Properties use CoolProp 8.1.0 Helmholtz EOS backends of those exact names. Ideal
 Range fences are CoolProp `Tmin`, `Tmax` and `pmax`. Critical points are CoolProp `Tcrit` and `pcrit`. Boiler or evaporator pressure at or above `pcrit` fails closed. Supercritical ORC is not modeled. Out-of-range states and pinch or temperature-order violations fail closed with structured errors.
 
 Cited thermal decomposition limits were not available and are recorded as `not_provided`. The CoolProp `Tmax` fence is used. An optional ORC recuperator is not modeled.
+
+## 11. M5-T15 true Combined Cycle
+
+M5-T15 adds `combined_cycle` as a cycle option distinct from `combined_indirect`. The alias `combined` still selects `combined_indirect`.
+
+Reactor heat enters the Brayton topping loop only. Bottoming heat comes only from HRSG recovery of topping turbine exhaust. Topping fluids are `He`, `CO2` and `Air`. Bottoming fluids are `H2O` and the M5-T14 ORC fluids.
+
+HRSG pinch and economizer approach are required cited user inputs. No default is supplied. A cited handbook default was not retrieved, so `efficiency_sources.json` is unchanged. The HRSG handbook citation is `verify upstream`.
+
+The topping loop solved in this ticket is the existing closed Brayton set with the HRSG between the turbine and the cooler. Stack heat rejection is zero for that closed loop. Stack temperature is the HRSG gas outlet temperature.
+
+HRSG pressure drops are required cited inputs. No new loss coefficient is introduced.
+
+Combined Cycle results are pending Nuclear engineer milestone review and are not usable for final margins.

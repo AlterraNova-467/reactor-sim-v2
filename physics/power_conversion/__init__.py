@@ -5,6 +5,7 @@ from physics.coupling.mwt_eval import (
     COUPLING_TWO_WAY,
     DEFAULT_COUPLING_MODE,
 )
+from physics.power_conversion.combined_cycle import solve_combined_cycle
 from physics.power_conversion.errors import (
     CoolPropUnavailableError,
     CycleBalanceError,
@@ -29,6 +30,7 @@ from physics.power_conversion.mwt_bounds import (
     select_mwt_mode,
 )
 from physics.power_conversion.selection import (
+    select_combined_cycle_fluids,
     select_cycle_and_fluid,
     select_thermodynamic_cycle,
     select_working_fluid,
@@ -62,12 +64,14 @@ __all__ = [
     "SecondLawViolationError",
     "calculate_mwt_bounds",
     "reject_user_mwt_override",
+    "select_combined_cycle_fluids",
     "select_coupling_mode",
     "select_cycle_and_fluid",
     "select_mwt_bound",
     "select_mwt_mode",
     "select_thermodynamic_cycle",
     "select_working_fluid",
+    "solve_combined_cycle",
     "solve_power_conversion",
     "supported_cycles",
 ]
