@@ -91,7 +91,7 @@ Rules:
 
 Error body: `{ error, error_code, study_id?, details? }`.
 
-The Rust backend launches `python -m physics.trade_studies rpc` through the same cross-platform runner selection as `solver_runner.rs`. Linux uses the native interpreter from `REACTOR_SIM_V2_PYTHON` or `resolve_native_python`, which rejects Microsoft Store `WindowsApps` stubs. Windows uses `wsl.exe` with the locked WSL interpreter `/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python`. Repo, `PYTHONPATH`, working directory, and `jobs_root` paths are translated to `/mnt/<drive>/...` before the WSL process starts.
+The Rust backend launches `python -m physics.trade_studies rpc` through the same cross-platform runner selection as `solver_runner.rs`. Linux uses the native interpreter from `REACTOR_SIM_V2_PYTHON` or `resolve_native_python`, which rejects Microsoft Store `WindowsApps` stubs. Windows uses `wsl.exe` with the locked WSL interpreter `/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python`. Repo, `PYTHONPATH`, working directory, and `jobs_root` paths are translated to `/mnt/<drive>/...` before the WSL process starts. The request JSON is sent on stdin. Python writes `request.json` and `trade_study_result.json` under the translated `jobs_root`; Rust reads those files from the host `jobs_root`. If the subprocess fails, the background thread records the error in `status.json`.
 
 ## 7. Tauri IPC commands
 

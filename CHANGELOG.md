@@ -11,6 +11,7 @@ M5 UI-free backend tickets. The Hard UI Gate remains in force: these tickets do 
 
 ### Fixed
 - M5-T01: Trade-study Python launches now use the same cross-platform runner as `solver_runner.rs`. Windows hosts invoke `wsl.exe` with the locked WSL interpreter and translate repo, `PYTHONPATH`, working directory, and `jobs_root` paths to `/mnt/<drive>/...`. Microsoft Store `WindowsApps` Python stubs are refused.
+- M5-T01: The trade-study live-run integration test now waits up to 30 seconds for `trade_study_result.json` and includes the last status payload if the wait expires. Windows+WSL launches can exceed the previous 5-second poll.
 
 ## [Milestone 4] - Unreleased
 

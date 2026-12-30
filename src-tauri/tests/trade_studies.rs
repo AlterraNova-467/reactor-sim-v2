@@ -170,7 +170,19 @@ async fn trade_study_run_records_failed_live_points_and_returns_result() {
     assert_eq!(start.status(), StatusCode::ACCEPTED);
 
     let mut result = None;
-    for _ in 0..50 {
+    let mut last_status = json!({"error": "status endpoint was not queried"});
+    for _ in 0..300 {
+        let status_response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/trade-studies/livefail1")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        last_status = json_body(status_response).await;
         let response = app
             .clone()
             .oneshot(
@@ -187,7 +199,9 @@ async fn trade_study_run_records_failed_live_points_and_returns_result() {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    let body = result.expect("trade-study result");
+    let body = result.unwrap_or_else(|| {
+        panic!("trade-study result was not ready within 30s; last status: {last_status}")
+    });
     assert_eq!(body["study_id"], "livefail1");
     assert_eq!(body["failed_count"], 2);
     assert_eq!(body["points"][0]["status"], "failed");
