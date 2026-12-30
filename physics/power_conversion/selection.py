@@ -7,6 +7,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from physics.power_conversion.air_properties import AIR_FLUID_ID, is_air_identifier
 from physics.power_conversion.errors import (
     CycleSelectionError,
     IncompatibleCycleFluidError,
@@ -69,6 +70,8 @@ def _canonical_fluid(fluid: Any, field: str) -> str:
         raise MissingPowerConversionInputError("cycle_selection", [field])
     if not isinstance(fluid, str):
         raise CycleSelectionError(f"{field} must be a string identifier, got {type(fluid).__name__}")
+    if is_air_identifier(fluid):
+        return AIR_FLUID_ID
     try:
         return resolve_coolant_id(fluid)
     except UnknownCoolantError as exc:

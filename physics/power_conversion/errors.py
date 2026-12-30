@@ -35,6 +35,14 @@ class EfficiencySourceUnavailableError(PowerConversionError):
     """Raised when a cited efficiency-scaling source cannot be evaluated."""
 
 
+class CycleFluidOutOfRangeError(PowerConversionError):
+    """Raised when a cycle-fluid state leaves a cited CoolProp validity fence."""
+
+    def __init__(self, message: str, *, payload: dict[str, object] | None = None) -> None:
+        self.payload = dict(payload or {})
+        super().__init__(message)
+
+
 class CoolPropUnavailableError(RuntimeError):
     """Raised when CoolProp 8.1.0 is required but cannot be imported."""
 

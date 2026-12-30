@@ -2,8 +2,11 @@
 
 H2O uses CoolProp 8.1.0 IF97::Water (IAPWS-IF97) as primary backend, with
 CoolProp Water (IAPWS-95) as fallback, matching M4-T04. D2O, He and CO2 use
-CoolProp HeavyWater, Helium and CarbonDioxide. Catalog T/P validity flags are
-taken from M4-T04 evaluate_coolant_state, T_from_h and saturation_properties.
+CoolProp HeavyWater, Helium and CarbonDioxide. Air uses CoolProp fluid name
+Air (pseudo-pure Helmholtz EOS) on the gas Brayton path (M5-T13). Catalog T/P
+validity flags are taken from M4-T04 evaluate_coolant_state, T_from_h and
+saturation_properties. Air Tmin/Tmax/pmax fences and the condensation
+boundary are taken from CoolProp at runtime.
 
 Entropy and isentropic flashes are evaluated with CoolProp.CoolProp.PropsSI
 because M4-T04 does not expose entropy. No ideal-gas or steam-table substitute
@@ -18,6 +21,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from physics.materials.thermophysical_registry import ValidityFlag
+from physics.power_conversion.air_properties import (
+    AIR_FLUID_ID,
+    air_isentropic_enthalpy_J_kg,
+    air_saturation_enthalpies,
+    air_state_from_hP,
+    air_state_from_TP,
+    is_air_identifier,
+)
 from physics.power_conversion.errors import CoolPropUnavailableError, PowerConversionError
 from physics.thermal_hydraulics.coolant_properties import (
     H2O_CROSS_CHECK_BACKEND,
@@ -33,6 +44,7 @@ COOLPROP_BACKENDS: dict[str, tuple[str, ...]] = {
     "D2O": ("HeavyWater",),
     "He": ("Helium",),
     "CO2": ("CarbonDioxide",),
+    "Air": ("Air",),
 }
 
 CORRELATION_FLUIDS = frozenset({"Na", "Pb", "LBE", "NaK-78", "FLiBe", "FLiNaK"})
@@ -89,8 +101,35 @@ def _first_backend_value(
     )
 
 
+def resolve_cycle_fluid_id(fluid_id: str) -> str:
+    """Canonical cycle working-fluid ID. Air is not an M4-T04 reactor coolant."""
+    if is_air_identifier(fluid_id):
+        return AIR_FLUID_ID
+    return resolve_coolant_id(fluid_id)
+
+
+def _cycle_state_from_air_payload(payload: dict[str, Any]) -> CycleState:
+    return CycleState(
+        fluid_id=str(payload["fluid_id"]),
+        pressure_Pa=float(payload["pressure_Pa"]),
+        temp_K=payload.get("temp_K"),
+        enthalpy_J_kg=payload.get("enthalpy_J_kg"),
+        entropy_J_kgK=payload.get("entropy_J_kgK"),
+        density_kg_m3=payload.get("density_kg_m3"),
+        viscosity_Pa_s=payload.get("viscosity_Pa_s"),
+        quality=payload.get("quality"),
+        phase=payload.get("phase"),
+        mass_flow_kg_s=payload.get("mass_flow_kg_s"),
+        backend=str(payload["backend"]),
+        flags=list(payload.get("flags") or []),
+        notes=list(payload.get("notes") or []),
+        usable_for_final_margins=bool(payload.get("usable_for_final_margins", True)),
+        out_of_validity_range=bool(payload.get("out_of_validity_range", False)),
+    )
+
+
 def backends_for_fluid(fluid_id: str) -> tuple[str, ...]:
-    cid = resolve_coolant_id(fluid_id)
+    cid = resolve_cycle_fluid_id(fluid_id)
     if cid in COOLPROP_BACKENDS:
         return COOLPROP_BACKENDS[cid]
     if cid in CORRELATION_FLUIDS:
@@ -168,7 +207,7 @@ def _two_phase_tp_flag(flag: Mapping[str, Any] | dict[str, Any]) -> bool:
 
 
 def _quality_from_h(fluid_id: str, enthalpy_J_kg: float, pressure_Pa: float) -> float | None:
-    cid = resolve_coolant_id(fluid_id)
+    cid = resolve_cycle_fluid_id(fluid_id)
     if cid not in {"H2O", "D2O"}:
         return None
     sat = saturation_properties(cid, pressure_Pa)
@@ -193,7 +232,11 @@ def state_from_TP(
     mass_flow_kg_s: float | None = None,
 ) -> CycleState:
     """State at (T, P). Reuses M4-T04 for catalog properties and flags."""
-    cid = resolve_coolant_id(fluid_id)
+    cid = resolve_cycle_fluid_id(fluid_id)
+    if cid == AIR_FLUID_ID:
+        return _cycle_state_from_air_payload(
+            air_state_from_TP(float(temp_K), float(pressure_Pa), mass_flow_kg_s=mass_flow_kg_s)
+        )
     catalog = evaluate_coolant_state(cid, float(temp_K), float(pressure_Pa))
     flags = _flag_dicts(catalog.flags)
     notes = list(catalog.notes)
@@ -242,7 +285,13 @@ def state_from_hP(
     mass_flow_kg_s: float | None = None,
 ) -> CycleState:
     """State at (h, P). Two-phase H2O/D2O quality is computed from saturation enthalpies."""
-    cid = resolve_coolant_id(fluid_id)
+    cid = resolve_cycle_fluid_id(fluid_id)
+    if cid == AIR_FLUID_ID:
+        return _cycle_state_from_air_payload(
+            air_state_from_hP(
+                float(enthalpy_J_kg), float(pressure_Pa), mass_flow_kg_s=mass_flow_kg_s
+            )
+        )
     inverted = T_from_h(cid, float(enthalpy_J_kg), float(pressure_Pa))
     flags = _flag_dicts(inverted.flags)
     notes = list(inverted.notes)
@@ -392,6 +441,8 @@ def state_from_hP(
 
 def isentropic_enthalpy_J_kg(fluid_id: str, entropy_J_kgK: float, pressure_Pa: float) -> tuple[float, str]:
     """Isentropic outlet enthalpy h(s, P) from CoolProp."""
+    if is_air_identifier(fluid_id):
+        return air_isentropic_enthalpy_J_kg(float(entropy_J_kgK), float(pressure_Pa))
     backends = backends_for_fluid(fluid_id)
     if not backends:
         raise PowerConversionError(
@@ -402,6 +453,8 @@ def isentropic_enthalpy_J_kg(fluid_id: str, entropy_J_kgK: float, pressure_Pa: f
 
 def saturation_enthalpies(fluid_id: str, pressure_Pa: float) -> dict[str, Any]:
     """Saturated-liquid and saturated-vapour enthalpies from M4-T04."""
+    if is_air_identifier(fluid_id):
+        return air_saturation_enthalpies(float(pressure_Pa))
     sat = saturation_properties(fluid_id, float(pressure_Pa))
     return {
         "T_sat": sat.properties["T_sat"].value,

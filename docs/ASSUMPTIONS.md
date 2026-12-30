@@ -155,3 +155,11 @@ These items are not implemented as v2.0 physics solvers.
 - `docs/M4_T08_Two_Phase_Boiling_Channels.md`
 - `docs/M4_T09_Natural_and_Mixed_Circulation.md`
 - `docs/M4_T15_Decay_Heat.md`
+
+## 9. M5-T13 Air Brayton working fluid
+
+Air is accepted only on `brayton_gas`. Combined Cycle and ORC paths remain Post-v2.0 and are not built. Air is not a Rankine or combined-indirect working fluid.
+
+Air properties use CoolProp 8.1.0 `Air` (pseudo-pure Helmholtz EOS, BibTeX-EOS `Lemmon-JPCRD-2000`). Ideal-gas and constant-cp models are not used.
+
+Range fence, queried from CoolProp 8.1.0 `Tmin`, `Tmax` and `pmax`: 59.75 K, 2000.0 K, 2000000000.0 Pa. States outside that fence fail closed with a structured `out_of_validity_range` error. States at or below the CoolProp two-phase/condensation boundary fail closed with a structured `below_condensation_boundary` error.

@@ -21,11 +21,11 @@
     },
     "brayton_gas": {
       "name": "Brayton gas cycle",
-      "working_fluids": ["He", "CO2"],
+      "working_fluids": ["He", "CO2", "Air"],
       "primary_fluids": [],
       "requires_primary_fluid": false,
       "recuperated": false,
-      "notes": "Closed Brayton gas cycle. Compatible catalog gases with CoolProp backends: He and CO2."
+      "notes": "Closed Brayton gas cycle. Compatible catalog gases with CoolProp backends: He and CO2. M5-T13 adds Air as a CoolProp pseudo-pure real-fluid Brayton working fluid."
     },
     "brayton_sco2_simple": {
       "name": "Simple supercritical CO2 Brayton cycle",
@@ -50,6 +50,36 @@
       "requires_primary_fluid": true,
       "recuperated": false,
       "notes": "Indirect cycle: reactor primary fluid transfers heat through an intermediate heat exchanger or steam generator to the power-cycle working fluid. FLiBe-UF4 remains refused."
+    }
+  },
+  "working_fluid_records": {
+    "Air": {
+      "fluid_id": "Air",
+      "coolprop_fluid_name": "Air",
+      "coolprop_backend": "Air",
+      "model": "pseudo-pure Helmholtz EOS",
+      "pseudo_pure": true,
+      "compatible_cycles": ["brayton_gas"],
+      "incompatible_cycles": [
+        "rankine_steam",
+        "brayton_sco2_simple",
+        "brayton_sco2_recuperated",
+        "combined_indirect"
+      ],
+      "source_citation": "CoolProp 8.1.0 CoolProp.CoolProp.get_fluid_param_string('Air', 'BibTeX-EOS') = Lemmon-JPCRD-2000. CoolProp Air documentation: Eric W. Lemmon, Richard T. Jacobsen, Steven G. Penoncello, and Daniel G. Friend. Thermodynamic Properties of Air and Mixtures of Nitrogen, Argon, and Oxygen from 60 to 2000 K at Pressures to 2000 MPa. J. Phys. Chem. Ref. Data, 29(3):331-385, 2000. doi:10.1063/1.1285884.",
+      "source_page_or_table": "CoolProp.CoolProp.get_fluid_param_string('Air', 'BibTeX-EOS'); CoolProp Air fluid documentation Equation of State; CoolPropBibTeXLibrary.bib entry Lemmon-JPCRD-2000",
+      "date_added": "2026-12-30",
+      "validity_range": {
+        "Tmin_K": 59.75,
+        "Tmax_K": 2000.0,
+        "pmax_Pa": 2000000000.0,
+        "source_citation": "CoolProp 8.1.0 AbstractState('HEOS', 'Air') Tmin(), Tmax(), pmax()",
+        "source_page_or_table": "CoolProp 8.1.0 Air Helmholtz EOS limits queried at runtime",
+        "date_added": "2026-12-30"
+      },
+      "out_of_range_handling": "fail_closed_structured_error",
+      "condensation_handling": "refuse_below_CoolProp_two_phase_or_condensation_boundary",
+      "ideal_gas_shortcut": false
     }
   }
 }

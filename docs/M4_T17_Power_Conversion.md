@@ -124,3 +124,13 @@ ruff check physics tests data
 - Cycle-closure mismatches are reported as thermodynamic cycle closure failures before the energy-balance check.
 - An `(h, P)` state 1 J/kg below saturated-liquid `h_f` is classified as liquid.
 - The combined-indirect path refuses a secondary reheater or additional heater with an unsupported-reheater message.
+
+## 9. M5-T13 Air as a Brayton working fluid
+
+M5-T13 adds Air to the `brayton_gas` path only. Rankine, sCO2, combined/indirect, Combined Cycle and ORC paths are unchanged. Air is not added as an M4-T04 reactor coolant.
+
+Air states use CoolProp 8.1.0 fluid name `Air`, the pseudo-pure Helmholtz EOS. Ideal-gas and constant-cp shortcuts are not used. The EOS citation recorded from CoolProp runtime metadata is `CoolProp.CoolProp.get_fluid_param_string('Air', 'BibTeX-EOS')` = `Lemmon-JPCRD-2000`. CoolProp Air documentation expands that key as: Eric W. Lemmon, Richard T. Jacobsen, Steven G. Penoncello, and Daniel G. Friend. Thermodynamic Properties of Air and Mixtures of Nitrogen, Argon, and Oxygen from 60 to 2000 K at Pressures to 2000 MPa. J. Phys. Chem. Ref. Data, 29(3):331-385, 2000. doi:10.1063/1.1285884.
+
+CoolProp 8.1.0 `AbstractState('HEOS', 'Air')` reports `Tmin() = 59.75` K, `Tmax() = 2000.0` K and `pmax() = 2000000000.0` Pa. A cycle state outside that fence, or at or below the CoolProp two-phase/condensation boundary, is refused with `CycleFluidOutOfRangeError` and a structured payload. He and CO2 property evaluation is unchanged.
+
+`docs/schemas/design.schema.json` already accepts `working_fluid` as a free string selected after `thermodynamic_cycle`; Air is not added as a schema enum because the Brayton working fluid is not enumerated there.
