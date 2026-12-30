@@ -12,8 +12,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use uuid::Uuid;
 
-use crate::solver_runner::resolve_native_python;
 use crate::solver_runner::supervisor::configure_headless;
+use crate::solver_runner::{
+    default_runner, resolve_native_python, BackendKind, DEFAULT_WSL_PYTHON,
+};
 
 pub const TRADE_STUDIES_SUBDIR: &str = "trade_studies";
 pub const RESULT_FILE: &str = "trade_study_result.json";
@@ -128,39 +130,87 @@ pub fn study_dir(jobs_root: &Path, study_id: &str) -> PathBuf {
     jobs_root.join(TRADE_STUDIES_SUBDIR).join(study_id)
 }
 
-fn python_executable() -> String {
-    if let Ok(explicit) = std::env::var("REACTOR_SIM_V2_PYTHON") {
-        let trimmed = explicit.trim();
-        if !trimmed.is_empty() {
-            return trimmed.to_string();
+fn looks_like_windows_store_stub(candidate: &str) -> bool {
+    candidate
+        .replace('/', "\\")
+        .to_ascii_lowercase()
+        .contains("\\windowsapps\\")
+}
+
+fn translate_host_path(path: &Path) -> Result<String, TradeStudyError> {
+    default_runner()
+        .translate_path(path)
+        .map_err(TradeStudyError::PythonFailure)
+}
+
+fn translate_payload_paths(payload: &Value) -> Result<Value, TradeStudyError> {
+    let mut translated = payload.clone();
+    if let Some(jobs_root) = translated.get("jobs_root").and_then(|v| v.as_str()) {
+        let host = PathBuf::from(jobs_root);
+        translated["jobs_root"] = json!(translate_host_path(&host)?);
+    }
+    Ok(translated)
+}
+
+fn build_rpc_command(repo_root: &Path) -> Result<(Command, String), TradeStudyError> {
+    let runner = default_runner();
+    let translated_root = runner
+        .translate_path(repo_root)
+        .map_err(TradeStudyError::PythonFailure)?;
+    match runner.backend_kind() {
+        BackendKind::Wsl2 => {
+            let mut cmd = Command::new("wsl.exe");
+            configure_headless(&mut cmd);
+            cmd.arg("--cd")
+                .arg(&translated_root)
+                .arg("-e")
+                .arg("/usr/bin/env")
+                .arg(format!("PYTHONPATH={translated_root}"))
+                .arg(DEFAULT_WSL_PYTHON)
+                .arg("-m")
+                .arg("physics.trade_studies")
+                .arg("rpc")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+            Ok((
+                cmd,
+                format!("wsl.exe {DEFAULT_WSL_PYTHON} -m physics.trade_studies rpc"),
+            ))
+        }
+        BackendKind::Native => {
+            let python = resolve_native_python();
+            if looks_like_windows_store_stub(&python) {
+                return Err(TradeStudyError::PythonFailure(format!(
+                    "refusing Microsoft Store Python stub at {python}"
+                )));
+            }
+            let mut cmd = Command::new(&python);
+            configure_headless(&mut cmd);
+            cmd.arg("-m")
+                .arg("physics.trade_studies")
+                .arg("rpc")
+                .current_dir(repo_root)
+                .env("PYTHONPATH", repo_root)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+            Ok((cmd, format!("{python} -m physics.trade_studies rpc")))
         }
     }
-    resolve_native_python()
 }
 
 fn invoke_python(repo_root: &Path, payload: &Value) -> Result<Value, TradeStudyError> {
-    let python = python_executable();
-    let mut cmd = Command::new(&python);
-    configure_headless(&mut cmd);
-    cmd.arg("-m")
-        .arg("physics.trade_studies")
-        .arg("rpc")
-        .current_dir(repo_root)
-        .env("PYTHONPATH", repo_root)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-
+    let translated_payload = translate_payload_paths(payload)?;
+    let (mut cmd, launch_label) = build_rpc_command(repo_root)?;
     let mut child = cmd.spawn().map_err(|e| {
-        TradeStudyError::PythonFailure(format!(
-            "failed to launch {python} -m physics.trade_studies: {e}"
-        ))
+        TradeStudyError::PythonFailure(format!("failed to launch {launch_label}: {e}"))
     })?;
     {
         let mut stdin = child.stdin.take().ok_or_else(|| {
             TradeStudyError::PythonFailure("trade-study runner stdin was not available".to_string())
         })?;
-        let encoded = serde_json::to_vec(payload).map_err(|e| {
+        let encoded = serde_json::to_vec(&translated_payload).map_err(|e| {
             TradeStudyError::InvalidRequest(format!("failed to encode runner request: {e}"))
         })?;
         stdin.write_all(&encoded).map_err(|e| {

@@ -204,3 +204,33 @@ fn trade_study_id_validation() {
     assert!(trade_studies::is_valid_study_id("trade-abc_01"));
     assert!(!trade_studies::is_valid_study_id("../escape"));
 }
+
+#[test]
+fn trade_study_runner_matches_solver_runner_backend() {
+    let runner = reactor_sim_v2::solver_runner::default_runner();
+    #[cfg(windows)]
+    {
+        assert_eq!(
+            runner.backend_kind(),
+            reactor_sim_v2::solver_runner::BackendKind::Wsl2
+        );
+        let translated = runner
+            .translate_path(&repo_root())
+            .expect("translate repo root for WSL");
+        assert!(
+            translated.starts_with("/mnt/"),
+            "Windows trade-study paths must be translated for WSL, got {translated}"
+        );
+    }
+    #[cfg(not(windows))]
+    {
+        assert_eq!(
+            runner.backend_kind(),
+            reactor_sim_v2::solver_runner::BackendKind::Native
+        );
+        let translated = runner
+            .translate_path(&repo_root())
+            .expect("native path passthrough");
+        assert_eq!(translated, repo_root().to_string_lossy());
+    }
+}

@@ -91,7 +91,7 @@ Rules:
 
 Error body: `{ error, error_code, study_id?, details? }`.
 
-The Rust backend launches `python -m physics.trade_studies rpc`. Interpreter order is `REACTOR_SIM_V2_PYTHON`, then the existing native Python resolver.
+The Rust backend launches `python -m physics.trade_studies rpc` through the same cross-platform runner selection as `solver_runner.rs`. Linux uses the native interpreter from `REACTOR_SIM_V2_PYTHON` or `resolve_native_python`, which rejects Microsoft Store `WindowsApps` stubs. Windows uses `wsl.exe` with the locked WSL interpreter `/home/drewm/miniforge3/envs/reactor_sim_v2/bin/python`. Repo, `PYTHONPATH`, working directory, and `jobs_root` paths are translated to `/mnt/<drive>/...` before the WSL process starts.
 
 ## 7. Tauri IPC commands
 
