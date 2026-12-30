@@ -49,6 +49,8 @@ class AxialLayer:
     def __post_init__(self) -> None:
         if not self.layer_id or not self.layer_id.strip():
             raise ValueError("AxialLayer layer_id must be non-empty")
+        if not isinstance(self.feature, AxialFeatureKind):
+            object.__setattr__(self, "feature", AxialFeatureKind(self.feature))
         zb = float(self.z_bottom_cm)
         zt = float(self.z_top_cm)
         if not (math.isfinite(zb) and math.isfinite(zt)):
@@ -156,6 +158,27 @@ class AxialStack:
                     )
                 )
         return issues
+
+    def translated(self, delta_z_cm: float) -> AxialStack:
+        """Return a rigid z translation of every layer. Relative thicknesses stay unchanged."""
+        dz = float(delta_z_cm)
+        if not math.isfinite(dz):
+            raise ValueError(f"AxialStack translation must be finite, got {delta_z_cm!r}")
+        if dz == 0.0:
+            return self
+        shifted = tuple(
+            AxialLayer(
+                layer_id=layer.layer_id,
+                feature=layer.feature,
+                z_bottom_cm=float(layer.z_bottom_cm) + dz,
+                z_top_cm=float(layer.z_top_cm) + dz,
+                material_id=layer.material_id,
+                enrichment_wt_pct=layer.enrichment_wt_pct,
+                lattice_id=layer.lattice_id,
+            )
+            for layer in self.layers
+        )
+        return AxialStack(layers=shifted, tolerance_cm=self.tolerance_cm)
 
     def build_openmc_axial_cells(
         self,

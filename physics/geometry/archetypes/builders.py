@@ -11,11 +11,13 @@ Zero homogenization occurs anywhere in this module.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import openmc
 
-from physics.geometry.shapes import AnnularShape, SquareShape
+from physics.geometry.packing.triso_packing import pack_triso_in_cylinder, pack_triso_in_sphere
+from physics.geometry.shapes import AnnularShape, CircularShape, SquareShape, TrisoChannelShape
 from physics.geometry.subparts import SubPart, SubPartLibrary
 
 
@@ -32,6 +34,174 @@ def resolve_material(
     if material_id is None:
         return None
     return materials.get(material_id)
+
+
+def _fill_for_child(
+    child: SubPart,
+    subparts: SubPartLibrary,
+    materials: dict[str, openmc.Material],
+    background_material: openmc.Material | None,
+) -> openmc.Material | openmc.Universe | None:
+    if isinstance(child.shape, TrisoChannelShape) or child.children:
+        return build_subpart_universe(
+            child,
+            subparts,
+            materials,
+            background_material=background_material,
+        )
+    return resolve_material(child.material_id, materials)
+
+
+def build_triso_particle_universe(
+    shape: TrisoChannelShape,
+    materials: dict[str, openmc.Material],
+    *,
+    name: str,
+    fallback_kernel_material_id: str | None = None,
+) -> openmc.Universe:
+    """Build kernel/buffer/IPyC/SiC/OPyC spherical shells. Never homogenize coatings."""
+    layer_ids = dict(shape.layer_material_ids())
+    if layer_ids["kernel"] is None and fallback_kernel_material_id:
+        layer_ids["kernel"] = fallback_kernel_material_id
+    missing = [layer for layer, mid in layer_ids.items() if not mid]
+    if missing:
+        raise ValueError(
+            f"TRISO particle {name!r} is missing coating material ids {missing}. "
+            "Declare kernel/buffer/IPyC/SiC/OPyC materials; silent coating drop is forbidden."
+        )
+    radii = shape.layer_outer_radii_cm
+    order = ("kernel", "buffer", "ipyc", "sic", "opyc")
+    cells: list[openmc.Cell] = []
+    prev_r = 0.0
+    for layer in order:
+        r_out = float(radii[layer])
+        sph = openmc.Sphere(r=r_out)
+        region = -sph if prev_r == 0.0 else (+openmc.Sphere(r=prev_r) & -sph)
+        cells.append(
+            openmc.Cell(
+                name=f"{name}_{layer}",
+                fill=resolve_material(str(layer_ids[layer]), materials),
+                region=region,
+            )
+        )
+        prev_r = r_out
+    cells.append(openmc.Cell(name=f"{name}_outside", fill=None, region=+openmc.Sphere(r=prev_r)))
+    return openmc.Universe(name=f"univ_{name}", cells=cells)
+
+
+def _dispersed_triso_universe(
+    *,
+    name: str,
+    particle_univ: openmc.Universe,
+    particle_radius_cm: float,
+    centers: tuple[tuple[float, float, float], ...],
+    container_region: openmc.Region,
+    matrix_material: openmc.Material | None,
+    background_material: openmc.Material | None,
+    outer_region: openmc.Region,
+) -> openmc.Universe:
+    trisos = [
+        openmc.model.TRISO(particle_radius_cm, particle_univ, center) for center in centers
+    ]
+    bbox = container_region.bounding_box
+    ll = tuple(float(v) for v in bbox.lower_left)
+    ur = tuple(float(v) for v in bbox.upper_right)
+    if not all(math.isfinite(v) for v in (*ll, *ur)):
+        xs = [c[0] for c in centers]
+        ys = [c[1] for c in centers]
+        zs = [c[2] for c in centers]
+        ll = (
+            min(xs) - particle_radius_cm,
+            min(ys) - particle_radius_cm,
+            min(zs) - particle_radius_cm,
+        )
+        ur = (
+            max(xs) + particle_radius_cm,
+            max(ys) + particle_radius_cm,
+            max(zs) + particle_radius_cm,
+        )
+    diameter = 2.0 * float(particle_radius_cm)
+    shape = tuple(max(1, math.ceil((u - l) / diameter)) for l, u in zip(ll, ur, strict=True))
+    lattice = openmc.model.create_triso_lattice(
+        trisos,
+        ll,
+        tuple((u - l) / n for l, u, n in zip(ll, ur, shape, strict=True)),
+        shape,
+        matrix_material,
+    )
+    cells = [
+        openmc.Cell(name=f"{name}_dispersion", fill=lattice, region=container_region),
+        openmc.Cell(name=f"{name}_background", fill=background_material, region=outer_region),
+    ]
+    return openmc.Universe(name=f"univ_{name}", cells=cells)
+
+
+def _build_triso_universe(
+    subpart: SubPart,
+    materials: dict[str, openmc.Material],
+    background_material: openmc.Material | None,
+) -> openmc.Universe:
+    shape = subpart.shape
+    if not isinstance(shape, TrisoChannelShape):
+        raise TypeError("TRISO universe builder requires TrisoChannelShape")
+    particle_univ = build_triso_particle_universe(
+        shape,
+        materials,
+        name=subpart.component_id,
+        fallback_kernel_material_id=subpart.material_id,
+    )
+    if shape.compact_radius_cm is None:
+        outer = openmc.Sphere(r=shape.particle_outer_radius_cm)
+        cells = [
+            openmc.Cell(
+                name=f"{subpart.component_id}_particle",
+                fill=particle_univ,
+                region=-outer,
+            ),
+            openmc.Cell(
+                name=f"{subpart.component_id}_background",
+                fill=background_material,
+                region=+outer,
+            ),
+        ]
+        return openmc.Universe(name=f"univ_{subpart.component_id}", cells=cells)
+
+    if shape.packing_fraction is None or shape.seed is None:
+        raise ValueError(
+            f"TRISO compact {subpart.component_id!r} requires explicit packing_fraction and seed. "
+            "Stochastic TRISO dispersion is not inferred; homogenized compact fuel is forbidden."
+        )
+    if shape.compact_height_cm is None:
+        raise ValueError(
+            f"TRISO compact {subpart.component_id!r} requires compact_height_cm for 3D particle placement."
+        )
+    matrix_id = shape.matrix_material_id or subpart.material_id
+    if matrix_id is None:
+        raise ValueError(
+            f"TRISO compact {subpart.component_id!r} requires matrix_material_id or material_id."
+        )
+    packing = pack_triso_in_cylinder(
+        cylinder_radius_cm=float(shape.compact_radius_cm),
+        cylinder_height_cm=float(shape.compact_height_cm),
+        particle_radius_cm=shape.particle_outer_radius_cm,
+        packing_fraction=float(shape.packing_fraction),
+        seed=int(shape.seed),
+    )
+    hz = 0.5 * float(shape.compact_height_cm)
+    cyl = openmc.ZCylinder(r=float(shape.compact_radius_cm))
+    z_bot = openmc.ZPlane(z0=-hz)
+    z_top = openmc.ZPlane(z0=hz)
+    container = -cyl & +z_bot & -z_top
+    return _dispersed_triso_universe(
+        name=subpart.component_id,
+        particle_univ=particle_univ,
+        particle_radius_cm=shape.particle_outer_radius_cm,
+        centers=packing.centers_cm,
+        container_region=container,
+        matrix_material=resolve_material(matrix_id, materials),
+        background_material=background_material,
+        outer_region=~container,
+    )
 
 
 def build_subpart_universe(
@@ -60,7 +230,7 @@ def build_subpart_universe(
             cx = float(placement.get("x_cm", 0.0))
             cy = float(placement.get("y_cm", 0.0))
             child_region = child.shape.build_openmc_region(center_xy=(cx, cy))
-            if child.children:
+            if child.children or isinstance(child.shape, TrisoChannelShape):
                 child_univ = build_subpart_universe(
                     child,
                     subparts,
@@ -173,8 +343,78 @@ def build_subpart_universe(
         )
         return openmc.Universe(name=f"univ_{subpart.component_id}", cells=cells)
 
+    if isinstance(subpart.shape, TrisoChannelShape):
+        return _build_triso_universe(subpart, materials, background_material)
+
     if subpart.children:
         child_parts = [subparts.require(cid) for cid in subpart.children]
+        triso_children = [p for p in child_parts if isinstance(p.shape, TrisoChannelShape)]
+        if triso_children:
+            if len(triso_children) != 1:
+                raise ValueError(
+                    f"Sub-part {subpart.component_id!r} declares multiple TRISO child types; "
+                    "declare one TRISO particle child with packing_fraction and seed."
+                )
+            triso_child = triso_children[0]
+            triso_shape = triso_child.shape
+            assert isinstance(triso_shape, TrisoChannelShape)
+            pf = triso_shape.packing_fraction
+            seed = triso_shape.seed
+            if pf is None or seed is None:
+                raise ValueError(
+                    f"Dispersed TRISO in {subpart.component_id!r} requires packing_fraction and seed "
+                    f"on child {triso_child.component_id!r}. Homogenized pebble/compact fuel is forbidden."
+                )
+            particle_univ = build_triso_particle_universe(
+                triso_shape,
+                materials,
+                name=triso_child.component_id,
+                fallback_kernel_material_id=triso_child.material_id,
+            )
+            if isinstance(subpart.shape, CircularShape):
+                packing = pack_triso_in_sphere(
+                    sphere_radius_cm=float(subpart.shape.outer_radius_cm),
+                    particle_radius_cm=triso_shape.particle_outer_radius_cm,
+                    packing_fraction=float(pf),
+                    seed=int(seed),
+                )
+                container = -openmc.Sphere(r=float(subpart.shape.outer_radius_cm))
+            elif isinstance(subpart.shape, TrisoChannelShape) and subpart.shape.compact_radius_cm:
+                height = subpart.shape.compact_height_cm
+                if height is None:
+                    raise ValueError(
+                        f"TRISO compact {subpart.component_id!r} requires compact_height_cm"
+                    )
+                packing = pack_triso_in_cylinder(
+                    cylinder_radius_cm=float(subpart.shape.compact_radius_cm),
+                    cylinder_height_cm=float(height),
+                    particle_radius_cm=triso_shape.particle_outer_radius_cm,
+                    packing_fraction=float(pf),
+                    seed=int(seed),
+                )
+                hz = 0.5 * float(height)
+                container = (
+                    -openmc.ZCylinder(r=float(subpart.shape.compact_radius_cm))
+                    & +openmc.ZPlane(z0=-hz)
+                    & -openmc.ZPlane(z0=hz)
+                )
+            else:
+                raise ValueError(
+                    f"TRISO dispersion in {subpart.component_id!r} requires a spherical pebble "
+                    "or cylindrical compact parent shape."
+                )
+            matrix_id = subpart.material_id
+            return _dispersed_triso_universe(
+                name=subpart.component_id,
+                particle_univ=particle_univ,
+                particle_radius_cm=triso_shape.particle_outer_radius_cm,
+                centers=packing.centers_cm,
+                container_region=container,
+                matrix_material=resolve_material(matrix_id, materials),
+                background_material=background_material,
+                outer_region=~container,
+            )
+
         child_parts.sort(key=lambda p: p.shape.bounding_radius_cm())
         outside_prior: openmc.Region | None = None
         for child in child_parts:
@@ -183,7 +423,7 @@ def build_subpart_universe(
             cells.append(
                 openmc.Cell(
                     name=f"{subpart.component_id}_{child.component_id}",
-                    fill=resolve_material(child.material_id, materials),
+                    fill=_fill_for_child(child, subparts, materials, background_material),
                     region=shell_region,
                 )
             )

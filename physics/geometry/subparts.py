@@ -29,6 +29,7 @@ SIGNED_COORDINATE_KEYS = frozenset(
         "z_top_cm",
         "rotation_deg",
         "angle_deg",
+        "seed",
     }
 )
 

@@ -291,6 +291,15 @@ class TrisoChannelShape(ShapeInterface):
     sic_thickness_cm: float
     opyc_thickness_cm: float
     compact_radius_cm: float | None = None
+    compact_height_cm: float | None = None
+    kernel_material_id: str | None = None
+    buffer_material_id: str | None = None
+    ipyc_material_id: str | None = None
+    sic_material_id: str | None = None
+    opyc_material_id: str | None = None
+    matrix_material_id: str | None = None
+    packing_fraction: float | None = None
+    seed: int | None = None
     shape_kind: str = field(default="triso", init=False)
 
     def __post_init__(self) -> None:
@@ -328,6 +337,14 @@ class TrisoChannelShape(ShapeInterface):
                     f"compact_radius_cm ({r_compact}) must exceed particle outer radius "
                     f"({self.particle_outer_radius_cm:.6f} cm)"
                 )
+        if self.compact_height_cm is not None:
+            _require_positive("compact_height_cm", self.compact_height_cm)
+        if self.packing_fraction is not None:
+            pf = float(self.packing_fraction)
+            if not math.isfinite(pf) or not (0.0 < pf <= 1.0):
+                raise ValueError(f"packing_fraction must be in (0, 1], got {self.packing_fraction!r}")
+        if self.seed is not None and (isinstance(self.seed, bool) or not isinstance(self.seed, int)):
+            raise ValueError(f"TRISO packing seed must be an integer, got {self.seed!r}")
 
     def bounding_radius_cm(self) -> float:
         if self.compact_radius_cm is not None:
@@ -350,6 +367,24 @@ class TrisoChannelShape(ShapeInterface):
         sph = openmc.Sphere(x0=x0, y0=y0, z0=z0, r=self.particle_outer_radius_cm)
         return -sph
 
+    def layer_material_ids(self) -> dict[str, str | None]:
+        return {
+            "kernel": self.kernel_material_id,
+            "buffer": self.buffer_material_id,
+            "ipyc": self.ipyc_material_id,
+            "sic": self.sic_material_id,
+            "opyc": self.opyc_material_id,
+        }
+
+    def require_layer_material_ids(self) -> dict[str, str]:
+        missing = [name for name, mid in self.layer_material_ids().items() if not mid]
+        if missing:
+            raise ValueError(
+                "TRISO coatings cannot be built without explicit per-layer material ids; "
+                f"missing {missing}. Homogenized TRISO is forbidden (Section 2.3)."
+            )
+        return {name: str(mid) for name, mid in self.layer_material_ids().items()}
+
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
             "kernel_radius_cm": float(self.kernel_radius_cm),
@@ -360,6 +395,23 @@ class TrisoChannelShape(ShapeInterface):
         }
         if self.compact_radius_cm is not None:
             out["compact_radius_cm"] = float(self.compact_radius_cm)
+        if self.compact_height_cm is not None:
+            out["compact_height_cm"] = float(self.compact_height_cm)
+        for key in (
+            "kernel_material_id",
+            "buffer_material_id",
+            "ipyc_material_id",
+            "sic_material_id",
+            "opyc_material_id",
+            "matrix_material_id",
+        ):
+            val = getattr(self, key)
+            if val is not None:
+                out[key] = val
+        if self.packing_fraction is not None:
+            out["packing_fraction"] = float(self.packing_fraction)
+        if self.seed is not None:
+            out["seed"] = int(self.seed)
         return out
 
 
@@ -443,6 +495,7 @@ def shape_from_dict(shape_kind: str, geometry: dict[str, Any]) -> ShapeInterface
             length_cm=geometry["length_cm"],
         )
     if shape_kind == "triso":
+        seed_raw = geometry.get("seed")
         return TrisoChannelShape(
             kernel_radius_cm=geometry["kernel_radius_cm"],
             buffer_thickness_cm=geometry["buffer_thickness_cm"],
@@ -450,6 +503,15 @@ def shape_from_dict(shape_kind: str, geometry: dict[str, Any]) -> ShapeInterface
             sic_thickness_cm=geometry["sic_thickness_cm"],
             opyc_thickness_cm=geometry["opyc_thickness_cm"],
             compact_radius_cm=geometry.get("compact_radius_cm"),
+            compact_height_cm=geometry.get("compact_height_cm"),
+            kernel_material_id=geometry.get("kernel_material_id"),
+            buffer_material_id=geometry.get("buffer_material_id"),
+            ipyc_material_id=geometry.get("ipyc_material_id"),
+            sic_material_id=geometry.get("sic_material_id"),
+            opyc_material_id=geometry.get("opyc_material_id"),
+            matrix_material_id=geometry.get("matrix_material_id"),
+            packing_fraction=geometry.get("packing_fraction"),
+            seed=int(seed_raw) if seed_raw is not None else None,
         )
     if shape_kind == "user_defined":
         known = {"bounding_radius_override_cm", "cad_step_ref", "dagmc_h5m_ref"}

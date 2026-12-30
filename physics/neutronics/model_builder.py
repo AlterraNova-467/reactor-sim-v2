@@ -22,12 +22,24 @@ from physics.coupling.distributed import apply_distributed_cell_feedback
 from physics.coupling.temperature import resolve_temperature_treatment
 from physics.geometry.archetypes import register_builtin_archetypes
 from physics.geometry.archetypes.clipping import parse_cylindrical_clip
+from physics.geometry.axial import AxialFeatureKind, AxialStack
 from physics.geometry.control import ControlSystem
+from physics.geometry.extent import (
+    align_axial_stack_to_active_height,
+    resolve_core_bounding_box,
+    resolve_core_height_cm,
+)
 from physics.geometry.radial import RadialLayer, RadialLayerRole, RadialLayerStack
 from physics.geometry.registry import DEFAULT_REGISTRY
+from physics.geometry.shapes import TrisoChannelShape
 from physics.geometry.subparts import SubPartLibrary
 from physics.materials.catalog import MATERIALS_DIR, load_all_materials
 from physics.materials.density import OutOfBoundsPolicy
+from physics.neutronics.axial_attach import (
+    apply_axial_stack_to_core,
+    attach_outer_radial_layers,
+    parse_axial_stack,
+)
 from physics.neutronics.library import (
     DEFAULT_MANIFEST_PATH,
     NuclearDataSelection,
@@ -87,6 +99,7 @@ def collect_referenced_material_ids(
     subparts: SubPartLibrary,
     archetype_config: dict[str, Any],
     radial_stack: RadialLayerStack | None = None,
+    axial_stack: AxialStack | None = None,
 ) -> set[str]:
     """Collect every catalog material_id referenced by sub-parts, config, and radial layers."""
     ids: set[str] = set()
@@ -95,6 +108,12 @@ def collect_referenced_material_ids(
             ids.add(part.material_id)
         if part.interior_fill is not None:
             ids.add(part.interior_fill)
+        if isinstance(part.shape, TrisoChannelShape):
+            for mid in part.shape.layer_material_ids().values():
+                if mid:
+                    ids.add(mid)
+            if part.shape.matrix_material_id:
+                ids.add(part.shape.matrix_material_id)
     for key in ("coolant_material_id", "gap_material_id", "background_material_id"):
         val = archetype_config.get(key)
         if isinstance(val, str) and val.strip():
@@ -112,6 +131,10 @@ def collect_referenced_material_ids(
                 ids.add(pl_fill)
     if radial_stack is not None:
         for layer in radial_stack.layers:
+            if layer.material_id is not None:
+                ids.add(layer.material_id)
+    if axial_stack is not None:
+        for layer in axial_stack.layers:
             if layer.material_id is not None:
                 ids.add(layer.material_id)
     return ids
@@ -138,77 +161,20 @@ def _attach_outer_radial_layers(
     radial_stack: RadialLayerStack,
     materials: dict[str, openmc.Material],
     void_radial_layer_ids: set[str] | frozenset[str] | None = None,
+    *,
+    archetype_id: str = "",
+    axial_stack: AxialStack | None = None,
 ) -> openmc.Geometry:
-    """Wrap radial layers outside a cylindrically clipped core into one non-overlapping full-3D geometry."""
-    clip = parse_cylindrical_clip(archetype_config)
-    if clip is None:
-        return core_geometry
-
-    outer_layers = [
-        layer
-        for layer in radial_stack.layers
-        if float(layer.inner_radius_cm) >= float(clip.radius_cm) - radial_stack.tolerance_cm
-    ]
-    if not outer_layers:
-        return core_geometry
-
-    height = float(archetype_config["height_cm"])
-    hz = 0.5 * height
-    z_bot = openmc.ZPlane(z0=-hz, boundary_type="vacuum")
-    z_top = openmc.ZPlane(z0=hz, boundary_type="vacuum")
-    axial_band = +z_bot & -z_top
-
-    # Rebuild core root cell with transmission on the clip cylinder so neutrons stream into radial layers.
-    core_cells = list(core_geometry.root_universe.cells.values())
-    if len(core_cells) != 1:
-        return core_geometry
-    orig_root = core_cells[0]
-    clip_cyl = openmc.ZCylinder(r=float(clip.radius_cm), boundary_type="transmission")
-    new_core_cell = openmc.Cell(
-        name=orig_root.name or "full_core_lattice",
-        fill=orig_root.fill,
-        region=-clip_cyl & axial_band,
+    """Wrap radial layers outside the core into one non-overlapping full-3D geometry."""
+    return attach_outer_radial_layers(
+        core_geometry,
+        archetype_id,
+        archetype_config,
+        radial_stack,
+        materials,
+        axial_stack=axial_stack,
+        void_radial_layer_ids=void_radial_layer_ids,
     )
-
-    root_cells: list[openmc.Cell] = [new_core_cell]
-    prev_cyl = clip_cyl
-    prev_r = float(clip.radius_cm)
-
-    for idx, layer in enumerate(outer_layers):
-        is_last = idx == len(outer_layers) - 1
-        r_in = float(layer.inner_radius_cm)
-        r_out = float(layer.outer_radius_cm)
-        if r_in > prev_r + radial_stack.tolerance_cm:
-            gap_outer_cyl = openmc.ZCylinder(r=r_in, boundary_type="transmission")
-            root_cells.append(
-                openmc.Cell(
-                    name=f"radial_gap_before_{layer.layer_id}",
-                    fill=None,
-                    region=+prev_cyl & -gap_outer_cyl & axial_band,
-                )
-            )
-            c_in = gap_outer_cyl
-        else:
-            c_in = prev_cyl
-
-        c_out = openmc.ZCylinder(
-            r=r_out,
-            boundary_type="vacuum" if is_last else "transmission",
-        )
-        is_voided_layer = bool(void_radial_layer_ids and layer.layer_id in void_radial_layer_ids)
-        mat = None if is_voided_layer else (materials.get(layer.material_id) if layer.material_id is not None else None)
-        root_cells.append(
-            openmc.Cell(
-                name=f"radial_{layer.role.value}_{layer.layer_id}",
-                fill=mat,
-                region=+c_in & -c_out & axial_band,
-            )
-        )
-        prev_cyl = c_out
-        prev_r = r_out
-
-    return openmc.Geometry(root_cells)
-
 
 
 def _attach_control_systems(
@@ -228,51 +194,80 @@ def _attach_control_systems(
     if not root_cells:
         return geometry
 
-    core_cell = root_cells[0]
-    core_region = core_cell.region
-    if core_region is None:
-        return geometry
-
-    new_core_region = core_region
+    updated_roots: list[openmc.Cell] = []
     bounded_control_cells: list[openmc.Cell] = []
-    for cell in active_cells:
-        if cell.region is None:
+    seen_control: set[str] = set()
+    for core_cell in root_cells:
+        core_region = core_cell.region
+        if core_region is None or str(core_cell.name or "").startswith("radial_"):
+            updated_roots.append(core_cell)
             continue
-        new_core_region = new_core_region & ~cell.region
-        bounded_control_cells.append(
+        new_core_region = core_region
+        for cell in active_cells:
+            if cell.region is None:
+                continue
+            overlap = cell.region & core_region
+            new_core_region = new_core_region & ~cell.region
+            key = f"{cell.name}:{core_cell.name}"
+            if key in seen_control:
+                continue
+            seen_control.add(key)
+            bounded_control_cells.append(
+                openmc.Cell(
+                    name=cell.name,
+                    fill=cell.fill,
+                    region=overlap,
+                )
+            )
+        updated_roots.append(
             openmc.Cell(
-                name=cell.name,
-                fill=cell.fill,
-                region=cell.region & core_region,
+                name=core_cell.name,
+                fill=core_cell.fill,
+                region=new_core_region,
             )
         )
 
     if not bounded_control_cells:
         return geometry
+    return openmc.Geometry([*updated_roots, *bounded_control_cells])
 
-    updated_core = openmc.Cell(
-        name=core_cell.name,
-        fill=core_cell.fill,
-        region=new_core_region,
+
+def _core_source_box(
+    archetype_config: dict[str, Any],
+    *,
+    archetype_id: str | None = None,
+    axial_stack: AxialStack | None = None,
+) -> tuple[list[float], list[float]]:
+    ll, ur, _asm = resolve_core_bounding_box(
+        archetype_config,
+        archetype_id=archetype_id,
+        axial_stack=axial_stack,
     )
-    return openmc.Geometry([updated_core, *root_cells[1:], *bounded_control_cells])
+    # Keep the historical 0.9 inset so the initial source sits inside the modeled core.
+    cx = 0.5 * (ll[0] + ur[0])
+    cy = 0.5 * (ll[1] + ur[1])
+    cz = 0.5 * (ll[2] + ur[2])
+    hx = 0.5 * (ur[0] - ll[0]) * 0.9
+    hy = 0.5 * (ur[1] - ll[1]) * 0.9
+    hz = 0.5 * (ur[2] - ll[2]) * 0.9
+    return ([cx - hx, cy - hy, cz - hz], [cx + hx, cy + hy, cz + hz])
 
 
-def _core_source_box(archetype_config: dict[str, Any]) -> tuple[list[float], list[float]]:
-    height = float(archetype_config["height_cm"])
-    hz = 0.5 * height
-    clip = parse_cylindrical_clip(archetype_config)
-    if clip is not None:
-        r = float(clip.radius_cm) * 0.9
-        return ([-r, -r, -hz * 0.9], [r, r, hz * 0.9])
-    pitch = float(archetype_config.get("block_pitch_cm", archetype_config.get("pitch_cm", 10.0)))
-    grid = archetype_config.get("map")
-    if isinstance(grid, list) and grid and isinstance(grid[0], list) and grid[0]:
-        hx = 0.5 * len(grid[0]) * pitch * 0.9
-        hy = 0.5 * len(grid) * pitch * 0.9
-        return ([-hx, -hy, -hz * 0.9], [hx, hy, hz * 0.9])
-    r = float(archetype_config.get("core_radius_cm", 50.0)) * 0.9
-    return ([-r, -r, -hz * 0.9], [r, r, hz * 0.9])
+def _design_isotopic_inputs(design_snapshot: dict[str, Any]) -> dict[str, Any]:
+    materials = design_snapshot.get("materials")
+    nested = materials if isinstance(materials, dict) else {}
+    return {
+        "pu_preset_id": design_snapshot.get("pu_vector_preset")
+        or design_snapshot.get("mox_pu_preset")
+        or nested.get("pu_vector_preset"),
+        "pu_isotopics": design_snapshot.get("pu_isotopics") or nested.get("pu_isotopics"),
+        "li7_enrichment_at_pct": design_snapshot.get("li7_enrichment_at_pct")
+        if design_snapshot.get("li7_enrichment_at_pct") is not None
+        else nested.get("li7_enrichment_at_pct"),
+        "d2o_purity_wt_pct": design_snapshot.get("d2o_purity_wt_pct")
+        if design_snapshot.get("d2o_purity_wt_pct") is not None
+        else nested.get("d2o_purity_wt_pct"),
+    }
 
 
 def build_full_core_openmc_model(
@@ -341,7 +336,14 @@ def build_full_core_openmc_model(
     raw_config["boundary_type"] = "vacuum"
 
     radial_stack = _extract_radial_stack(design_snapshot)
-    referenced_ids = collect_referenced_material_ids(subparts, raw_config, radial_stack=radial_stack)
+    axial_stack = parse_axial_stack(design_snapshot)
+    if axial_stack is not None:
+        axial_stack = align_axial_stack_to_active_height(
+            axial_stack, resolve_core_height_cm(raw_config)
+        )
+    referenced_ids = collect_referenced_material_ids(
+        subparts, raw_config, radial_stack=radial_stack, axial_stack=axial_stack
+    )
     missing = sorted(mid for mid in referenced_ids if mid not in catalog)
     if missing:
         raise KeyError(f"Referenced material(s) not found in catalog: {missing}")
@@ -357,25 +359,21 @@ def build_full_core_openmc_model(
             raise KeyError(f"Referenced control material(s) not found in catalog: {missing_ctrl}")
 
     enrichment_wt_pct = _extract_fuel_enrichment(design_snapshot, subparts)
+    isotopic_inputs = _design_isotopic_inputs(design_snapshot)
     t_overrides = temperature_overrides_K or {}
     p_overrides = pressure_overrides_MPa or {}
     scale_overrides = density_scale_overrides or {}
     void_ids = set(void_material_ids or ())
 
-    built_records: dict[str, BuiltMaterialRecord] = {}
-    openmc_mats_by_id: dict[str, openmc.Material] = {}
-    for mid in sorted(referenced_ids):
-        if mid in void_ids:
-            continue
+    def _build_one(mid: str, enrich: float | None, name_override: str | None = None) -> BuiltMaterialRecord:
         rec = catalog[mid]
-        mat_enrich = enrichment_wt_pct if rec.get("category") == "fuel" else None
         built = build_openmc_material(
             rec,
             available_sab_tables=library.available_sab_tables,
             library_name=library.name,
             temp_K=t_overrides.get(mid),
             pressure_MPa=p_overrides.get(mid),
-            enrichment_wt_pct=mat_enrich,
+            enrichment_wt_pct=enrich if rec.get("category") == "fuel" else None,
             density_policy=density_policy,
             density_scale=scale_overrides.get(mid),
             soluble_boron_ppm=(
@@ -383,12 +381,61 @@ def build_full_core_openmc_model(
                 if soluble_boron_material_ids is not None and mid in set(soluble_boron_material_ids)
                 else None
             ),
+            pu_preset_id=isotopic_inputs["pu_preset_id"],
+            pu_isotopics=isotopic_inputs["pu_isotopics"],
+            li7_enrichment_at_pct=isotopic_inputs["li7_enrichment_at_pct"],
+            d2o_purity_wt_pct=(
+                isotopic_inputs["d2o_purity_wt_pct"]
+                if "d2o" in mid
+                else None
+            ),
         )
+        if name_override is not None:
+            built.openmc_material.name = name_override
+        return built
+
+    built_records: dict[str, BuiltMaterialRecord] = {}
+    openmc_mats_by_id: dict[str, openmc.Material] = {}
+    for mid in sorted(referenced_ids):
+        if mid in void_ids:
+            continue
+        built = _build_one(mid, enrichment_wt_pct)
         built_records[mid] = built
         openmc_mats_by_id[mid] = built.openmc_material
 
     arch = DEFAULT_REGISTRY.get(archetype_id)
     core_geom = arch.build_openmc_geometry(raw_config, subparts, openmc_mats_by_id)
+    if axial_stack is not None:
+        enrichment_fills: dict[str, Any] = {}
+        zone_enrichments = {
+            layer.layer_id: layer.enrichment_wt_pct
+            for layer in axial_stack.layers
+            if layer.feature == AxialFeatureKind.ENRICHMENT_ZONE
+        }
+        base_enrichment = enrichment_wt_pct
+        for layer_id, zone_enr in zone_enrichments.items():
+            if zone_enr is None or base_enrichment is None or float(zone_enr) == float(base_enrichment):
+                continue
+            zone_mats = dict(openmc_mats_by_id)
+            for mid in list(openmc_mats_by_id):
+                if catalog.get(mid, {}).get("category") == "fuel" or str(mid).startswith("fuel."):
+                    clone_name = f"{mid}__{layer_id}"
+                    cloned = _build_one(mid, float(zone_enr), name_override=clone_name)
+                    built_records[clone_name] = cloned
+                    zone_mats[mid] = cloned.openmc_material
+                    openmc_mats_by_id[clone_name] = cloned.openmc_material
+            zone_geom = arch.build_openmc_geometry(raw_config, subparts, zone_mats)
+            zone_roots = list(zone_geom.root_universe.cells.values())
+            if len(zone_roots) == 1:
+                enrichment_fills[layer_id] = zone_roots[0].fill
+            else:
+                enrichment_fills[layer_id] = zone_geom.root_universe
+        core_geom = apply_axial_stack_to_core(
+            core_geom,
+            axial_stack,
+            openmc_mats_by_id,
+            enrichment_fills=enrichment_fills,
+        )
     if radial_stack is not None:
         geometry = _attach_outer_radial_layers(
             core_geom,
@@ -396,6 +443,8 @@ def build_full_core_openmc_model(
             radial_stack,
             openmc_mats_by_id,
             void_radial_layer_ids=set(void_radial_layer_ids or ()),
+            archetype_id=archetype_id,
+            axial_stack=axial_stack,
         )
     else:
         geometry = core_geom
@@ -424,15 +473,23 @@ def build_full_core_openmc_model(
     # Fixed production source rejection fraction (M3-T23, M3-T22 Item 13): a batch-0 abort
     # threshold only; it lets low-fuel-fraction cores such as RBMK-1000 initialize the source.
     settings.source_rejection_fraction = float(source_rejection_fraction)
-    ll, ur = _core_source_box(raw_config)
+    ll, ur = _core_source_box(raw_config, archetype_id=archetype_id)
     settings.source = openmc.IndependentSource(
         space=openmc.stats.Box(ll, ur),
         constraints={"fissionable": True},
     )
-    # Expand entropy mesh slightly beyond the 0.9x source box so all fission sites stay inside
+    # Expand entropy mesh slightly beyond the 0.9x source box so all fission sites stay inside.
+    # Expand about the source-box center so axial stacks that are not origin-centered stay covered.
     entropy_mesh = openmc.RegularMesh()
-    entropy_mesh.lower_left = [c / 0.9 * 1.01 for c in ll]
-    entropy_mesh.upper_right = [c / 0.9 * 1.01 for c in ur]
+    entropy_ll: list[float] = []
+    entropy_ur: list[float] = []
+    for lo, hi in zip(ll, ur, strict=True):
+        center = 0.5 * (lo + hi)
+        half = 0.5 * (hi - lo) * 1.01
+        entropy_ll.append(center - half)
+        entropy_ur.append(center + half)
+    entropy_mesh.lower_left = entropy_ll
+    entropy_mesh.upper_right = entropy_ur
     entropy_mesh.dimension = list(entropy_mesh_dimension)
     settings.entropy_mesh = entropy_mesh
 
@@ -456,13 +513,15 @@ def build_full_core_openmc_model(
         fuel_openmc_ids = {
             built.openmc_material.id
             for mid, built in built_records.items()
-            if mid.startswith('fuel.') or catalog[mid].get("category") == "fuel"
+            if mid.startswith("fuel.")
+            or catalog.get(mid.split("__", 1)[0], {}).get("category") == "fuel"
         }
         tallies, tally_metadata = build_neutronics_tallies(
             geometry,
             raw_config,
             fuel_openmc_ids,
             tally_config,
+            archetype_id=archetype_id,
         )
     else:
         tallies = openmc.Tallies()
@@ -508,6 +567,7 @@ def build_full_core_openmc_model(
             "pressure_MPa": b.pressure_MPa,
             "density_g_cm3": b.density_g_cm3,
             "sab_tables": list(b.sab_tables),
+            "isotopics_provenance": b.isotopics_provenance,
         }
         for mid, b in built_records.items()
     }
