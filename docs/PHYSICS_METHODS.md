@@ -273,6 +273,10 @@ Approved component equations include isentropic turbine and pump/compressor enth
 
 M5-T13 adds Air to the gas Brayton path. Cycle properties use CoolProp 8.1.0 fluid name `Air` (pseudo-pure Helmholtz EOS). The runtime CoolProp citation key is `Lemmon-JPCRD-2000`. Implementation: `physics/power_conversion/air_properties.py` and `physics/power_conversion/properties.py`. Compatibility record: `data/power_conversion/cycle_fluid_compatibility.json`. Air is not added to Rankine, sCO2, combined/indirect, Combined Cycle or ORC paths.
 
+### 4.14 ORC working fluids on the Rankine path (M5-T14)
+
+M5-T14 adds CoolProp real-fluid ORC working fluids `R245fa`, `Toluene`, `Isopentane` and `n-Pentane` to `rankine_steam`. Implementation: `physics/power_conversion/orc.py` and `physics/power_conversion/properties.py`. Compatibility record: `data/power_conversion/cycle_fluid_compatibility.json`. Runtime CoolProp `BibTeX-EOS` keys: `Akasaka-JPCRD-2015-R245fa`, `Lemmon-JCED-2006` (Toluene and Isopentane) and `Thol-FPE-2019-alkanes-pentane`. Ideal-gas and constant-cp shortcuts are not used. ORC fluids are rejected for Brayton, sCO2 and combined/indirect paths. Combined Cycle is not built. Water Rankine results are unchanged. An optional ORC recuperator is not modeled. Cited thermal decomposition limits are `not_provided`; CoolProp `Tmax` is the high-temperature fence.
+
 ## 5. Related documents
 
 - `docs/ASSUMPTIONS.md`

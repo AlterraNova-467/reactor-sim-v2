@@ -43,6 +43,14 @@ class CycleFluidOutOfRangeError(PowerConversionError):
         super().__init__(message)
 
 
+class OrcConstraintError(PowerConversionError):
+    """Raised when an ORC Rankine constraint is violated and the solve must stop."""
+
+    def __init__(self, message: str, *, payload: dict[str, object] | None = None) -> None:
+        self.payload = dict(payload or {})
+        super().__init__(message)
+
+
 class CoolPropUnavailableError(RuntimeError):
     """Raised when CoolProp 8.1.0 is required but cannot be imported."""
 
@@ -53,6 +61,10 @@ class CycleBalanceError(PowerConversionError):
 
 class SecondLawViolationError(PowerConversionError):
     """Raised when a heat exchanger temperature cross or impossible state is found."""
+
+    def __init__(self, message: str, *, payload: dict[str, object] | None = None) -> None:
+        self.payload = dict(payload or {})
+        super().__init__(message)
 
 
 class HeatCapacityLimitError(PowerConversionError):

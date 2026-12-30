@@ -32,6 +32,7 @@ from physics.power_conversion.components import (
 from physics.power_conversion.errors import (
     CycleBalanceError,
     MissingPowerConversionInputError,
+    OrcConstraintError,
     PowerConversionError,
     SecondLawViolationError,
 )
@@ -42,6 +43,7 @@ from physics.power_conversion.inputs import (
     unavailable_efficiency_sources,
 )
 from physics.power_conversion.mwt_bounds import reject_user_mwt_override
+from physics.power_conversion.orc import check_orc_rankine_pressures, is_orc_identifier
 from physics.power_conversion.properties import (
     CycleState,
     coolprop_available,
@@ -458,13 +460,19 @@ def _moisture_limit_report(
             continue
         outlet = item.get("outlet") or {}
         quality = outlet.get("quality")
-        moisture = None if quality is None else 1.0 - float(quality)
+        phase = outlet.get("phase")
+        # Superheated or dry-fluid vapour has no two-phase quality. Do not invent
+        # a water moisture value for that actual state.
+        if quality is None and phase in {"gas", "supercritical", "supercritical_gas"}:
+            moisture = None
+        else:
+            moisture = None if quality is None else 1.0 - float(quality)
         turbine_exits.append(
             {
                 "component_id": item.get("component_id"),
                 "quality": quality,
                 "moisture": moisture,
-                "phase": outlet.get("phase"),
+                "phase": phase,
             }
         )
     if min_quality is None and max_moisture is None:
@@ -584,6 +592,27 @@ def solve_power_conversion(
     )
     fluid = selection["working_fluid"]
     components = _components(pc)
+    if is_orc_identifier(fluid):
+        if selection["thermodynamic_cycle"] != "rankine_steam":
+            raise OrcConstraintError(
+                f"ORC fluid {fluid!r} is accepted only on the Rankine path",
+                payload={
+                    "flag": "orc_rankine_path_only",
+                    "fluid_id": fluid,
+                    "thermodynamic_cycle": selection["thermodynamic_cycle"],
+                    "usable_for_final_margins": False,
+                },
+            )
+        start = pc.get("cycle_inlet")
+        if not isinstance(start, Mapping) or start.get("pressure_Pa") is None:
+            raise MissingPowerConversionInputError(
+                "power_conversion", ["power_conversion.cycle_inlet"]
+            )
+        check_orc_rankine_pressures(
+            fluid,
+            cycle_inlet_pressure_Pa=float(start["pressure_Pa"]),
+            components=components,
+        )
     sinks = _heat_sinks(pc)
     _require_splitter_for_multiple_sinks(components, sinks)
     tolerance = _tolerance(balance_relative_tolerance)
@@ -778,6 +807,7 @@ def solve_power_conversion(
             pass
 
         public = {k: v for k, v in result.items() if not str(k).startswith("_")}
+        _check_orc_temperature_order(fluid, component, public.get("inlet"), public.get("outlet"))
         results.append(public)
         flags.extend(public.get("flags") or [])
         if public.get("usable_for_final_margins") is False:
@@ -993,6 +1023,48 @@ def _apply_review_checks(
     }
     payload["undelivered_reactor_heat_W"] = undelivered_reactor_heat_W
     return payload
+
+
+def _check_orc_temperature_order(
+    fluid: str,
+    component: Mapping[str, Any],
+    inlet: Mapping[str, Any] | None,
+    outlet: Mapping[str, Any] | None,
+) -> None:
+    if not is_orc_identifier(fluid):
+        return
+    if not isinstance(inlet, Mapping) or not isinstance(outlet, Mapping):
+        return
+    if inlet.get("temp_K") is None or outlet.get("temp_K") is None:
+        return
+    ctype = str(component.get("component_type"))
+    t_in = float(inlet["temp_K"])
+    t_out = float(outlet["temp_K"])
+    violated = False
+    expected = ""
+    if ctype in {"heater", "steam_generator", "boiler"} and t_out <= t_in:
+        violated = True
+        expected = "heater outlet temperature must exceed inlet temperature"
+    elif ctype == "turbine" and t_out >= t_in:
+        violated = True
+        expected = "turbine outlet temperature must be below inlet temperature"
+    elif ctype in {"condenser", "cooler"} and t_out >= t_in:
+        violated = True
+        expected = "condenser outlet temperature must be below inlet temperature"
+    if not violated:
+        return
+    raise OrcConstraintError(
+        f"ORC Rankine temperature-order violation on {component.get('component_id')}: {expected}",
+        payload={
+            "flag": "temperature_order_violated",
+            "component_id": component.get("component_id"),
+            "component_type": ctype,
+            "inlet_temperature_K": t_in,
+            "outlet_temperature_K": t_out,
+            "reason": expected,
+            "usable_for_final_margins": False,
+        },
+    )
 
 
 def _state_from_payload(payload: Mapping[str, Any], fluid: str) -> CycleState:

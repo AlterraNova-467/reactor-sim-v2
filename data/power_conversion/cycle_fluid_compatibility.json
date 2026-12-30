@@ -13,15 +13,25 @@
   "cycles": {
     "rankine_steam": {
       "name": "Rankine steam cycle",
-      "working_fluids": ["H2O"],
+      "working_fluids": [
+        "H2O",
+        "R245fa",
+        "Toluene",
+        "Isopentane",
+        "n-Pentane"
+      ],
       "primary_fluids": [],
       "requires_primary_fluid": false,
       "recuperated": false,
-      "notes": "Vapour Rankine cycle. Working fluid is H2O with IAPWS-IF97 properties."
+      "notes": "Vapour Rankine cycle. Working fluid is H2O with IAPWS-IF97 properties. M5-T14 adds CoolProp real-fluid ORC working fluids R245fa, Toluene, Isopentane and n-Pentane on this Rankine path only."
     },
     "brayton_gas": {
       "name": "Brayton gas cycle",
-      "working_fluids": ["He", "CO2", "Air"],
+      "working_fluids": [
+        "He",
+        "CO2",
+        "Air"
+      ],
       "primary_fluids": [],
       "requires_primary_fluid": false,
       "recuperated": false,
@@ -29,7 +39,9 @@
     },
     "brayton_sco2_simple": {
       "name": "Simple supercritical CO2 Brayton cycle",
-      "working_fluids": ["CO2"],
+      "working_fluids": [
+        "CO2"
+      ],
       "primary_fluids": [],
       "requires_primary_fluid": false,
       "recuperated": false,
@@ -37,7 +49,9 @@
     },
     "brayton_sco2_recuperated": {
       "name": "Recuperated supercritical CO2 Brayton cycle",
-      "working_fluids": ["CO2"],
+      "working_fluids": [
+        "CO2"
+      ],
       "primary_fluids": [],
       "requires_primary_fluid": false,
       "recuperated": true,
@@ -45,8 +59,23 @@
     },
     "combined_indirect": {
       "name": "Combined or indirect cycle",
-      "working_fluids": ["H2O", "He", "CO2"],
-      "primary_fluids": ["H2O", "D2O", "He", "CO2", "Na", "Pb", "LBE", "NaK-78", "FLiBe", "FLiNaK"],
+      "working_fluids": [
+        "H2O",
+        "He",
+        "CO2"
+      ],
+      "primary_fluids": [
+        "H2O",
+        "D2O",
+        "He",
+        "CO2",
+        "Na",
+        "Pb",
+        "LBE",
+        "NaK-78",
+        "FLiBe",
+        "FLiNaK"
+      ],
       "requires_primary_fluid": true,
       "recuperated": false,
       "notes": "Indirect cycle: reactor primary fluid transfers heat through an intermediate heat exchanger or steam generator to the power-cycle working fluid. FLiBe-UF4 remains refused."
@@ -59,7 +88,9 @@
       "coolprop_backend": "Air",
       "model": "pseudo-pure Helmholtz EOS",
       "pseudo_pure": true,
-      "compatible_cycles": ["brayton_gas"],
+      "compatible_cycles": [
+        "brayton_gas"
+      ],
       "incompatible_cycles": [
         "rankine_steam",
         "brayton_sco2_simple",
@@ -80,6 +111,162 @@
       "out_of_range_handling": "fail_closed_structured_error",
       "condensation_handling": "refuse_below_CoolProp_two_phase_or_condensation_boundary",
       "ideal_gas_shortcut": false
+    },
+    "R245fa": {
+      "fluid_id": "R245fa",
+      "coolprop_fluid_name": "R245fa",
+      "coolprop_backend": "R245fa",
+      "model": "Helmholtz EOS",
+      "compatible_cycles": [
+        "rankine_steam"
+      ],
+      "incompatible_cycles": [
+        "brayton_gas",
+        "brayton_sco2_simple",
+        "brayton_sco2_recuperated",
+        "combined_indirect"
+      ],
+      "source_citation": "CoolProp 8.1.0 CoolProp.CoolProp.get_fluid_param_string('R245fa', 'BibTeX-EOS') = Akasaka-JPCRD-2015-R245fa. CoolProp CoolPropBibTeXLibrary.bib: Ryo Akasaka, Yong Zhou and Eric W. Lemmon. A Fundamental Equation of State for 1,1,1,3,3-Pentafluoropropane (R-245fa). J. Phys. Chem. Ref. Data, 44:013104, 2015. doi:10.1063/1.4913493.",
+      "source_page_or_table": "CoolProp.CoolProp.get_fluid_param_string('R245fa', 'BibTeX-EOS'); CoolProp/CoolPropBibTeXLibrary.bib entry Akasaka-JPCRD-2015-R245fa",
+      "date_added": "2026-12-30",
+      "validity_range": {
+        "Tmin_K": 171.05,
+        "Tmax_K": 440.0,
+        "pmax_Pa": 200000000.0,
+        "T_critical_K": 427.00998969559254,
+        "p_critical_Pa": 3650995.024128124,
+        "source_citation": "CoolProp 8.1.0 AbstractState('HEOS', 'R245fa') Tmin(), Tmax(), pmax(), T_critical(), p_critical()",
+        "source_page_or_table": "CoolProp 8.1.0 R245fa Helmholtz EOS limits queried at runtime",
+        "date_added": "2026-12-30"
+      },
+      "thermal_decomposition_limit": {
+        "status": "not_provided",
+        "note": "No cited thermal decomposition temperature was available for this ticket. Cycle states are fenced only by the CoolProp Tmax of this fluid.",
+        "source_citation": "M5-T14: cited ORC thermal decomposition limits were not retrieved; CoolProp Tmax is the implemented high-temperature fence",
+        "source_page_or_table": "CoolProp 8.1.0 AbstractState('HEOS', 'R245fa').Tmax()",
+        "date_added": "2026-12-30"
+      },
+      "out_of_range_handling": "fail_closed_structured_error",
+      "supercritical_orc": "not_modeled",
+      "ideal_gas_shortcut": false,
+      "recuperator": "not_modeled"
+    },
+    "Toluene": {
+      "fluid_id": "Toluene",
+      "coolprop_fluid_name": "Toluene",
+      "coolprop_backend": "Toluene",
+      "model": "Helmholtz EOS",
+      "compatible_cycles": [
+        "rankine_steam"
+      ],
+      "incompatible_cycles": [
+        "brayton_gas",
+        "brayton_sco2_simple",
+        "brayton_sco2_recuperated",
+        "combined_indirect"
+      ],
+      "source_citation": "CoolProp 8.1.0 CoolProp.CoolProp.get_fluid_param_string('Toluene', 'BibTeX-EOS') = Lemmon-JCED-2006. CoolProp CoolPropBibTeXLibrary.bib: E.W. Lemmon and R. Span. Short Fundamental Equations of State for 20 Industrial Fluids. J. Chem. Eng. Data, 51:785-850, 2006. doi:10.1021/je050186n.",
+      "source_page_or_table": "CoolProp.CoolProp.get_fluid_param_string('Toluene', 'BibTeX-EOS'); CoolProp/CoolPropBibTeXLibrary.bib entry Lemmon-JCED-2006",
+      "date_added": "2026-12-30",
+      "validity_range": {
+        "Tmin_K": 178.0,
+        "Tmax_K": 700.0,
+        "pmax_Pa": 500000000.0,
+        "T_critical_K": 591.7490789362913,
+        "p_critical_Pa": 4126346.9485955853,
+        "source_citation": "CoolProp 8.1.0 AbstractState('HEOS', 'Toluene') Tmin(), Tmax(), pmax(), T_critical(), p_critical()",
+        "source_page_or_table": "CoolProp 8.1.0 Toluene Helmholtz EOS limits queried at runtime",
+        "date_added": "2026-12-30"
+      },
+      "thermal_decomposition_limit": {
+        "status": "not_provided",
+        "note": "No cited thermal decomposition temperature was available for this ticket. Cycle states are fenced only by the CoolProp Tmax of this fluid.",
+        "source_citation": "M5-T14: cited ORC thermal decomposition limits were not retrieved; CoolProp Tmax is the implemented high-temperature fence",
+        "source_page_or_table": "CoolProp 8.1.0 AbstractState('HEOS', 'Toluene').Tmax()",
+        "date_added": "2026-12-30"
+      },
+      "out_of_range_handling": "fail_closed_structured_error",
+      "supercritical_orc": "not_modeled",
+      "ideal_gas_shortcut": false,
+      "recuperator": "not_modeled"
+    },
+    "Isopentane": {
+      "fluid_id": "Isopentane",
+      "coolprop_fluid_name": "Isopentane",
+      "coolprop_backend": "Isopentane",
+      "model": "Helmholtz EOS",
+      "compatible_cycles": [
+        "rankine_steam"
+      ],
+      "incompatible_cycles": [
+        "brayton_gas",
+        "brayton_sco2_simple",
+        "brayton_sco2_recuperated",
+        "combined_indirect"
+      ],
+      "source_citation": "CoolProp 8.1.0 CoolProp.CoolProp.get_fluid_param_string('Isopentane', 'BibTeX-EOS') = Lemmon-JCED-2006. CoolProp CoolPropBibTeXLibrary.bib: E.W. Lemmon and R. Span. Short Fundamental Equations of State for 20 Industrial Fluids. J. Chem. Eng. Data, 51:785-850, 2006. doi:10.1021/je050186n.",
+      "source_page_or_table": "CoolProp.CoolProp.get_fluid_param_string('Isopentane', 'BibTeX-EOS'); CoolProp/CoolPropBibTeXLibrary.bib entry Lemmon-JCED-2006",
+      "date_added": "2026-12-30",
+      "validity_range": {
+        "Tmin_K": 112.65,
+        "Tmax_K": 500.0,
+        "pmax_Pa": 1000000000.0,
+        "T_critical_K": 460.3497947114459,
+        "p_critical_Pa": 3378217.2241799296,
+        "source_citation": "CoolProp 8.1.0 AbstractState('HEOS', 'Isopentane') Tmin(), Tmax(), pmax(), T_critical(), p_critical()",
+        "source_page_or_table": "CoolProp 8.1.0 Isopentane Helmholtz EOS limits queried at runtime",
+        "date_added": "2026-12-30"
+      },
+      "thermal_decomposition_limit": {
+        "status": "not_provided",
+        "note": "No cited thermal decomposition temperature was available for this ticket. Cycle states are fenced only by the CoolProp Tmax of this fluid.",
+        "source_citation": "M5-T14: cited ORC thermal decomposition limits were not retrieved; CoolProp Tmax is the implemented high-temperature fence",
+        "source_page_or_table": "CoolProp 8.1.0 AbstractState('HEOS', 'Isopentane').Tmax()",
+        "date_added": "2026-12-30"
+      },
+      "out_of_range_handling": "fail_closed_structured_error",
+      "supercritical_orc": "not_modeled",
+      "ideal_gas_shortcut": false,
+      "recuperator": "not_modeled"
+    },
+    "n-Pentane": {
+      "fluid_id": "n-Pentane",
+      "coolprop_fluid_name": "n-Pentane",
+      "coolprop_backend": "n-Pentane",
+      "model": "Helmholtz EOS",
+      "compatible_cycles": [
+        "rankine_steam"
+      ],
+      "incompatible_cycles": [
+        "brayton_gas",
+        "brayton_sco2_simple",
+        "brayton_sco2_recuperated",
+        "combined_indirect"
+      ],
+      "source_citation": "CoolProp 8.1.0 CoolProp.CoolProp.get_fluid_param_string('n-Pentane', 'BibTeX-EOS') = Thol-FPE-2019-alkanes-pentane. CoolProp CoolPropBibTeXLibrary.bib: M. Thol, T. Uhde, E.W. Lemmon and R. Span. Fundamental Equations of State for Hydrocarbons. Part I. n-Pentane. Fluid Phase Equilib., 2019. Volume, pages and DOI: verify upstream.",
+      "source_page_or_table": "CoolProp.CoolProp.get_fluid_param_string('n-Pentane', 'BibTeX-EOS'); CoolProp/CoolPropBibTeXLibrary.bib entry Thol-FPE-2019-alkanes-pentane; volume, pages and DOI are absent from that BibTeX record and remain verify upstream",
+      "date_added": "2026-12-30",
+      "validity_range": {
+        "Tmin_K": 143.47,
+        "Tmax_K": 650.0,
+        "pmax_Pa": 780000000.0,
+        "T_critical_K": 469.69999987111663,
+        "p_critical_Pa": 3367518.9836068754,
+        "source_citation": "CoolProp 8.1.0 AbstractState('HEOS', 'n-Pentane') Tmin(), Tmax(), pmax(), T_critical(), p_critical()",
+        "source_page_or_table": "CoolProp 8.1.0 n-Pentane Helmholtz EOS limits queried at runtime",
+        "date_added": "2026-12-30"
+      },
+      "thermal_decomposition_limit": {
+        "status": "not_provided",
+        "note": "No cited thermal decomposition temperature was available for this ticket. Cycle states are fenced only by the CoolProp Tmax of this fluid.",
+        "source_citation": "M5-T14: cited ORC thermal decomposition limits were not retrieved; CoolProp Tmax is the implemented high-temperature fence",
+        "source_page_or_table": "CoolProp 8.1.0 AbstractState('HEOS', 'n-Pentane').Tmax()",
+        "date_added": "2026-12-30"
+      },
+      "out_of_range_handling": "fail_closed_structured_error",
+      "supercritical_orc": "not_modeled",
+      "ideal_gas_shortcut": false,
+      "recuperator": "not_modeled"
     }
   }
 }
