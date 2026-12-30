@@ -100,7 +100,14 @@ fn main() {
             ipc::compute_design_hash,
             ipc::is_dirty,
             ipc::get_disk_space,
-            ipc::pre_run_disk_check
+            ipc::pre_run_disk_check,
+            ipc::list_trade_study_presets,
+            ipc::compute_trade_study_pareto,
+            ipc::validate_trade_study,
+            ipc::run_trade_study,
+            ipc::get_trade_study,
+            ipc::get_trade_study_result,
+            ipc::cancel_trade_study
         ])
         .build(tauri::generate_context!())
         .expect("error while building Reactor Sim v2");

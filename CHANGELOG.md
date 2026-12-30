@@ -2,6 +2,17 @@
 
 All notable changes to Reactor Sim v2 are documented in this file.
 
+## [Milestone 5] - Unreleased
+
+M5 UI-free backend tickets. The Hard UI Gate remains in force: these tickets do not add pages, React views, or CSS.
+
+### Added
+- M5-T01: Added the trade-study sweep engine in `physics/trade_studies` with deterministic 1D and 2D grids, explicit bound checks, live OpenMC/TH/coupled evaluation hooks, per-point provenance, uncertainties, accuracy tier, verified reason, verbatim `not_usable_for_final_margins` preservation, and partial-failure recording. Added the preset registry for `keff_vs_enrichment`, `control_elements_vs_keff`, `mwt_vs_enrichment`, `max_power_vs_core_size`, `dnbr_peak_temp_vs_power`, and `void_worth_vs_moderator_ratio`. `lifetime_vs_enrichment` is registered disabled with reason `Later - v2.1 Depletion` and refuses execution with a structured error. Added exact non-dominated Pareto frontier math for two or more maximize/minimize objectives, with deterministic tie handling and failed/NaN exclusion. Exposed presets, Pareto, validation, execution, status, result, and cancel through the localhost API and Tauri IPC. Added `docs/schemas/trade_study_result.schema.json`, `frontend/src/api/tradeStudyClient.ts`, and `docs/M5_T01_Trade_Studies_Backend.md`.
+
+### Fixed
+- M5-T01: Trade-study Python launches now use the same cross-platform runner as `solver_runner.rs`. Windows hosts invoke `wsl.exe` with the locked WSL interpreter and translate repo, `PYTHONPATH`, working directory, and `jobs_root` paths to `/mnt/<drive>/...`. Microsoft Store `WindowsApps` Python stubs are refused.
+- M5-T01: The trade-study live-run integration test now waits up to 30 seconds for `trade_study_result.json` and includes the last status payload if the wait expires. Windows+WSL launches can exceed the previous 5-second poll.
+
 ## [Milestone 4] - Unreleased
 
 Full-Core 3D TH, CHF/DNBR and Power Conversion (M4-T01 onward).

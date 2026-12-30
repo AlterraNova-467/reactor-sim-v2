@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reactor-sim-v2.local/schemas/trade_study_result.schema.json",
+  "title": "Reactor Sim v2 trade_study_result.json",
+  "description": "Trade-study sweep request metadata, per-point live solver results, and Pareto frontier summary (M5-T01). Failed points are retained with explicit status and error. Surrogate, interpolation, and preview estimates are forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "study_id",
+    "created_utc",
+    "status",
+    "canceled",
+    "dimensionality",
+    "axes",
+    "metrics",
+    "point_count",
+    "completed_count",
+    "failed_count",
+    "cancelled_count",
+    "points",
+    "live_evaluation",
+    "surrogate_used",
+    "interpolation_used",
+    "precomputed_tables_used",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "study_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+    "created_utc": { "type": "string", "format": "date-time" },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "completed_with_failures", "failed", "cancelled"]
+    },
+    "canceled": { "type": "boolean" },
+    "preset_id": { "type": "string", "minLength": 1 },
+    "preset": { "$ref": "#/$defs/preset" },
+    "dimensionality": { "type": "string", "enum": ["x_vs_y", "x_y_z"] },
+    "axes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": { "$ref": "#/$defs/axis" }
+    },
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/metric_def" }
+    },
+    "objectives": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "$ref": "#/$defs/objective" }
+    },
+    "point_count": { "type": "integer", "minimum": 1 },
+    "completed_count": { "type": "integer", "minimum": 0 },
+    "failed_count": { "type": "integer", "minimum": 0 },
+    "cancelled_count": { "type": "integer", "minimum": 0 },
+    "points": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/point" }
+    },
+    "pareto": { "$ref": "#/$defs/pareto" },
+    "live_evaluation": { "const": true },
+    "surrogate_used": { "const": false },
+    "interpolation_used": { "const": false },
+    "precomputed_tables_used": { "const": false },
+    "provenance": { "$ref": "#/$defs/provenance" }
+  },
+  "$defs": {
+    "preset": {
+      "type": "object",
+      "required": ["preset_id", "enabled", "status", "dimensionality", "axes", "metrics"],
+      "properties": {
+        "preset_id": { "type": "string" },
+        "title": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["enabled", "disabled"] },
+        "reason": { "type": "string" },
+        "dimensionality": { "type": "string", "enum": ["x_vs_y", "x_y_z"] },
+        "axes": { "type": "array", "items": { "type": "object" } },
+        "metrics": { "type": "array" },
+        "required_solvers": { "type": "array", "items": { "type": "string" } },
+        "required_request_fields": { "type": "array", "items": { "type": "string" } },
+        "default_objectives": { "type": "array", "items": { "$ref": "#/$defs/objective" } },
+        "live_evaluation": { "type": "boolean" },
+        "surrogate_used": { "const": false },
+        "execution_refused": { "type": "boolean" }
+      }
+    },
+    "axis": {
+      "type": "object",
+      "required": ["name", "parameter", "unit", "values", "point_count"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "parameter": {},
+        "unit": { "type": "string", "minLength": 1 },
+        "values": { "type": "array", "minItems": 1, "items": { "type": "number" } },
+        "point_count": { "type": "integer", "minimum": 1 },
+        "lower_bound": { "type": "number" },
+        "upper_bound": { "type": "number" }
+      }
+    },
+    "metric_def": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "unit": { "type": "string" },
+            "sigma_field": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "objective": {
+      "type": "object",
+      "required": ["metric", "direction"],
+      "additionalProperties": false,
+      "properties": {
+        "metric": { "type": "string", "minLength": 1 },
+        "direction": { "type": "string", "enum": ["maximize", "minimize"] }
+      }
+    },
+    "metric_value": {
+      "type": "object",
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 },
+        "sigma": { "type": "number" }
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": [
+        "point_index",
+        "inputs",
+        "status",
+        "metrics",
+        "accuracy_tier",
+        "verified_reason",
+        "provenance",
+        "is_pareto_optimal"
+      ],
+      "properties": {
+        "point_index": { "type": "integer", "minimum": 0 },
+        "inputs": { "type": "object" },
+        "axis_indices": { "type": "object" },
+        "status": { "type": "string", "enum": ["completed", "failed", "cancelled", "skipped", "invalid"] },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/metric_value" }
+        },
+        "accuracy_tier": { "type": "string", "enum": ["screening", "verification"] },
+        "verified": { "type": "boolean" },
+        "verified_reason": { "type": "string", "minLength": 1 },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "is_pareto_optimal": { "type": "boolean" },
+        "pareto_excluded": { "type": "boolean" },
+        "pareto_exclusion_reason": { "type": "string" },
+        "error": { "type": "string" },
+        "error_code": { "type": "string" },
+        "run_id": { "type": "string" },
+        "sigma": {},
+        "usable_for_final_margins": { "type": "boolean" },
+        "not_usable_for_final_margins": {},
+        "validity_flags": { "type": "array" },
+        "margin_usability_reasons": { "type": "array" }
+      }
+    },
+    "pareto": {
+      "type": "object",
+      "required": [
+        "frontier_indices",
+        "frontier_count",
+        "eligible_count",
+        "excluded_points",
+        "tie_breaking",
+        "frontier_index_order",
+        "failed_point_policy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "frontier_indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "frontier_count": { "type": "integer", "minimum": 0 },
+        "eligible_count": { "type": "integer", "minimum": 0 },
+        "excluded_points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["point_index", "reason"],
+            "properties": {
+              "point_index": { "type": "integer", "minimum": 0 },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "tie_breaking": { "type": "string" },
+        "frontier_index_order": { "type": "string" },
+        "failed_point_policy": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["computed_by"],
+      "properties": {
+        "computed_by": { "type": "string", "minLength": 1 },
+        "solver": { "type": "string" },
+        "live_evaluation": { "type": "boolean" },
+        "surrogate_used": { "type": "boolean" },
+        "interpolation_used": { "type": "boolean" },
+        "openmc_run_id": { "type": "string" },
+        "ratio_computed_by": { "type": "string" }
+      }
+    }
+  }
+}

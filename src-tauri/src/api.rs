@@ -53,6 +53,25 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/library/dirty", post(is_dirty))
         .route("/api/v1/disk-space", get(get_disk_space))
         .route("/api/v1/disk-space/pre-run-check", post(pre_run_disk_check))
+        .route(
+            "/api/v1/trade-studies/presets",
+            get(list_trade_study_presets),
+        )
+        .route(
+            "/api/v1/trade-studies/pareto",
+            post(compute_trade_study_pareto),
+        )
+        .route("/api/v1/trade-studies/validate", post(validate_trade_study))
+        .route("/api/v1/trade-studies/run", post(run_trade_study))
+        .route("/api/v1/trade-studies/{study_id}", get(get_trade_study))
+        .route(
+            "/api/v1/trade-studies/{study_id}/result",
+            get(get_trade_study_result),
+        )
+        .route(
+            "/api/v1/trade-studies/{study_id}/cancel",
+            post(cancel_trade_study),
+        )
         .with_state(state)
 }
 
@@ -549,5 +568,93 @@ async fn pre_run_disk_check(
     match state.design_library().pre_run_disk_check(&payload) {
         Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
         Err(err) => library_err_response(err),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M5-T01: trade-study presets, Pareto frontier, sweep validation/execution.
+// ---------------------------------------------------------------------------
+
+use crate::trade_studies::{self, TradeStudyError};
+
+fn trade_study_err_response(err: TradeStudyError) -> Response {
+    let status =
+        StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    with_localhost_cors((status, Json(err.to_body())).into_response())
+}
+
+async fn list_trade_study_presets(State(state): State<AppState>) -> Response {
+    match trade_studies::list_presets(&state.repo_root) {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => trade_study_err_response(err),
+    }
+}
+
+async fn compute_trade_study_pareto(
+    State(state): State<AppState>,
+    Json(payload): Json<Value>,
+) -> Response {
+    match trade_studies::compute_pareto(&state.repo_root, &payload) {
+        Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
+        Err(err) => trade_study_err_response(err),
+    }
+}
+
+async fn validate_trade_study(
+    State(state): State<AppState>,
+    Json(payload): Json<Value>,
+) -> Response {
+    match trade_studies::validate_sweep(&state.repo_root, &payload) {
+        Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
+        Err(err) => trade_study_err_response(err),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct TradeStudyRunRequest {
+    #[serde(default)]
+    study_id: Option<String>,
+    request: Value,
+}
+
+async fn run_trade_study(
+    State(state): State<AppState>,
+    Json(payload): Json<TradeStudyRunRequest>,
+) -> Response {
+    match trade_studies::execute_sweep(
+        &state.repo_root,
+        &state.jobs_root,
+        payload.request,
+        payload.study_id,
+    ) {
+        Ok(status) => with_localhost_cors((StatusCode::ACCEPTED, Json(status)).into_response()),
+        Err(err) => trade_study_err_response(err),
+    }
+}
+
+async fn get_trade_study(State(state): State<AppState>, Path(study_id): Path<String>) -> Response {
+    match trade_studies::get_study_status(&state.jobs_root, &study_id) {
+        Ok(status) => with_localhost_cors((StatusCode::OK, Json(status)).into_response()),
+        Err(err) => trade_study_err_response(err),
+    }
+}
+
+async fn get_trade_study_result(
+    State(state): State<AppState>,
+    Path(study_id): Path<String>,
+) -> Response {
+    match trade_studies::get_study_result(&state.jobs_root, &study_id) {
+        Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
+        Err(err) => trade_study_err_response(err),
+    }
+}
+
+async fn cancel_trade_study(
+    State(state): State<AppState>,
+    Path(study_id): Path<String>,
+) -> Response {
+    match trade_studies::cancel_study(&state.repo_root, &state.jobs_root, &study_id) {
+        Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
+        Err(err) => trade_study_err_response(err),
     }
 }
