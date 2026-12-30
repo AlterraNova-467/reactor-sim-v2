@@ -134,3 +134,36 @@ Air states use CoolProp 8.1.0 fluid name `Air`, the pseudo-pure Helmholtz EOS. I
 CoolProp 8.1.0 `AbstractState('HEOS', 'Air')` reports `Tmin() = 59.75` K, `Tmax() = 2000.0` K and `pmax() = 2000000000.0` Pa. A cycle state outside that fence, or at or below the CoolProp two-phase/condensation boundary, is refused with `CycleFluidOutOfRangeError` and a structured payload. He and CO2 property evaluation is unchanged.
 
 `docs/schemas/design.schema.json` already accepts `working_fluid` as a free string selected after `thermodynamic_cycle`; Air is not added as a schema enum because the Brayton working fluid is not enumerated there.
+
+## 10. M5-T14 ORC working fluids on the Rankine path
+
+M5-T14 adds Organic Rankine Cycle working fluids to the existing `rankine_steam` path. Combined Cycle remains a separate ticket (M5-T15) and is not built. `combined_indirect` behavior is unchanged. ORC fluids are accepted for Rankine only and are rejected for Brayton, sCO2 and combined/indirect paths. Air remains rejected for Rankine. Water Rankine results are unchanged.
+
+The fluid set is `R245fa`, `Toluene`, `Isopentane` and `n-Pentane`, using those exact CoolProp 8.1.0 fluid names. These four fluids are common ORC working fluids spanning low-to-moderate source temperatures. This ticket does not claim cycle efficiency, power output or other performance figures for any of them.
+
+States use the same CoolProp real-fluid property layer already used for water, He, CO2 and Air. Ideal-gas and constant-cp shortcuts are not used. Implementation: `physics/power_conversion/orc.py` with routing in `physics/power_conversion/properties.py`.
+
+EOS citations are the CoolProp runtime keys from `CoolProp.CoolProp.get_fluid_param_string(name, 'BibTeX-EOS')`:
+
+| CoolProp fluid name | BibTeX-EOS |
+| --- | --- |
+| `R245fa` | `Akasaka-JPCRD-2015-R245fa` |
+| `Toluene` | `Lemmon-JCED-2006` |
+| `Isopentane` | `Lemmon-JCED-2006` |
+| `n-Pentane` | `Thol-FPE-2019-alkanes-pentane` |
+
+CoolProp `CoolPropBibTeXLibrary.bib` expansions of those keys are recorded in `SOURCES.md` and in `data/power_conversion/cycle_fluid_compatibility.json`. The n-Pentane BibTeX record in that library has no volume, pages or DOI; those fields remain `verify upstream`.
+
+Validity ranges and critical points are the CoolProp `Tmin`, `Tmax`, `pmax`, `Tcrit` and `pcrit` values queried at implementation and stored on each compatibility record. A state outside `Tmin`/`Tmax`/`pmax` is refused with `CycleFluidOutOfRangeError` and a structured payload.
+
+Boiler or evaporator pressure at or above CoolProp `pcrit` is refused with `OrcConstraintError`. Supercritical ORC is not modeled. Pinch and Rankine temperature-order violations fail closed with a structured error.
+
+Dry or isentropic turbine exhaust is evaluated from the actual CoolProp state. Superheated vapour has no two-phase quality. A water moisture limit is not applied blindly. An optional cited `minimum_exhaust_quality` or `maximum_exhaust_moisture` is checked only when the actual turbine-exit state has a defined quality.
+
+No cited thermal decomposition temperature was available. Each fluid records `thermal_decomposition_limit.status = not_provided`. The CoolProp `Tmax` fence is the high-temperature bound.
+
+An optional ORC recuperator is not modeled. The existing recuperated solver path is the sCO2 Brayton order compressor -> recuperator -> heater -> turbine -> cooler. That order does not fit the Rankine order pump -> boiler -> turbine -> condenser without a separate Rankine recuperator solver. A recuperator declared on an ORC Rankine design is refused.
+
+`docs/schemas/design.schema.json` already accepts `working_fluid` as a free string, so the Rankine working-fluid field is not enumerated and the schema is unchanged.
+
+`efficiency_sources.json` is unchanged. No new efficiency source was retrieved.

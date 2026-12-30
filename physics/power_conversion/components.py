@@ -30,6 +30,7 @@ from physics.power_conversion.inputs import (
     require_cited_number,
     require_positive,
 )
+from physics.power_conversion.orc import is_orc_identifier
 from physics.power_conversion.properties import (
     CycleState,
     isentropic_enthalpy_J_kg,
@@ -466,8 +467,10 @@ def evaluate_condenser_or_cooler(
     if outlet_mode is None:
         raise MissingPowerConversionInputError(calc, ["outlet_state"])
     if outlet_mode == "saturated_liquid":
-        if inlet.fluid_id not in {"H2O", "D2O"}:
-            raise PowerConversionError(f"{calc}: saturated_liquid outlet applies to H2O or D2O")
+        if inlet.fluid_id not in {"H2O", "D2O"} and not is_orc_identifier(inlet.fluid_id):
+            raise PowerConversionError(
+                f"{calc}: saturated_liquid outlet applies to H2O, D2O or an ORC Rankine fluid"
+            )
         sat = saturation_enthalpies(inlet.fluid_id, p_out)
         if sat["h_f"] is None or sat["T_sat"] is None:
             raise PowerConversionError(f"{calc}: saturation properties unavailable")
@@ -506,9 +509,24 @@ def evaluate_condenser_or_cooler(
         raise PowerConversionError(f"{calc}: outlet temperature unavailable")
     approach = float(outlet.temp_K) - sink_t
     if approach < pinch["value"]:
+        payload = None
+        if is_orc_identifier(inlet.fluid_id):
+            payload = {
+                "flag": "pinch_point_violated",
+                "correlation": "POWER-CONVERSION-COMPONENTS",
+                "variable": "approach_K",
+                "value": approach,
+                "valid_range": [pinch["value"], None],
+                "component_id": cid,
+                "outlet_temperature_K": float(outlet.temp_K),
+                "sink_temperature_K": sink_t,
+                "pinch_K": pinch["value"],
+                "usable_for_final_margins": False,
+            }
         raise SecondLawViolationError(
             f"{calc}: outlet temperature {outlet.temp_K} K is closer than pinch "
-            f"{pinch['value']} K to sink temperature {sink_t} K"
+            f"{pinch['value']} K to sink temperature {sink_t} K",
+            payload=payload,
         )
     heat_rejected = float(inlet.mass_flow_kg_s) * (float(inlet.enthalpy_J_kg) - h_out)
     if "heat_rejection_W" in sink and sink["heat_rejection_W"] is not None:

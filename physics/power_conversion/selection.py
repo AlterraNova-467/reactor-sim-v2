@@ -13,6 +13,7 @@ from physics.power_conversion.errors import (
     IncompatibleCycleFluidError,
     MissingPowerConversionInputError,
 )
+from physics.power_conversion.orc import is_orc_identifier, resolve_orc_fluid_id
 from physics.thermal_hydraulics.coolant_properties import (
     BLOCKED_COOLANTS,
     UnknownCoolantError,
@@ -72,6 +73,8 @@ def _canonical_fluid(fluid: Any, field: str) -> str:
         raise CycleSelectionError(f"{field} must be a string identifier, got {type(fluid).__name__}")
     if is_air_identifier(fluid):
         return AIR_FLUID_ID
+    if is_orc_identifier(fluid):
+        return resolve_orc_fluid_id(fluid)
     try:
         return resolve_coolant_id(fluid)
     except UnknownCoolantError as exc:

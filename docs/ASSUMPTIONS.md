@@ -163,3 +163,15 @@ Air is accepted only on `brayton_gas`. Combined Cycle and ORC paths remain Post-
 Air properties use CoolProp 8.1.0 `Air` (pseudo-pure Helmholtz EOS, BibTeX-EOS `Lemmon-JPCRD-2000`). Ideal-gas and constant-cp models are not used.
 
 Range fence, queried from CoolProp 8.1.0 `Tmin`, `Tmax` and `pmax`: 59.75 K, 2000.0 K, 2000000000.0 Pa. States outside that fence fail closed with a structured `out_of_validity_range` error. States at or below the CoolProp two-phase/condensation boundary fail closed with a structured `below_condensation_boundary` error.
+
+## 10. M5-T14 ORC Rankine working fluids
+
+M5-T14 adds `R245fa`, `Toluene`, `Isopentane` and `n-Pentane` on the Rankine path only. Combined Cycle remains unbuilt (M5-T15). `combined_indirect` is unchanged. Air and He remain rejected for Rankine. ORC fluids are rejected for Brayton, sCO2 and combined/indirect paths.
+
+The set is the common ORC working-fluid group spanning low-to-moderate source temperatures. No performance claim is recorded.
+
+Properties use CoolProp 8.1.0 Helmholtz EOS backends of those exact names. Ideal-gas and constant-cp models are not used. EOS citation keys are the CoolProp `BibTeX-EOS` strings recorded in `SOURCES.md`.
+
+Range fences are CoolProp `Tmin`, `Tmax` and `pmax`. Critical points are CoolProp `Tcrit` and `pcrit`. Boiler or evaporator pressure at or above `pcrit` fails closed. Supercritical ORC is not modeled. Out-of-range states and pinch or temperature-order violations fail closed with structured errors.
+
+Cited thermal decomposition limits were not available and are recorded as `not_provided`. The CoolProp `Tmax` fence is used. An optional ORC recuperator is not modeled.
