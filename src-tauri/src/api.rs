@@ -72,6 +72,8 @@ pub fn build_router(state: AppState) -> Router {
             "/api/v1/trade-studies/{study_id}/cancel",
             post(cancel_trade_study),
         )
+        .route("/api/v1/runs/{run_id}/publish", post(post_publish_run))
+        .route("/api/v1/export/publish", post(post_export_publish))
         .with_state(state)
 }
 
@@ -657,4 +659,55 @@ async fn cancel_trade_study(
         Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
         Err(err) => trade_study_err_response(err),
     }
+}
+
+// ---------------------------------------------------------------------------
+// M5-T03: publish-bundle export for completed runs.
+// ---------------------------------------------------------------------------
+
+use crate::export::{self, PublishExportError, PublishRequest};
+
+fn publish_err_response(err: PublishExportError) -> Response {
+    let status =
+        StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    with_localhost_cors((status, Json(err.to_body())).into_response())
+}
+
+async fn publish_located_run(state: &AppState, run_id: &str, payload: PublishRequest) -> Response {
+    if let Err(err) = export::validate_run_id(run_id) {
+        return publish_err_response(err);
+    }
+    let located = match locate_run(state, run_id).await {
+        Ok(run) => run,
+        Err(err) => {
+            if err.code() == "run_not_found" {
+                return publish_err_response(PublishExportError::NotFound(run_id.to_string()));
+            }
+            return feedback_err_response(run_id, err);
+        }
+    };
+    match export::export_publish_bundle(&located.job_dir, &payload, run_id, located.status) {
+        Ok(result) => with_localhost_cors((StatusCode::OK, Json(result)).into_response()),
+        Err(err) => publish_err_response(err),
+    }
+}
+
+async fn post_publish_run(
+    State(state): State<AppState>,
+    Path(run_id): Path<String>,
+    Json(payload): Json<PublishRequest>,
+) -> Response {
+    publish_located_run(&state, &run_id, payload).await
+}
+
+async fn post_export_publish(
+    State(state): State<AppState>,
+    Json(payload): Json<PublishRequest>,
+) -> Response {
+    let Some(run_id) = payload.run_id.clone() else {
+        return publish_err_response(PublishExportError::InvalidRequest(
+            "run_id is required.".to_string(),
+        ));
+    };
+    publish_located_run(&state, &run_id, payload).await
 }

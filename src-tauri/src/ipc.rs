@@ -425,3 +425,31 @@ pub fn cancel_trade_study(
     crate::trade_studies::cancel_study(&state.repo_root, &state.jobs_root, &study_id)
         .map_err(|e| e.to_ipc_string())
 }
+
+// ---------------------------------------------------------------------------
+// M5-T03: publish-bundle export for completed runs.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn publish_run(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+    output_path: String,
+    format: Option<String>,
+    plots: Option<Vec<String>>,
+) -> Result<serde_json::Value, String> {
+    crate::export::validate_run_id(&run_id).map_err(|e| e.to_ipc_string())?;
+    let located = crate::api::locate_run(&state, &run_id)
+        .await
+        .map_err(|e| e.to_ipc_string(&run_id))?;
+    let request = crate::export::PublishRequest {
+        output_path,
+        format: format.unwrap_or_else(|| "directory".to_string()),
+        plots: plots.unwrap_or_default(),
+        run_id: Some(run_id.clone()),
+    };
+    let result =
+        crate::export::export_publish_bundle(&located.job_dir, &request, &run_id, located.status)
+            .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(result).map_err(|e| e.to_string())
+}
