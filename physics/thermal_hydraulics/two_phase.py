@@ -13,10 +13,10 @@ Approved relations:
   and are not usable for final margins.
 - TP-CHEXAL-LELLOUCHE-1992-VOID: drift-flux void fraction. The implemented
   equations and Appendix A sample problems are Chexal and Lellouche,
-  EPRI NP-3989-SR Revision 1 (September 1986). The 1992 journal paper named
-  on the approval record was not retrieved, and the approval-record citation
-  Nucl. Technol. 98:116-130 was not verified as that 1992 paper. Results carry
-  approval_record_citation_mismatch_pending_signoff. RELAP5/MOD3 documents
+  EPRI NP-3989-SR Revision 1 (September 1986). Astra formally approved that
+  1986 EPRI source on 29 December 2026 for vertical LWR steam-water boiling
+  channels. The 1992 journal paper Nucl. Technol. 98:116-130 was not retrieved
+  and is not claimed for the implemented equations. RELAP5/MOD3 documents
   later modifications (NSAC-139); those modifications are not used because
   the modified equation pages were not verified against a retrieved source.
   HEM is not used for void or buoyancy.
@@ -52,6 +52,7 @@ from physics.thermal_hydraulics.friction import (
     STANDARD_GRAVITY_M_S2,
     bare_rod_bundle_friction_factor,
     churchill_friction_factor,
+    friction_pressure_drop_Pa,
     require_elevation_scale,
 )
 from physics.thermal_hydraulics.mesh import THMesh
@@ -311,17 +312,14 @@ def chexal_lellouche_void_fraction(
     """Chexal-Lellouche void fraction from EPRI NP-3989-SR Rev. 1."""
     notes = [
         "Equations and Appendix A samples are from EPRI NP-3989-SR Revision 1 (1986).",
-        "approval_record_citation_mismatch_pending_signoff: the approval record names Chexal-Lellouche (1992) Nucl. Technol. 98:116-130; that paper was not retrieved, and the implemented source is the 1986 EPRI report.",
+        (
+            "Astra formal approval 2026-12-29: EPRI NP-3989-SR Revision 1 (1986) is the "
+            "approved Chexal-Lellouche source for vertical LWR steam-water boiling channels. "
+            "The 1992 journal paper Nucl. Technol. 98:116-130 was not retrieved and is not "
+            "claimed for the implemented equations."
+        ),
     ]
-    flags: list[ValidityFlag] = [
-        ValidityFlag(
-            CHEXAL_ID,
-            "citation",
-            1986.0,
-            "EPRI NP-3989-SR Revision 1 (1986); approval record 1992 citation not verified",
-            flag="approval_record_citation_mismatch_pending_signoff",
-        )
-    ]
+    flags: list[ValidityFlag] = []
     if coolant_id != "H2O":
         raise TwoPhaseUnavailableError(
             f"Chexal-Lellouche void fraction is implemented for H2O steam-water; {coolant_id} is refused"
@@ -818,6 +816,60 @@ def solve_channel_boiling(
                 usable = False
         elif flow_quality == 0.0:
             void = 0.0
+            t_fric = tb
+            if t_fric is None:
+                notes.append(
+                    f"axial zone {c.axial_zone}: subcooled single-phase friction refused "
+                    "because the zone bulk temperature is unavailable"
+                )
+                usable = False
+            else:
+                liquid = evaluate_coolant_state(coolant_id, t_fric, p_in)
+                flags.extend(f for f in liquid.flags if f not in flags)
+                if liquid.rho is None or liquid.mu is None:
+                    notes.append(
+                        f"axial zone {c.axial_zone}: subcooled single-phase friction refused "
+                        "because liquid density or viscosity is unavailable"
+                    )
+                    usable = False
+                else:
+                    re_f = g * c.hydraulic_diameter_m / float(liquid.mu)
+                    if fr_geo == "pipe":
+                        if relative_roughness is None:
+                            raise TwoPhaseInputError(
+                                "pipe single-phase friction requires explicit relative_roughness"
+                            )
+                        fr = churchill_friction_factor(re_f, relative_roughness)
+                    else:
+                        if pitch_over_diameter is None or lattice_type is None:
+                            raise TwoPhaseInputError(
+                                "bare_rod_bundle single-phase friction requires "
+                                "pitch_over_diameter and lattice_type"
+                            )
+                        fr = bare_rod_bundle_friction_factor(
+                            re_f, pitch_over_diameter, lattice_type
+                        )
+                    flags.extend(f for f in fr.flags if f not in flags)
+                    if fr.friction_factor is None:
+                        notes.append(
+                            f"axial zone {c.axial_zone}: subcooled single-phase friction "
+                            "factor unavailable"
+                        )
+                        usable = False
+                    else:
+                        zdetail["dp_fric_Pa"] = friction_pressure_drop_Pa(
+                            float(fr.friction_factor),
+                            c.dz_m,
+                            c.hydraulic_diameter_m,
+                            g,
+                            float(liquid.rho),
+                        )
+                        zdetail["friction_basis"] = (
+                            "single-phase friction before onset of significant void"
+                        )
+                        zdetail["single_phase_reynolds"] = re_f
+                        if not liquid.usable_for_final_margins:
+                            usable = False
 
         zdetail["void_fraction"] = void
         if void is not None:

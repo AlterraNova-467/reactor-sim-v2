@@ -1058,8 +1058,10 @@
       "formula_reference": "Steady state: closed-loop integral of rho g dz = sum over segments of (f L / D_h + sum K) rho v^2 / 2, with local densities; parallel channels solved for equal pressure drop together with the loop balance",
       "validity_ranges": [],
       "parameters": {
-        "missing_loop_geometry": "blocks the natural-circulation calculation; nothing defaulted"
+        "missing_loop_geometry": "blocks the natural-circulation calculation; nothing defaulted",
+        "annex13_scoped_acceptance": "Astra 2026-12-29 approved: single-phase uniform-diameter loops inside IAEA-TECDOC-1474 Annex 13 D = 6-40 mm and H = 0.38-2.3 m, wholly laminar or wholly turbulent, agree with Eqs. (20)/(21) within 2 percent"
       },
+      "notes": "Astra formal approval 29 December 2026 of the Nuclear engineer scoped criterion. Inside that scope, and only when the coupled solver satisfies the 2 percent Annex 13 agreement, unvalidated_loop_solver is lifted. Transition-regime, two-phase, non-uniform-diameter and out-of-database loops remain unvalidated_loop_solver and not usable for final margins. BARC/2001/E/034 Table A-3.4 scatter is not the pass/fail set.",
       "outside_range_behavior": "missing loop geometry blocks the calculation; out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",
       "source_citation": "Reactor Sim v2 Builder's Instructions Rev 5, Section 2.6 (explicit loop buoyancy/momentum balance); M4_TH_Correlations_Proposal.md Section 5.6",
       "source_page_or_table": "M4_TH_Correlations_Proposal.md Section 5.6 items 1, 2 and 4",
@@ -1536,22 +1538,25 @@
       "correlation_id": "TP-CHEXAL-LELLOUCHE-1992-VOID",
       "checklist_item": 13,
       "domain": "two_phase_flow",
-      "name": "Chexal-Lellouche (1992) drift-flux void fraction",
+      "name": "Chexal-Lellouche drift-flux void fraction, EPRI NP-3989-SR Revision 1 (1986)",
       "role": "primary",
-      "formula_reference": "Chexal-Lellouche (1992) drift-flux void fraction; Dix (1971) drift-flux void fraction is the approved alternative",
+      "formula_reference": "Chexal-Lellouche drift-flux void fraction from EPRI NP-3989-SR Revision 1 (1986); Dix (1971) drift-flux void fraction is the approved alternative",
       "validity_ranges": [
         {
           "variable": "flow",
           "unit": "two-phase",
-          "note": "validity ranges transcribed from Chexal-Lellouche (1992) at implementation in M4-T08"
+          "note": "vertical LWR steam-water boiling channels; EPRI NP-3989-SR Revision 1 comparison range includes pipes up to 18 in (0.4572 m)"
         }
       ],
       "parameters": {
         "alternative": "Dix (1971)",
-        "HEM_allowed_for_BWR_RBMK_buoyancy": false
+        "HEM_allowed_for_BWR_RBMK_buoyancy": false,
+        "implemented_source": "EPRI NP-3989-SR Revision 1 (September 1986)",
+        "astra_signoff_date": "2026-12-29"
       },
-      "source_citation": "Chexal, B. and Lellouche, G. (1992), A full-range drift-flux correlation for vertical flows, Nuclear Technology 98:116-130; Dix, G.E. (1971)",
-      "source_page_or_table": "Nucl. Technol. 98:116-130",
+      "source_citation": "Chexal, B. and Lellouche, G., EPRI NP-3989-SR Revision 1 (September 1986); Dix, G.E. (1971). Astra formal approval 29 December 2026 for vertical LWR steam-water boiling channels. The 1992 journal paper Nucl. Technol. 98:116-130 was not retrieved and is not claimed for the implemented equations.",
+      "source_page_or_table": "EPRI NP-3989-SR Revision 1 (1986), equations and Appendix A sample problems",
+      "notes": "Astra formal approval 29 December 2026: EPRI NP-3989-SR Revision 1 (1986) is the approved Chexal-Lellouche source for vertical LWR steam-water boiling channels. D2O boiling remains refused. Saha-Zuber ranges and Chen pressures above 7.0 MPa remain fenced.",
       "review_verdict": "approved with changes",
       "implementation_ticket": "M4-T08",
       "outside_range_behavior": "out_of_validity_range flag naming the correlation, variable, value and cited range; no silent extrapolation; dependent safety margins set usable_for_final_margins = false",

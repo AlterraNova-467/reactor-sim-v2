@@ -67,6 +67,10 @@ Any channel, correlation, power map, conduction result, CHF result or thermal-li
 
 Boiling-channel pressure drop includes two-phase acceleration from MIT OCW 22.06 Fall 2010 Eq. (2), `dP_acc = G^2 (1/rho_m,out - 1/rho_m,in)`, with `rho_m` the M4-T08 void-weighted mixture density. Declared channel form losses are passed into the boiling pressure drop and evaluated with MIT OCW 22.06 Fall 2010 Eq. (5), `dP_form = K G^2 / (2 rho_m)`, using the inlet-zone mixture density. If a mixture density is missing, or declared form losses are not passed in, the boiling pressure drop is flagged and is not usable for final margins. Form losses are not silently set to zero.
 
+Subcooled single-phase zones before onset of significant void (`flow_quality = 0.0`) contribute single-phase friction pressure drop. A missing friction term, including a pre-OSV zone, marks the assembled boiling pressure drop incomplete. Subcooled post-OSV zones continue to refuse two-phase friction.
+
+Acceleration uses the first and last zone-midpoint mixture densities, not the channel inlet and outlet states. On the M4-T13 two-pin fixture the midpoint evaluation gives 3788 Pa; using the inlet liquid density instead of the first-zone midpoint gives 4279 Pa. All declared form losses, including the outlet loss, use the inlet-zone mixture density because the form-loss input has no declared location state.
+
 Unavailable combinations stay unavailable:
 
 - FLiBe-UF4 properties and Nusselt evaluation
@@ -74,6 +78,7 @@ Unavailable combinations stay unavailable:
 - D2O CHF fluid-to-fluid scaling is not usable for final margins
 - Unstaged Jackson (2002) near-critical CO2 evaluation
 - M4-T09 loop solver, flagged unvalidated
+- M4-T09 loop solver results that remain outside the 29 December 2026 approved Annex 13 scoped criterion stay flagged `unvalidated loop solver`
 
 ## 5. Worker lifecycle
 

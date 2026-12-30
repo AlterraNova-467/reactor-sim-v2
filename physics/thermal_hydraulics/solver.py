@@ -434,7 +434,10 @@ def _boiling_pressure_drop(
     rho_in = None
     rho_out = None
     for zone in zones:
-        if zone.get("dp_fric_Pa") is None and zone.get("flow_quality") not in (0.0, None):
+        if zone.get("dp_fric_Pa") is None:
+            # Subcooled pre-OSV zones (flow quality 0.0) must contribute single-phase
+            # friction. A missing term is incomplete, including those zones.
+            # Subcooled post-OSV zones already refuse two-phase friction.
             missing = True
         if zone.get("dp_fric_Pa") is not None:
             d_fric += float(zone["dp_fric_Pa"])
@@ -453,9 +456,20 @@ def _boiling_pressure_drop(
     notes = [
         "two-phase channel pressure drop assembled from M4-T08 Friedel and void-weighted elevation terms",
         (
+            "subcooled single-phase zones before onset of significant void contribute "
+            "single-phase friction pressure drop"
+        ),
+        (
             "two-phase acceleration pressure drop uses MIT OCW 22.06 Fall 2010 Eq. (2): "
             "dP_acc = G^2 (1/rho_m,out - 1/rho_m,in), with rho_m = alpha rho_v + (1-alpha) rho_l "
             "from the M4-T08 void-weighted density"
+        ),
+        (
+            "acceleration uses the first and last zone-midpoint mixture densities, "
+            "not the channel inlet and outlet states"
+        ),
+        (
+            "declared form losses, including outlet losses, use the inlet-zone mixture density"
         ),
     ]
     usable = bool(boiling.usable_for_final_margins) and not missing
@@ -1093,12 +1107,16 @@ def _resolve_total_flow(
         inclination_from_vertical_deg=inputs.inclination_from_vertical_deg,
     )
     loop_payload = loop.as_dict()
-    # M4-T09: never clear the unvalidated loop-solver flag.
-    usable = False
-    reasons.append(UNVALIDATED_LOOP_SOLVER_FLAG)
-    reasons.append(
-        "unvalidated loop solver: no retrieved cited loop case was reproduced from published inputs"
-    )
+    # Copy the M4-T09 loop-solver fence. The 29 December 2026 approved Annex 13
+    # scoped criterion may lift unvalidated_loop_solver only inside that scope.
+    unvalidated = bool(loop.unvalidated_loop_solver)
+    usable = bool(loop.usable_for_final_margins) and not unvalidated
+    if unvalidated:
+        reasons.append(UNVALIDATED_LOOP_SOLVER_FLAG)
+        reasons.append(
+            "unvalidated loop solver: the approved Annex 13 scoped criterion is not "
+            "satisfied or the loop is outside the approved scope"
+        )
     if not loop.usable_for_final_margins:
         usable = False
     if not loop.converged:
@@ -1940,10 +1958,12 @@ def solve_full_core_th(
         "provenance": provenance,
     }
     if loop_payload is not None:
-        th_summary["unvalidated_loop_solver"] = True
-        th_summary["usable_for_final_margins"] = False
-        if UNVALIDATED_LOOP_SOLVER_FLAG not in th_summary["margin_usability_reasons"]:
-            th_summary["margin_usability_reasons"].append(UNVALIDATED_LOOP_SOLVER_FLAG)
+        unvalidated = bool(loop_payload.get("unvalidated_loop_solver", True))
+        th_summary["unvalidated_loop_solver"] = unvalidated
+        if unvalidated:
+            th_summary["usable_for_final_margins"] = False
+            if UNVALIDATED_LOOP_SOLVER_FLAG not in th_summary["margin_usability_reasons"]:
+                th_summary["margin_usability_reasons"].append(UNVALIDATED_LOOP_SOLVER_FLAG)
     th_summary = _omit_none(th_summary)
     plot_data = _omit_none(plot_data)
     return FullCoreTHResult(

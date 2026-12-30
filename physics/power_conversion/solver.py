@@ -879,6 +879,8 @@ def solve_power_conversion(
         if balance_relative_tolerance is None
         else float(balance_relative_tolerance)
     )
+    start_state = _starting_state(pc, fluid, mass_flow)
+    _cycle_closure(start_state, state, tolerance)
     cycle_energy = _balance(
         q_in_W=q_in,
         w_in_W=w_in,
@@ -1438,6 +1440,18 @@ def _solve_combined_indirect(**kwargs: Any) -> dict[str, Any]:
         raise MissingPowerConversionInputError(
             "combined_indirect", ["intermediate_heat_exchanger component"]
         )
+    extra_heaters = [
+        c
+        for c in components
+        if c["component_type"] in {"heater", "steam_generator", "boiler", "reheater"}
+        and c.get("loop", "secondary") != "primary"
+    ]
+    if extra_heaters:
+        ids = ", ".join(str(c["component_id"]) for c in extra_heaters)
+        raise PowerConversionError(
+            "combined_indirect path does not support a secondary reheater or additional "
+            f"heater ({ids}); heat input is the intermediate heat exchanger only"
+        )
     primary_inlet = pc.get("primary_inlet")
     if not isinstance(primary_inlet, Mapping):
         raise MissingPowerConversionInputError("combined_indirect", ["primary_inlet"])
@@ -1593,6 +1607,7 @@ def _finalize(**kwargs: Any) -> dict[str, Any]:
     for item in kwargs["results"]:
         flags.extend(item.get("flags") or [])
     usable = not flags
+    _cycle_closure(kwargs["start_state"], kwargs["end_state"], tolerance)
     cycle_energy = _balance(
         q_in_W=float(kwargs["q_in"]),
         w_in_W=w_pump_shaft,

@@ -682,6 +682,14 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "minimum_exhaust_quality": {
+          "$ref": "#/$defs/cited_number",
+          "description": "Optional cited minimum turbine-exhaust quality. No default is applied."
+        },
+        "maximum_exhaust_moisture": {
+          "$ref": "#/$defs/cited_number",
+          "description": "Optional cited maximum turbine-exhaust moisture. No default is applied."
+        },
         "cycle_inlet": {
           "type": "object",
           "properties": {
@@ -1042,6 +1050,14 @@
         },
         "provenance_tag": {
           "type": "string"
+        },
+        "heat_fraction": {
+          "$ref": "#/$defs/cited_number",
+          "description": "Cited heat-input split fraction. Required with heat_input_W when more than one heat-input component is declared."
+        },
+        "heat_input_W": {
+          "$ref": "#/$defs/cited_number",
+          "description": "Cited heat-input power in W. Required with heat_fraction when more than one heat-input component is declared."
         }
       },
       "additionalProperties": false

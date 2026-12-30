@@ -17,6 +17,8 @@ Friction, form losses and the parallel-channel solver are reused from M4-T05. Fo
 
 Loop mass-flow results carry the explicit flag `unvalidated loop solver` and `usable_for_final_margins = False`. The Nuclear engineer has not approved an acceptance criterion for the BARC/2001/E/034 comparison, so the loop solver stays unvalidated.
 
+Astra formally approved the Nuclear engineer scoped criterion on 29 December 2026. Inside that verified scope, and when the coupled solver satisfies the criterion, `unvalidated_loop_solver` is lifted. Outside that scope the flag remains set and the result is not usable for final margins. The BARC/2001/E/034 Table A-3.4 comparison remains a recorded experimental scatter check and is not the pass/fail set.
+
 ## 2. Loop model
 
 Approved record NC-LOOP-MOMENTUM-BALANCE requires the steady closed-loop integral of rho g dz balanced by friction and local form losses, with local densities. Parallel channels share equal pressure drop.
@@ -109,6 +111,37 @@ Nomenclature: Gr_m = D^3 rho^2 beta g Delta T_r / mu^2, Delta T_r = Q_h H / (A m
 
 The independent check uses the tabulated mass flow only to choose the laminar or turbulent equation and the friction factor in N_G. It is not an acceptance gate. Computed Gr_m is not replaced by any BARC tabulated Gr_m. At 105 W the laminar Eq. (20) Reynolds number is 641.6 against the energy-balance Reynolds number 736.3. At 1015 W the turbulent Eq. (21) Reynolds number is 4540.1 against 4536.3. Rows with 2300 <= Re < about 4000 are evaluated with Eq. (21) only as a recorded comparison; mixed-regime loops are outside the stated applicability of Eqs. (20) and (21).
 
+The M4-T21 re-check reproduced 4533.0 at 1015 W with M4-T04 properties and Blasius `f = 0.316 Re^-0.25` at the energy-balance Reynolds number 4536.3. That 4533.0 value replaces 4540.1 as the documented Annex 13 Eq. (21) comparison at 1015 W. Churchill (1977) at the same energy-balance Reynolds number gives 4540.1. The approved solver-versus-correlation check uses Churchill evaluated self-consistently at the correlation Reynolds number.
+
+### 5.4 Solver versus Annex 13, approved scoped criterion
+
+Astra approved on 29 December 2026: for single-phase uniform-diameter loops inside the Annex 13 database (`D = 6-40 mm`, `H = 0.38-2.3 m`), wholly laminar (every segment `Re <= 2300`) or wholly turbulent (every segment `Re >= 4000`), the coupled solver Reynolds number agrees with Eq. (20) or Eq. (21) within 2 percent. `N_G` uses Eq. (23). The friction factor is Churchill (1977) at the correlation Reynolds number, iterated to consistency.
+
+The BARC VHVC loop is inside the diameter and height database (`D = 26.9 mm`, `H = 2.2 m`). Solver Reynolds number uses the coupled mass flow, loop diameter, and M4-T04 viscosity at the tabulated loop-average temperature and 101325 Pa.
+
+| Q (W) | Regime | Re Annex 13 (self-consistent) | Re coupled solver | solver vs Annex | unvalidated_loop_solver |
+| --- | --- | --- | --- | --- | --- |
+| 105 | laminar | 648.2 | 648.2 | -0.01% | False |
+| 150 | laminar | 1160.0 | 1160.0 | -0.01% | False |
+| 206 | laminar | 1077.6 | 1077.4 | -0.01% | False |
+| 255 | laminar | 1682.3 | 1682.2 | -0.01% | False |
+| 305 | laminar | 1502.6 | 1502.4 | -0.01% | False |
+| 345 | laminar | 2179.0 | 2156.8 | -1.02% | False |
+| 405 | laminar | 1973.2 | 1972.1 | -0.06% | False |
+| 448 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 512 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 552 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 605 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 640 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 740 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 805 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 845 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 922 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 925 | transition | not applicable | solver segment Re in transition | not applicable | True |
+| 1015 | turbulent | 4540.0 | 4510.1 | -0.66% | False |
+
+Eligible laminar rows and the wholly turbulent 1015 W row agree within 2 percent. The largest eligible magnitude is 1.02 percent at 345 W. Transition rows remain fenced because Annex 13 Eqs. (20) and (21) do not apply when part of the loop is in transition. Two-phase natural circulation, non-uniform-diameter loops, and loops outside `D = 6-40 mm` or `H = 0.38-2.3 m` remain `unvalidated_loop_solver = True` and not usable for final margins.
+
 MIT 22.312 Problem 9-8N was retrieved. It states loop inputs, but the retrieved problem sheet does not publish a numerical mass-flow answer, so it was not used as a match case.
 
 ## 6. Deviations and unavailable items
@@ -120,6 +153,7 @@ MIT 22.312 Problem 9-8N was retrieved. It states loop inputs, but the retrieved 
 - BARC Fig. A-1.4 coordinates were not readable. Heater and cooler axial placement uses the published Delta zc and is logged.
 - The coupled BARC comparison is not an approved acceptance case. Loop mass-flow results stay flagged `unvalidated loop solver` and are not usable for final margins.
 - IAEA-TECDOC-1474 Annex 13 Eqs. (20) and (21) are an independent check, not a loop-solver acceptance gate.
+- Astra formal approval, 29 December 2026: the Annex 13 scoped criterion in Section 5.4 is the approved acceptance check. In-scope coupled solves that meet the 2 percent bound lift `unvalidated_loop_solver`. Out-of-scope solves remain fenced. The BARC Table A-3.4 scatter is not the pass/fail set.
 - MIT 22.312 Problem 9-8N was retrieved without a published numerical mass-flow answer.
 - FLiBe-UF4 mixed-convection Nu_F keeps the M4-T07 / M4-T04 property refusal.
 - Two-phase natural circulation is implemented for H2O only. D2O two-phase friction remains refused by M4-T08.

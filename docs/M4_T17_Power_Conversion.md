@@ -120,3 +120,7 @@ ruff check physics tests data
 - Internal two-phase boiling pinch traverse inside a steam generator or IHX is deferred. Pinch is checked at the heat-exchanger endpoints only.
 - `docs/schemas/design.schema.json` is outside the M4-T21b allowed-file list. New optional inputs `heat_fraction`, `heat_input_W`, `minimum_exhaust_quality` and `maximum_exhaust_moisture` are accepted by the solver and are not yet listed on the design schema.
 - `SOURCES.md` and `docs/M4_Correlation_Approval_Record.md` were not edited.
+- M4-T21 follow-up: `docs/schemas/design.schema.json` now lists optional cited `heat_fraction` and `heat_input_W` on power-conversion components and optional cited `minimum_exhaust_quality` and `maximum_exhaust_moisture` on `power_conversion`.
+- Cycle-closure mismatches are reported as thermodynamic cycle closure failures before the energy-balance check.
+- An `(h, P)` state 1 J/kg below saturated-liquid `h_f` is classified as liquid.
+- The combined-indirect path refuses a secondary reheater or additional heater with an unsupported-reheater message.

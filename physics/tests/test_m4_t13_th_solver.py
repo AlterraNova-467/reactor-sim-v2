@@ -677,6 +677,34 @@ def test_boiling_channel_acceleration_and_form_losses_are_not_silently_zero() ->
         assert "Eq. (5)" in joined
 
 
+def test_boiling_channel_includes_subcooled_zone_friction() -> None:
+    mesh = build_th_mesh(_two_pin_square_design(), axial_zones=2)
+    power = _power_field(
+        mesh, {c.channel_id: 90.0e3 for c in mesh.columns}, COSINE_SHAPE[:2]
+    )
+    result = solve_full_core_th(
+        mesh,
+        power,
+        _water_inputs(total_mass_flow_kg_s=0.24, inlet_temperature_K=565.0),
+    )
+    assert REGIME_TWO_PHASE in result.th_summary["regimes_present"]
+    boiling = [ch for ch in result.channels if REGIME_TWO_PHASE in ch.regimes]
+    assert boiling
+    for channel in boiling:
+        zones = channel.raw["boiling"]["details"]["zones"]
+        subcooled = [z for z in zones if z.get("flow_quality") == 0.0]
+        assert subcooled
+        assert all(z.get("dp_fric_Pa") is not None and z["dp_fric_Pa"] > 0.0 for z in subcooled)
+        assert channel.pressure_drop is not None
+        zone_sum = sum(float(z["dp_fric_Pa"]) for z in zones if z.get("dp_fric_Pa") is not None)
+        assert channel.pressure_drop.dP_fric_Pa == pytest.approx(zone_sum)
+        assert channel.pressure_drop.dP_fric_Pa > sum(
+            float(z["dp_fric_Pa"]) for z in zones if z.get("flow_quality") not in (0.0, None)
+        )
+        joined = " ".join(channel.pressure_drop.notes)
+        assert "single-phase friction" in joined
+
+
 def test_th_solver_gravity_inputs_are_validated() -> None:
     mesh, power = _one_pin_water_mesh_and_power()
     with pytest.raises(THSolverError, match="non-zero"):

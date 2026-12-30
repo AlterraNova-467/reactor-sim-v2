@@ -204,13 +204,19 @@ def test_natural_circulation_closed_loop_residual_and_barc_vhvc_benchmark() -> N
         )
         rel = (solved.mass_flow_kg_s - w_exp) / w_exp
         comparisons.append((q_w, solved.mass_flow_kg_s, w_exp, rel))
-        assert solved.usable_for_final_margins is False
-        assert any(f.flag == "unvalidated loop solver" for f in solved.flags)
+        rec = solved.details["annex13_scoped_acceptance"]
+        if rec["regime"] in {"laminar", "turbulent"} and rec["in_approved_scope"]:
+            assert rec["criterion_satisfied"] is True
+            assert solved.unvalidated_loop_solver is False
+            assert not any(f.flag == "unvalidated loop solver" for f in solved.flags)
+        else:
+            assert solved.usable_for_final_margins is False
+            assert solved.unvalidated_loop_solver is True
+            assert any(f.flag == "unvalidated loop solver" for f in solved.flags)
         assert any("measured heater Delta T is not held fixed" in n for n in solved.notes)
 
     assert comparisons[0][2] == pytest.approx(0.012561)
-    # Acceptance against Table A-3.4 is not claimed. The Nuclear engineer has not
-    # approved a criterion, so the loop solver stays unvalidated.
+    # Acceptance against Table A-3.4 is not claimed. BARC scatter is not the pass/fail set.
 
 
 def test_iaea_tecdoc_1474_annex13_equations_20_and_21() -> None:
@@ -259,6 +265,98 @@ def test_iaea_tecdoc_1474_annex13_equations_20_and_21() -> None:
     # Independent check only. Eqs. (20) and (21) apply to a fully laminar or fully
     # turbulent loop; the comparison is recorded and is not an acceptance gate.
     assert re_meas > 0.0
+    assert laminar["reynolds"] == pytest.approx(641.6, rel=5.0e-3)
+
+
+def _barc_coupled(q_w: float, t_c: float):
+    t_k = t_c + 273.15
+    return solve_natural_circulation_power_imposed(
+        "H2O",
+        heater_power_W=q_w,
+        loop_average_temperature_K=t_k,
+        pressure_Pa=BARC_P_PA,
+        segment_builder=lambda d_t, t_ref=t_k: barc_vhvc_loop_segments(
+            loop_average_temperature_K=t_ref,
+            heater_delta_T_K=d_t,
+            pressure_Pa=BARC_P_PA,
+            relative_roughness=0.0,
+        ),
+    )
+
+
+def test_annex13_scoped_criterion_lifts_in_scope_laminar_and_turbulent_rows() -> None:
+    laminar = _barc_coupled(105.0, 29.400)
+    turbulent = _barc_coupled(1015.0, 72.380)
+    for solved, regime in ((laminar, "laminar"), (turbulent, "turbulent")):
+        rec = solved.details["annex13_scoped_acceptance"]
+        assert rec["in_approved_scope"] is True
+        assert rec["regime"] == regime
+        assert rec["criterion_satisfied"] is True
+        assert rec["absolute_relative_difference"] <= 0.02
+        assert solved.unvalidated_loop_solver is False
+        assert "2026-12-29" in rec["criterion"]
+        assert rec["database_diameter_m"] == [0.006, 0.040]
+        assert rec["database_height_m"] == [0.38, 2.3]
+
+
+def test_annex13_scoped_criterion_keeps_transition_and_out_of_scope_fenced() -> None:
+    transition = _barc_coupled(448.0, 53.320)
+    rec = transition.details["annex13_scoped_acceptance"]
+    assert rec["regime"] == "transition"
+    assert rec["in_approved_scope"] is False
+    assert transition.unvalidated_loop_solver is True
+    assert transition.usable_for_final_margins is False
+
+    wide = solve_natural_circulation_power_imposed(
+        "H2O",
+        heater_power_W=105.0,
+        loop_average_temperature_K=29.400 + 273.15,
+        pressure_Pa=BARC_P_PA,
+        segment_builder=lambda d_t: rectangular_loop_segments(
+            height_m=2.2,
+            width_m=1.415,
+            hydraulic_diameter_m=0.050,
+            hot_leg_temperature_K=29.400 + 273.15 + 0.5 * d_t,
+            cold_leg_temperature_K=29.400 + 273.15 - 0.5 * d_t,
+            pressure_Pa=BARC_P_PA,
+            relative_roughness=0.0,
+        ),
+    )
+    wide_rec = wide.details["annex13_scoped_acceptance"]
+    assert wide_rec["in_approved_scope"] is False
+    assert wide.unvalidated_loop_solver is True
+    assert wide.usable_for_final_margins is False
+
+    two_phase = evaluate_loop_pressure_balance(
+        "H2O",
+        [
+            LoopSegment(
+                segment_id="riser",
+                length_m=1.0,
+                hydraulic_diameter_m=0.0269,
+                flow_area_m2=math.pi * 0.0269 * 0.0269 / 4.0,
+                elevation_change_m=1.0,
+                pressure_Pa=7.0e6,
+                quality=0.05,
+                void_fraction=0.4,
+                relative_roughness=0.0,
+            ),
+            LoopSegment(
+                segment_id="downcomer",
+                length_m=1.0,
+                hydraulic_diameter_m=0.0269,
+                flow_area_m2=math.pi * 0.0269 * 0.0269 / 4.0,
+                elevation_change_m=-1.0,
+                pressure_Pa=7.0e6,
+                temperature_K=500.0,
+                relative_roughness=0.0,
+            ),
+        ],
+        0.05,
+    )
+    assert two_phase.two_phase is True
+    assert two_phase.unvalidated_loop_solver is True
+    assert two_phase.usable_for_final_margins is False
 
 
 def test_natural_circulation_parallel_channels_equal_pressure_drop() -> None:
