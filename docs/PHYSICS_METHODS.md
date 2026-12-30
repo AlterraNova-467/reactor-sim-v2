@@ -269,6 +269,10 @@ Approved component equations include isentropic turbine and pump/compressor enth
 
 `docs/M4_T18_CFD_Ignore_Toggle_and_SolverAdapter.md`. v2.0 ships no 3D turbulent CFD solver. The reserved `SolverAdapter` registry stays empty. `cfd_ignore_toggle` defaults to `True` when omitted. Full CFD is reserved for later work.
 
+### 4.13 Air Brayton working fluid (M5-T13)
+
+M5-T13 adds Air to the gas Brayton path. Cycle properties use CoolProp 8.1.0 fluid name `Air` (pseudo-pure Helmholtz EOS). The runtime CoolProp citation key is `Lemmon-JPCRD-2000`. Implementation: `physics/power_conversion/air_properties.py` and `physics/power_conversion/properties.py`. Compatibility record: `data/power_conversion/cycle_fluid_compatibility.json`. Air is not added to Rankine, sCO2, combined/indirect, Combined Cycle or ORC paths.
+
 ## 5. Related documents
 
 - `docs/ASSUMPTIONS.md`

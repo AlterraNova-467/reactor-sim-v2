@@ -164,3 +164,10 @@ This section appends the M4 ticket sources. Earlier SOURCES.md entries are uncha
 - MCPR defaults, W-3 2.022, CTF quality 0.9, Groeneveld 2007 PDF not retrieved, Tong ONB approximation, D2O CHF unusable.
 - TRISO melting citations, NaK boiling estimate, fresh-fuel UO2 3120 K.
 - Decay-heat 1e4 s cutoffs aligned; ANS-5.1-2005 gaps remain refused.
+
+## M5-T13 Air as a Brayton working fluid
+
+- CoolProp 8.1.0 fluid name `Air`, pseudo-pure Helmholtz EOS. Runtime citation key from `CoolProp.CoolProp.get_fluid_param_string('Air', 'BibTeX-EOS')`: `Lemmon-JPCRD-2000`.
+- CoolProp Air documentation expansion of that key: Eric W. Lemmon, Richard T. Jacobsen, Steven G. Penoncello, and Daniel G. Friend. Thermodynamic Properties of Air and Mixtures of Nitrogen, Argon, and Oxygen from 60 to 2000 K at Pressures to 2000 MPa. J. Phys. Chem. Ref. Data, 29(3):331-385, 2000. doi:10.1063/1.1285884.
+- CoolProp 8.1.0 `AbstractState('HEOS', 'Air')` limits queried at implementation: `Tmin() = 59.75` K, `Tmax() = 2000.0` K, `pmax() = 2000000000.0` Pa.
+- Compatibility record: `data/power_conversion/cycle_fluid_compatibility.json` `working_fluid_records.Air`. Implementation: `physics/power_conversion/air_properties.py`.
