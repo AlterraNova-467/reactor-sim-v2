@@ -277,6 +277,10 @@ M5-T13 adds Air to the gas Brayton path. Cycle properties use CoolProp 8.1.0 flu
 
 M5-T14 adds CoolProp real-fluid ORC working fluids `R245fa`, `Toluene`, `Isopentane` and `n-Pentane` to `rankine_steam`. Implementation: `physics/power_conversion/orc.py` and `physics/power_conversion/properties.py`. Compatibility record: `data/power_conversion/cycle_fluid_compatibility.json`. Runtime CoolProp `BibTeX-EOS` keys: `Akasaka-JPCRD-2015-R245fa`, `Lemmon-JCED-2006` (Toluene and Isopentane) and `Thol-FPE-2019-alkanes-pentane`. Ideal-gas and constant-cp shortcuts are not used. ORC fluids are rejected for Brayton, sCO2 and combined/indirect paths. Combined Cycle is not built. Water Rankine results are unchanged. An optional ORC recuperator is not modeled. Cited thermal decomposition limits are `not_provided`; CoolProp `Tmax` is the high-temperature fence.
 
+### 4.15 True Combined Cycle (M5-T15)
+
+M5-T15 adds `combined_cycle`: Brayton topping, counterflow HRSG, Rankine bottoming. Implementation: `physics/power_conversion/combined_cycle.py`, with cycle dispatch in `physics/power_conversion/solver.py` and pair selection in `physics/power_conversion/selection.py`. The option is distinct from `combined_indirect`. Topping fluids are `He`, `CO2` and `Air`. Bottoming fluids are `H2O` and the M5-T14 ORC fluids. Both HRSG streams use CoolProp real-fluid properties. Pinch and approach are required cited inputs. The HRSG profile is discretized into economizer, evaporator and superheater zones, and the minimum temperature difference is checked along the whole profile. Pinch violation, temperature crossover, exhaust colder than the bottoming inlet, missing pinch or approach, and out-of-range states fail closed. Combined Cycle results are pending Nuclear engineer milestone review. The HRSG handbook citation is `verify upstream`.
+
 ## 5. Related documents
 
 - `docs/ASSUMPTIONS.md`

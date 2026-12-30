@@ -181,3 +181,12 @@ CoolProp 8.1.0 Helmholtz EOS backends. Citation keys are the exact runtime strin
 - `Isopentane`: BibTeX-EOS `Lemmon-JCED-2006`. CoolPropBibTeXLibrary.bib: E.W. Lemmon and R. Span. Short Fundamental Equations of State for 20 Industrial Fluids. J. Chem. Eng. Data, 51:785-850, 2006. doi:10.1021/je050186n. CoolProp limits: `Tmin() = 112.65` K, `Tmax() = 500.0` K, `pmax() = 1000000000.0` Pa, `T_critical() = 460.3497947114459` K, `p_critical() = 3378217.2241799296` Pa.
 - `n-Pentane`: BibTeX-EOS `Thol-FPE-2019-alkanes-pentane`. CoolPropBibTeXLibrary.bib: M. Thol, T. Uhde, E.W. Lemmon and R. Span. Fundamental Equations of State for Hydrocarbons. Part I. n-Pentane. Fluid Phase Equilib., 2019. Volume, pages and DOI are absent from that BibTeX record and remain `verify upstream`. CoolProp limits: `Tmin() = 143.47` K, `Tmax() = 650.0` K, `pmax() = 780000000.0` Pa, `T_critical() = 469.69999987111663` K, `p_critical() = 3367518.9836068754` Pa.
 - Thermal decomposition limits: `not_provided`. No cited decomposition temperature was retrieved. CoolProp `Tmax` is the implemented high-temperature fence.
+
+## M5-T15 true Combined Cycle
+
+- Cycle option `combined_cycle` reuses CoolProp 8.1.0 real-fluid backends already recorded for He, CO2, Air, H2O (IAPWS-IF97) and the M5-T14 ORC fluids. Implementation: `physics/power_conversion/combined_cycle.py`. Compatibility record: `data/power_conversion/cycle_fluid_compatibility.json` `cycles.combined_cycle`.
+- Topping component models reuse the existing M4-T17 Brayton evaluators. Bottoming component models reuse the existing M4-T17 Rankine evaluators.
+- HRSG energy balance is a counterflow enthalpy balance on those CoolProp states. Ideal-gas and constant-cp shortcuts are not used.
+- Pinch-point temperature difference and economizer approach are required cited user inputs. No default pinch or approach was taken from a handbook. `data/power_conversion/efficiency_sources.json` is unchanged.
+- HRSG handbook method citation: `verify upstream`.
+- Combined Cycle results are pending Nuclear engineer milestone review.

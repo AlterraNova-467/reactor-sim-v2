@@ -17,6 +17,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from physics.power_conversion.combined_cycle import solve_combined_cycle
 from physics.power_conversion.components import (
     evaluate_condenser_or_cooler,
     evaluate_generator,
@@ -51,7 +52,7 @@ from physics.power_conversion.properties import (
     state_from_hP,
     state_from_TP,
 )
-from physics.power_conversion.selection import select_cycle_and_fluid
+from physics.power_conversion.selection import select_cycle_and_fluid, select_thermodynamic_cycle
 
 # Numerical balance tolerance. Not a physics value.
 BALANCE_RELATIVE_TOLERANCE = 1.0e-6
@@ -585,6 +586,16 @@ def solve_power_conversion(
     if not math.isfinite(thermal_power_W) or thermal_power_W <= 0.0:
         raise PowerConversionError("thermal_power_W must be the positive calculated thermal power")
     pc = _pc_section(design)
+    selected_cycle = select_thermodynamic_cycle(pc.get("thermodynamic_cycle"))
+    if selected_cycle == "combined_cycle":
+        return solve_combined_cycle(
+            design,
+            thermal_power_W=thermal_power_W,
+            thermal_power_source=thermal_power_source,
+            propagated_flags=propagated_flags,
+            balance_relative_tolerance=balance_relative_tolerance,
+            output_path=output_path,
+        )
     selection = select_cycle_and_fluid(
         pc.get("thermodynamic_cycle"),
         pc.get("working_fluid"),
