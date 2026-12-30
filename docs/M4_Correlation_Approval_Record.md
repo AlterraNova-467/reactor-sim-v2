@@ -139,3 +139,31 @@ These notes append the M4-T20 audit corrections. Earlier approval text is unchan
 - Poppendiek adiabatic laminar internal generation uses `T_w - T_b = q''' R^2 / (16 k)`. The earlier 11/48 example was the no-generation uniform-wall-flux factor.
 - FLiBe-UF4 properties and unstaged Jackson (2002) near-critical CO2 evaluation remain refused.
 
+## 9. Astra formal sign-offs, 29 December 2026
+
+These entries append Astra's formal approvals. Earlier approval text is unchanged.
+
+### 9.1 M4-T08 Chexal-Lellouche source
+
+Astra formally approved EPRI NP-3989-SR Revision 1 (1986) on 29 December 2026 as the Chexal-Lellouche source for vertical LWR steam-water boiling channels.
+
+- Implemented equations and Appendix A sample problems remain those of EPRI NP-3989-SR Revision 1 (September 1986).
+- The 1992 journal paper Nucl. Technol. 98:116-130 was not retrieved and is not claimed for the implemented equations.
+- `approval_record_citation_mismatch_pending_signoff` is lifted for vertical LWR steam-water evaluations.
+- D2O boiling, void and two-phase pressure drop remain refused.
+- Saha-Zuber (1974) numeric validity ranges remain missing; OSV evaluations remain not usable for final margins.
+- Chen pressures above 7.0 MPa remain `unverified_range_extension` and not usable for final margins.
+- Record `TP-CHEXAL-LELLOUCHE-1992-VOID` keeps its identifier, date_added and approval_date 2026-12-21. The source citation, page reference and notes now name the approved 1986 EPRI report.
+
+### 9.2 M4-T09 natural-circulation scoped acceptance criterion
+
+Astra formally approved the Nuclear engineer scoped criterion on 29 December 2026.
+
+For single-phase uniform-diameter loops inside the IAEA-TECDOC-1474 Annex 13 uniform-diameter database (`D = 6-40 mm`, `H = 0.38-2.3 m`), with every segment fully laminar (`Re <= 2300`) or the loop wholly turbulent (every segment `Re >= 4000`), the coupled solver Reynolds number must agree with Annex 13 Eq. (20) or Eq. (21) within 2 percent. `N_G` is from Eq. (23). The friction factor is evaluated at the correlation Reynolds number.
+
+- Inside that verified scope, and when the solver satisfies the criterion, `unvalidated_loop_solver` is lifted and the approved scope and criterion are recorded in provenance.
+- Outside that scope (transition regime, two-phase natural circulation, non-uniform-diameter loops, or outside `D = 6-40 mm` / `H = 0.38-2.3 m`), `unvalidated_loop_solver` remains True and the result is not usable for final margins.
+- The 2 percent bound is the approved criterion. It is not a published Annex 13 or BARC tolerance.
+- BARC/2001/E/034 Table A-3.4 scatter remains reported separately and is not the pass/fail set.
+- Correlation consistency with Annex 13 is the approved acceptance check. It is not an experimental BARC match.
+

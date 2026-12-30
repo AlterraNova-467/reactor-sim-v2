@@ -110,6 +110,29 @@ GAS_COOLANTS = ("He", "CO2")
 SALT_COOLANTS = ("FLiBe", "FLiNaK")
 UNVALIDATED_LOOP_SOLVER_FLAG = "unvalidated loop solver"
 
+# Astra formal approval, 29 December 2026: Nuclear engineer scoped criterion.
+# Single-phase uniform-diameter loops inside the IAEA-TECDOC-1474 Annex 13
+# uniform-diameter database, wholly laminar or wholly turbulent, agree with
+# Eqs. (20)/(21) within 2 percent. The 2 percent bound is the approved
+# criterion; it is not a published Annex 13 or BARC tolerance.
+ANNEX13_DATABASE_DIAMETER_M = (0.006, 0.040)
+ANNEX13_DATABASE_HEIGHT_M = (0.38, 2.3)
+ANNEX13_LAMINAR_RE_MAX = 2300.0
+ANNEX13_TURBULENT_RE_MIN = 4000.0
+ANNEX13_SCOPED_AGREEMENT_RELATIVE = 0.02
+ANNEX13_SCOPED_CRITERION = (
+    "Astra approved 2026-12-29: for single-phase uniform-diameter loops inside "
+    "the IAEA-TECDOC-1474 Annex 13 uniform-diameter database "
+    "(D = 6-40 mm, H = 0.38-2.3 m), wholly laminar (every segment Re <= 2300) "
+    "or wholly turbulent (every segment Re >= 4000), the coupled solver Reynolds "
+    "number agrees with Annex 13 Eq. (20) or Eq. (21) within 2 percent, with N_G "
+    "from Eq. (23) and the friction factor evaluated at the correlation Reynolds "
+    "number. Transition-regime, two-phase, non-uniform-diameter, and "
+    "out-of-database loops remain unvalidated_loop_solver and not usable for "
+    "final margins. BARC/2001/E/034 Table A-3.4 scatter is reported separately "
+    "and is not the pass/fail set."
+)
+
 CLOSED_LOOP_ELEVATION_TOLERANCE_M = 1.0e-9
 DEFAULT_BISECTION_RELATIVE_TOLERANCE = 1.0e-10
 DEFAULT_BISECTION_MAX_ITERATIONS = 80
@@ -538,6 +561,10 @@ class LoopBalanceResult:
     usable_for_final_margins: bool = True
     details: Mapping[str, Any] = field(default_factory=dict)
 
+    @property
+    def unvalidated_loop_solver(self) -> bool:
+        return any(f.flag == UNVALIDATED_LOOP_SOLVER_FLAG for f in self.flags)
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "mass_flow_kg_s": self.mass_flow_kg_s,
@@ -554,6 +581,7 @@ class LoopBalanceResult:
             "flags": [f.as_dict() for f in self.flags],
             "notes": list(self.notes),
             "usable_for_final_margins": self.usable_for_final_margins,
+            "unvalidated_loop_solver": self.unvalidated_loop_solver,
             "details": dict(self.details),
         }
 
@@ -875,7 +903,7 @@ def solve_natural_circulation_mass_flow(
     if not converged:
         notes.append("bisection did not reach the residual tolerance")
         usable = False
-    return LoopBalanceResult(
+    solved = LoopBalanceResult(
         mass_flow_kg_s=result.mass_flow_kg_s,
         buoyancy_pressure_Pa=result.buoyancy_pressure_Pa,
         friction_pressure_Pa=result.friction_pressure_Pa,
@@ -891,6 +919,17 @@ def solve_natural_circulation_mass_flow(
         notes=tuple(dict.fromkeys(notes)),
         usable_for_final_margins=usable,
         details=result.details,
+    )
+    pressure = segments[0].pressure_Pa if segments else None
+    temps = [s.temperature_K for s in segments if s.temperature_K is not None]
+    t_avg = (sum(temps) / len(temps)) if temps else None
+    return apply_approved_annex13_scoped_criterion(
+        solved,
+        segments,
+        coolant_id=coolant_id,
+        heater_power_W=None,
+        loop_average_temperature_K=t_avg,
+        pressure_Pa=pressure,
     )
 
 
@@ -1424,7 +1463,7 @@ def solve_natural_circulation_power_imposed(
         }
     )
     usable = False
-    return LoopBalanceResult(
+    coupled = LoopBalanceResult(
         mass_flow_kg_s=result.mass_flow_kg_s,
         buoyancy_pressure_Pa=result.buoyancy_pressure_Pa,
         friction_pressure_Pa=result.friction_pressure_Pa,
@@ -1440,6 +1479,15 @@ def solve_natural_circulation_power_imposed(
         notes=tuple(dict.fromkeys(notes)),
         usable_for_final_margins=usable,
         details=details,
+    )
+    solved_segments = list(segment_builder(delta_t))
+    return apply_approved_annex13_scoped_criterion(
+        coupled,
+        solved_segments,
+        coolant_id=cid,
+        heater_power_W=q,
+        loop_average_temperature_K=t_avg,
+        pressure_Pa=p,
     )
 
 
@@ -1527,3 +1575,323 @@ def uniform_loop_geometric_number(
         raise NaturalCirculationInputError("k_total must be >= 0")
     leff = lt + k * d / f
     return leff / d
+
+
+def annex13_self_consistent_reynolds(
+    *,
+    heater_power_W: float,
+    loop_height_m: float,
+    hydraulic_diameter_m: float,
+    flow_area_m2: float,
+    rho_kg_m3: float,
+    mu_Pa_s: float,
+    cp_J_kgK: float,
+    beta_per_K: float,
+    total_length_m: float,
+    k_total: float,
+    delta_zc_m: float,
+    relative_roughness: float,
+    regime: str,
+    gravity_m_s2: float = STANDARD_GRAVITY_M_S2,
+) -> dict[str, Any]:
+    """Annex 13 Eq. (20) or (21) with N_G from Eq. (23) and f at the correlation Re.
+
+    The friction factor is Churchill (1977) evaluated at the correlation Reynolds
+    number and iterated until Re is self-consistent.
+    """
+    if regime not in {"laminar", "turbulent"}:
+        raise NaturalCirculationInputError("regime must be 'laminar' or 'turbulent'")
+    gr = iaea_tecdoc_1474_modified_grashof(
+        heater_power_W=heater_power_W,
+        loop_height_m=loop_height_m,
+        hydraulic_diameter_m=hydraulic_diameter_m,
+        flow_area_m2=flow_area_m2,
+        rho_kg_m3=rho_kg_m3,
+        mu_Pa_s=mu_Pa_s,
+        cp_J_kgK=cp_J_kgK,
+        beta_per_K=beta_per_K,
+        gravity_m_s2=gravity_m_s2,
+    )
+    reynolds = 1000.0 if regime == "laminar" else 5000.0
+    friction_factor = None
+    n_g = None
+    annex = None
+    for _ in range(60):
+        friction = churchill_friction_factor(reynolds, relative_roughness)
+        if friction.friction_factor is None:
+            raise NaturalCirculationUnavailableError(
+                "Churchill friction factor unavailable at the Annex 13 correlation Reynolds number"
+            )
+        friction_factor = float(friction.friction_factor)
+        n_g = uniform_loop_geometric_number(
+            total_length_m=total_length_m,
+            hydraulic_diameter_m=hydraulic_diameter_m,
+            k_total=k_total,
+            friction_factor=friction_factor,
+        )
+        annex = iaea_tecdoc_1474_annex13_reynolds(
+            gr_m=gr["Gr_m"],
+            n_g=n_g,
+            delta_zc_m=delta_zc_m,
+            loop_height_m=loop_height_m,
+            regime=regime,
+        )
+        re_new = float(annex["reynolds"])
+        if abs(re_new - reynolds) <= 1.0e-12 * max(re_new, 1.0):
+            reynolds = re_new
+            break
+        reynolds = re_new
+    if annex is None or friction_factor is None or n_g is None:
+        raise NaturalCirculationUnavailableError("Annex 13 self-consistent Reynolds iteration failed")
+    return {
+        "reynolds": float(annex["reynolds"]),
+        "equation": annex["equation"],
+        "regime": regime,
+        "Gr_m": gr["Gr_m"],
+        "delta_T_r_K": gr["delta_T_r_K"],
+        "Gr_m_delta_zc": annex["Gr_m_delta_zc"],
+        "N_G": n_g,
+        "friction_factor": friction_factor,
+        "friction_factor_basis": "Churchill (1977) at the correlation Reynolds number",
+    }
+
+
+def _loop_elevation_span_m(segments: Sequence[LoopSegment]) -> float:
+    elevation = 0.0
+    samples = [0.0]
+    for segment in segments:
+        elevation += float(segment.elevation_change_m)
+        samples.append(elevation)
+    return max(samples) - min(samples)
+
+
+def _segment_midpoint_elevations_m(segments: Sequence[LoopSegment]) -> list[float]:
+    elevation = 0.0
+    mids: list[float] = []
+    for segment in segments:
+        start = elevation
+        elevation += float(segment.elevation_change_m)
+        mids.append(0.5 * (start + elevation))
+    return mids
+
+
+def _thermal_centre_elevation_m(
+    segments: Sequence[LoopSegment], roles: set[str]
+) -> float | None:
+    mids = _segment_midpoint_elevations_m(segments)
+    weight = 0.0
+    moment = 0.0
+    for segment, mid in zip(segments, mids, strict=True):
+        if segment.role in roles:
+            length = float(segment.length_m)
+            weight += length
+            moment += length * mid
+    if weight <= 0.0:
+        return None
+    return moment / weight
+
+
+def classify_annex13_loop_regime(segment_reynolds: Sequence[float]) -> str:
+    if not segment_reynolds:
+        return "unavailable"
+    if all(re <= ANNEX13_LAMINAR_RE_MAX for re in segment_reynolds):
+        return "laminar"
+    if all(re >= ANNEX13_TURBULENT_RE_MIN for re in segment_reynolds):
+        return "turbulent"
+    return "transition"
+
+
+def apply_approved_annex13_scoped_criterion(
+    result: LoopBalanceResult,
+    segments: Sequence[LoopSegment],
+    *,
+    coolant_id: str,
+    heater_power_W: float | None,
+    loop_average_temperature_K: float | None,
+    pressure_Pa: float | None,
+) -> LoopBalanceResult:
+    """Apply the 29 December 2026 approved Annex 13 scoped acceptance criterion.
+
+    Inside the approved scope, and only when the coupled solver agrees with
+    Annex 13 Eqs. (20)/(21) within 2 percent, unvalidated_loop_solver is lifted.
+    Outside that scope the loop remains fenced.
+    """
+    notes = list(result.notes)
+    details = dict(result.details)
+    reasons: list[str] = []
+    diameters = [float(s.hydraulic_diameter_m) for s in segments]
+    areas = [float(s.flow_area_m2) for s in segments]
+    d_h = diameters[0] if diameters else None
+    area = areas[0] if areas else None
+    uniform_diameter = bool(diameters) and all(
+        abs(d - diameters[0]) <= 1.0e-12 * max(abs(diameters[0]), 1.0) for d in diameters
+    )
+    height_m = _loop_elevation_span_m(segments) if segments else None
+    total_length_m = sum(float(s.length_m) for s in segments)
+    k_total = 0.0
+    roughness_values: list[float] = []
+    for segment in segments:
+        for loss in segment.form_losses:
+            k_total += float(loss["K"])
+        if segment.relative_roughness is not None:
+            roughness_values.append(float(segment.relative_roughness))
+    heater_z = _thermal_centre_elevation_m(segments, {"heater"})
+    cooler_z = _thermal_centre_elevation_m(segments, {"cooler"})
+    delta_zc_m = None if heater_z is None or cooler_z is None else abs(cooler_z - heater_z)
+    regime = classify_annex13_loop_regime(result.segment_reynolds)
+    record: dict[str, Any] = {
+        "criterion": ANNEX13_SCOPED_CRITERION,
+        "approval_date": "2026-12-29",
+        "approver": "Astra",
+        "agreement_relative_limit": ANNEX13_SCOPED_AGREEMENT_RELATIVE,
+        "database_diameter_m": list(ANNEX13_DATABASE_DIAMETER_M),
+        "database_height_m": list(ANNEX13_DATABASE_HEIGHT_M),
+        "uniform_diameter": uniform_diameter,
+        "hydraulic_diameter_m": d_h,
+        "loop_height_m": height_m,
+        "delta_zc_m": delta_zc_m,
+        "k_total": k_total,
+        "regime": regime,
+        "heater_power_W": heater_power_W,
+        "in_approved_scope": False,
+        "criterion_satisfied": False,
+    }
+
+    if result.two_phase:
+        reasons.append("two-phase natural circulation is outside the approved Annex 13 scope")
+    if not uniform_diameter:
+        reasons.append("non-uniform-diameter loops are outside the approved Annex 13 scope")
+    if d_h is None or not (ANNEX13_DATABASE_DIAMETER_M[0] <= d_h <= ANNEX13_DATABASE_DIAMETER_M[1]):
+        reasons.append(
+            f"hydraulic diameter {d_h} m is outside the Annex 13 database D = 6-40 mm"
+        )
+    if height_m is None or not (
+        ANNEX13_DATABASE_HEIGHT_M[0] <= height_m <= ANNEX13_DATABASE_HEIGHT_M[1]
+    ):
+        reasons.append(
+            f"loop height {height_m} m is outside the Annex 13 database H = 0.38-2.3 m"
+        )
+    if regime == "transition":
+        reasons.append(
+            "transition-regime loops are outside Annex 13 Eqs. (20)/(21) applicability"
+        )
+    if regime == "unavailable":
+        reasons.append("segment Reynolds numbers are unavailable")
+    if heater_power_W is None or loop_average_temperature_K is None or pressure_Pa is None:
+        reasons.append(
+            "coupled heater power, loop-average temperature and pressure are required "
+            "to evaluate the Annex 13 scoped criterion"
+        )
+    if delta_zc_m is None or delta_zc_m <= 0.0:
+        reasons.append("heater and cooler thermal-centre elevations are required for Delta zc")
+    if not roughness_values:
+        reasons.append("relative roughness is required for the Annex 13 N_G friction factor")
+    elif any(abs(rr - roughness_values[0]) > 1.0e-15 for rr in roughness_values):
+        reasons.append("Annex 13 N_G uses one loop friction factor; relative roughness is not uniform")
+    if any(s.geometry != "pipe" for s in segments):
+        reasons.append("Annex 13 Eqs. (20)/(21) apply to uniform-diameter pipe loops")
+
+    in_scope = not reasons
+    record["in_approved_scope"] = in_scope
+    record["scope_reasons"] = list(reasons)
+
+    lifted = False
+    if in_scope and result.converged:
+        cid = resolve_coolant_id(coolant_id)
+        t_avg = float(loop_average_temperature_K)
+        p = float(pressure_Pa)
+        state = evaluate_coolant_state(cid, t_avg, p)
+        if None in (state.rho, state.mu, state.cp) or area is None or d_h is None:
+            reasons.append("loop-average density, viscosity or cp unavailable for Annex 13")
+            record["scope_reasons"] = list(reasons)
+            record["in_approved_scope"] = False
+        else:
+            beta, _beta_flags, _beta_usable = volumetric_expansion_coefficient(cid, t_avg, p)
+            annex = annex13_self_consistent_reynolds(
+                heater_power_W=float(heater_power_W),
+                loop_height_m=float(height_m),
+                hydraulic_diameter_m=float(d_h),
+                flow_area_m2=float(area),
+                rho_kg_m3=float(state.rho),
+                mu_Pa_s=float(state.mu),
+                cp_J_kgK=float(state.cp),
+                beta_per_K=beta,
+                total_length_m=total_length_m,
+                k_total=k_total,
+                delta_zc_m=float(delta_zc_m),
+                relative_roughness=roughness_values[0],
+                regime=regime,
+            )
+            re_solver = (result.mass_flow_kg_s / float(area)) * float(d_h) / float(state.mu)
+            re_annex = float(annex["reynolds"])
+            relative = abs(re_solver - re_annex) / re_annex
+            record.update(
+                {
+                    "solver_reynolds": re_solver,
+                    "annex13_reynolds": re_annex,
+                    "relative_difference": (re_solver - re_annex) / re_annex,
+                    "absolute_relative_difference": relative,
+                    "annex13": annex,
+                }
+            )
+            if relative <= ANNEX13_SCOPED_AGREEMENT_RELATIVE:
+                lifted = True
+                record["criterion_satisfied"] = True
+            else:
+                reasons.append(
+                    "coupled solver Reynolds number differs from Annex 13 by more than 2 percent"
+                )
+                record["scope_reasons"] = list(reasons)
+
+    details["annex13_scoped_acceptance"] = record
+    flags = list(result.flags)
+    usable = result.usable_for_final_margins
+    if lifted:
+        flags = [f for f in flags if f.flag != UNVALIDATED_LOOP_SOLVER_FLAG]
+        notes = [
+            n
+            for n in notes
+            if n
+            != "unvalidated loop solver: no retrieved cited loop case was reproduced from published inputs"
+        ]
+        notes.append(ANNEX13_SCOPED_CRITERION)
+        notes.append(
+            "unvalidated_loop_solver lifted: coupled solver agrees with Annex 13 "
+            f"{record['annex13']['equation']} within 2 percent inside the approved scope"
+        )
+        usable = bool(result.converged) and not flags
+    else:
+        notes.append(
+            "unvalidated_loop_solver remains set: the approved Annex 13 scoped criterion "
+            "is not satisfied or the loop is outside the approved scope"
+        )
+        if reasons:
+            notes.extend(reasons)
+        usable = False
+        if not any(f.flag == UNVALIDATED_LOOP_SOLVER_FLAG for f in flags):
+            flags.append(
+                ValidityFlag(
+                    LOOP_ID,
+                    "loop_solver_validation",
+                    0.0,
+                    "cited loop case reproduced from published inputs",
+                    flag=UNVALIDATED_LOOP_SOLVER_FLAG,
+                )
+            )
+    return LoopBalanceResult(
+        mass_flow_kg_s=result.mass_flow_kg_s,
+        buoyancy_pressure_Pa=result.buoyancy_pressure_Pa,
+        friction_pressure_Pa=result.friction_pressure_Pa,
+        form_loss_pressure_Pa=result.form_loss_pressure_Pa,
+        acceleration_pressure_Pa=result.acceleration_pressure_Pa,
+        pump_pressure_rise_Pa=result.pump_pressure_rise_Pa,
+        residual_Pa=result.residual_Pa,
+        iterations=result.iterations,
+        converged=result.converged,
+        two_phase=result.two_phase,
+        segment_reynolds=result.segment_reynolds,
+        flags=tuple(dict.fromkeys(flags)),
+        notes=tuple(dict.fromkeys(notes)),
+        usable_for_final_margins=usable,
+        details=details,
+    )

@@ -58,6 +58,8 @@ Before OSV, flow quality and void fraction are zero. After OSV, while the bulk i
 
 For 0 <= x_e <= 1, flow quality is the saturated equilibrium quality. Void fraction is the Chexal-Lellouche drift-flux solution of alpha (C0 j + V_gj) = j_g. The 1992 journal paper cited on the approved record, Nucl. Technol. 98:116-130, was not retrieved, so equation identity with that 1992 paper is not claimed. The implemented equations and Appendix A sample problems are from Chexal and Lellouche, EPRI NP-3989-SR Revision 1 (September 1986). Every Chexal-Lellouche evaluation carries `approval_record_citation_mismatch_pending_signoff`. The 1986 report comparison range includes pipes up to 18 in (0.4572 m). RELAP5/MOD3 documents later modifications; those modifications are not used because the modified equation pages were not verified against a retrieved source. HEM is not used. Elevation pressure drop uses the void-weighted density alpha rho_g + (1 - alpha) rho_f.
 
+Astra formally approved EPRI NP-3989-SR Revision 1 (1986) on 29 December 2026 for vertical LWR steam-water boiling channels. After that sign-off, `approval_record_citation_mismatch_pending_signoff` is lifted. Every Chexal-Lellouche evaluation still cites EPRI NP-3989-SR Revision 1 (1986). D2O boiling remains refused. Saha-Zuber range unavailability and Chen pressures above 7.0 MPa remain fenced.
+
 Friedel phi_lo^2 uses IAEA (2024) Sodium Coolant Handbook, Section 4.2.1.11, Eqs. (571)-(575), with M4-T05 Churchill or bare-rod bundle friction factors for the liquid-only and vapor-only Reynolds numbers. The approved limit mu_l/mu_g < 1000 is checked. The handbook states the correlation for horizontal and vertical upward flow.
 
 ## 5. D2O treatment
@@ -93,6 +95,7 @@ A 10-zone hexagonal channel at 7.0 MPa, inlet 540 K, 0.25 kg/s and 180 kW with a
 
 - Saha and Zuber (1974) original paper and its numeric validity ranges were not retrieved. OSV is evaluated with the RELAP5/CTF form and flagged unavailable for final margins.
 - Chexal and Lellouche (1992), the citation on the approved record, was not retrieved. The 1986 EPRI Revision 1 equations are used, the source is labeled 1986, and `approval_record_citation_mismatch_pending_signoff` is set. Later RELAP5 modifications are not used.
+- Astra formal approval, 29 December 2026: EPRI NP-3989-SR Revision 1 (1986) is the approved Chexal-Lellouche source for vertical LWR steam-water boiling channels. The mismatch flag is lifted. The 1986 citation remains explicit. Later RELAP5 modifications are not used.
 - Chen pressures above 7.0 MPa are `unverified_range_extension` and are not usable for final margins.
 - Subcooled flow quality after OSV has no approved relation. Void fraction and Friedel pressure drop are refused there.
 - D2O boiling heat transfer, D2O void fraction and D2O two-phase pressure drop have no approved treatment in the M4-T08 records and are refused.

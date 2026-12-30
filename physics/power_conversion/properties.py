@@ -254,6 +254,26 @@ def state_from_hP(
     backend = inverted.backend
     temp_K = inverted.temp_K
     phase = inverted.phase
+    subcooled_from_enthalpy = False
+    if quality is None and cid in {"H2O", "D2O"}:
+        sat_h = saturation_properties(cid, float(pressure_Pa))
+        hf = sat_h.properties["h_f"].value
+        if hf is not None and float(enthalpy_J_kg) < float(hf) and not _enthalpy_near(
+            float(enthalpy_J_kg), float(hf)
+        ):
+            # 1 J/kg below h_f is still compressed or subcooled liquid. T(h, P)
+            # inversion can land on T_sat and be labeled two-phase by (T, P).
+            subcooled_from_enthalpy = True
+            phase = "liquid"
+            flags = [flag for flag in flags if not _two_phase_tp_flag(flag)]
+            notes = [
+                note
+                for note in notes
+                if "two-phase" not in note and "quality is not determined" not in note
+            ]
+            notes.append(
+                "subcooled or compressed liquid: enthalpy is below saturated-liquid h_f"
+            )
     saturation_defined = quality is not None
     if saturation_defined:
         # (h, P) saturation and two-phase states are defined by quality. Do not copy
@@ -312,10 +332,22 @@ def state_from_hP(
             if temp_K is not None:
                 catalog = evaluate_coolant_state(cid, float(temp_K), float(pressure_Pa))
                 viscosity = catalog.mu
-                flags.extend(_flag_dicts(catalog.flags))
-                notes.extend(catalog.notes)
-                if catalog.phase:
-                    phase = catalog.phase
+                catalog_flags = _flag_dicts(catalog.flags)
+                if subcooled_from_enthalpy:
+                    catalog_flags = [flag for flag in catalog_flags if not _two_phase_tp_flag(flag)]
+                    notes.extend(
+                        note
+                        for note in catalog.notes
+                        if "two-phase" not in note and "quality is not determined" not in note
+                    )
+                    phase = "liquid"
+                else:
+                    flags.extend(catalog_flags)
+                    notes.extend(catalog.notes)
+                    if catalog.phase:
+                        phase = catalog.phase
+                    catalog_flags = []
+                flags.extend(catalog_flags)
     elif temp_K is not None:
         catalog = evaluate_coolant_state(cid, float(temp_K), float(pressure_Pa))
         density = catalog.rho
@@ -326,7 +358,9 @@ def state_from_hP(
             f"{cid} entropy is not evaluated: M4-T04 correlation fluids have no CoolProp entropy backend"
         )
     usable = inverted.temp_K is not None
-    if not saturation_defined:
+    if subcooled_from_enthalpy:
+        usable = inverted.temp_K is not None
+    elif not saturation_defined:
         usable = usable and inverted.usable_for_final_margins
     # Dedupe flags by serialized form
     unique: list[dict[str, Any]] = []
@@ -336,7 +370,7 @@ def state_from_hP(
         if key not in seen:
             seen.add(key)
             unique.append(flag)
-    catalog_oor = inverted.out_of_validity_range and not saturation_defined
+    catalog_oor = inverted.out_of_validity_range and not saturation_defined and not subcooled_from_enthalpy
     return CycleState(
         fluid_id=cid,
         pressure_Pa=float(pressure_Pa),

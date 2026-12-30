@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
+import jsonschema
 import pytest
 
 from physics.power_conversion.errors import (
@@ -27,6 +30,8 @@ from physics.tests.test_m4_t17_power_conversion import (
 _RANKINE_NET_MWE = 47.10620416220441
 _HE_NET_MWE = 40.12299841917214
 _SCO2_NET_MWE = 11.582246411231298
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DESIGN_SCHEMA = REPO_ROOT / "docs" / "schemas" / "design.schema.json"
 
 
 def _reheater() -> dict[str, Any]:
@@ -184,6 +189,19 @@ def test_saturated_liquid_boundary_is_not_two_phase() -> None:
     assert state.out_of_validity_range is False
 
 
+def test_one_joule_below_hf_is_liquid_not_two_phase() -> None:
+    require_coolprop()
+    from physics.power_conversion.properties import saturation_enthalpies
+
+    for pressure in (1.0e4, 6.0e6):
+        sat = saturation_enthalpies("H2O", pressure)
+        state = state_from_hP("H2O", float(sat["h_f"]) - 1.0, pressure)
+        assert state.phase == "liquid"
+        assert state.quality is None
+        assert state.usable_for_final_margins is True
+        assert state.out_of_validity_range is False
+
+
 def test_low_primary_flow_raises_capacity_limit() -> None:
     require_coolprop()
     with pytest.raises(HeatCapacityLimitError, match="capacity"):
@@ -223,3 +241,54 @@ def test_heat_split_must_sum_to_thermal_power() -> None:
     design["power_conversion"]["components"][2]["heat_fraction"] = _num(0.40)
     with pytest.raises(CycleBalanceError, match="heat split"):
         solve_power_conversion(design, thermal_power_W=1.5e8)
+
+
+def test_cycle_closure_mismatch_is_named_as_closure() -> None:
+    require_coolprop()
+    design = _rankine_design()
+    design["power_conversion"]["components"][3]["outlet_state"] = "temperature"
+    design["power_conversion"]["components"][3]["outlet_temperature_K"] = 310.0
+    with pytest.raises(CycleBalanceError, match="cycle did not close"):
+        solve_power_conversion(design, thermal_power_W=1.5e8)
+
+    design = _rankine_design()
+    design["power_conversion"]["components"][2]["outlet_pressure_Pa"] = 2.0e4
+    with pytest.raises(CycleBalanceError, match="cycle did not close"):
+        solve_power_conversion(design, thermal_power_W=1.5e8)
+
+
+def test_combined_indirect_reheater_is_refused_as_unsupported() -> None:
+    require_coolprop()
+    design = _combined_design()
+    design["power_conversion"]["components"].insert(2, _reheater())
+    design["power_conversion"]["components"][1]["heat_fraction"] = _num(0.90)
+    design["power_conversion"]["components"][2]["heat_fraction"] = _num(0.10)
+    with pytest.raises(PowerConversionError, match="does not support a secondary reheater"):
+        solve_power_conversion(design, thermal_power_W=1.2e8)
+
+
+def test_design_schema_accepts_heat_split_and_moisture_fields() -> None:
+    schema = json.loads(DESIGN_SCHEMA.read_text(encoding="utf-8"))
+    pc_schema = {
+        "$schema": schema["$schema"],
+        "$defs": schema["$defs"],
+        **schema["properties"]["power_conversion"],
+    }
+    design = _rankine_design()
+    design["power_conversion"]["components"].insert(2, _reheater())
+    design["power_conversion"]["components"][1]["heat_fraction"] = _num(0.90)
+    design["power_conversion"]["components"][2]["heat_input_W"] = _num(1.5e7)
+    design["power_conversion"]["minimum_exhaust_quality"] = _num(0.90)
+    design["power_conversion"]["maximum_exhaust_moisture"] = _num(0.12)
+    jsonschema.Draft202012Validator(pc_schema).validate(design["power_conversion"])
+    component_schema = {
+        "$schema": schema["$schema"],
+        "$defs": schema["$defs"],
+        **schema["$defs"]["power_conversion_component"],
+    }
+    jsonschema.Draft202012Validator(component_schema).validate(
+        design["power_conversion"]["components"][1]
+    )
+    jsonschema.Draft202012Validator(component_schema).validate(
+        design["power_conversion"]["components"][2]
+    )

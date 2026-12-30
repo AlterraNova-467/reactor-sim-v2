@@ -171,6 +171,15 @@ def test_chen_outside_original_and_extension_flagged() -> None:
     assert res.value is not None
     assert res.out_of_validity_range
     assert not res.usable_for_final_margins
+    high = chen_saturated_boiling(
+        pressure_Pa=8.0e6,
+        heat_flux_W_m2=3.0e5,
+        mass_flux_kg_m2_s=1200.0,
+        hydraulic_diameter_m=0.012,
+        quality=0.08,
+    )
+    assert any(f.flag == "unverified_range_extension" for f in high.flags)
+    assert not high.usable_for_final_margins
 
 
 def test_chen_d2o_refused() -> None:
@@ -316,9 +325,34 @@ def test_chexal_lellouche_reproduces_epri_table_a1(case: tuple) -> None:
     assert res.drift_velocity_m_s / FT_TO_M == pytest.approx(vgj, rel=0.03)
     assert res.void_fraction == pytest.approx(alpha, abs=0.005)
     assert any("1986" in n for n in res.notes)
-    assert any(f.flag == "approval_record_citation_mismatch_pending_signoff" for f in res.flags)
-    assert not res.usable_for_final_margins
+    assert any("EPRI NP-3989-SR Revision 1 (1986)" in n for n in res.notes)
+    assert not any(f.flag == "approval_record_citation_mismatch_pending_signoff" for f in res.flags)
+    assert res.usable_for_final_margins
     assert res.details and CHEXAL_ID
+
+
+def test_chexal_vertical_lwr_steam_water_mismatch_flag_is_lifted() -> None:
+    sat = _water_sat(7.0e6)
+    p_crit = float(AbstractState("HEOS", "Water").p_critical())
+    res = chexal_lellouche_void_fraction(
+        pressure_Pa=7.0e6,
+        hydraulic_diameter_m=0.012,
+        superficial_liquid_velocity_m_s=1.0,
+        superficial_vapor_velocity_m_s=1.0,
+        rho_f=sat["rho_f"],
+        rho_g=sat["rho_g"],
+        mu_f=sat["mu_f"],
+        mu_g=sat["mu_g"],
+        sigma=sat["sigma"],
+        p_crit_Pa=p_crit,
+        coolant_id="H2O",
+        vertical=True,
+    )
+    assert res.void_fraction is not None
+    assert any("EPRI NP-3989-SR Revision 1 (1986)" in n for n in res.notes)
+    assert any("2026-12-29" in n for n in res.notes)
+    assert not any(f.flag == "approval_record_citation_mismatch_pending_signoff" for f in res.flags)
+    assert res.usable_for_final_margins
 
 
 def test_chexal_d2o_refused() -> None:
