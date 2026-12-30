@@ -27,6 +27,9 @@ from typing import Any
 import numpy as np
 import openmc
 
+from physics.geometry.extent import (
+    resolve_core_bounding_box as resolve_core_bounding_box_from_extent,
+)
 from physics.neutronics.peaking import compute_peaking_factor
 from physics.neutronics.spectrum import (
     ResolvedGroupStructure,
@@ -194,34 +197,16 @@ class TallyMetadata:
 
 def resolve_core_bounding_box(
     archetype_config: dict[str, Any],
+    *,
+    archetype_id: str | None = None,
+    axial_stack: Any | None = None,
 ) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[int, int]]:
     """Compute core active bounding box (lower_left_cm, upper_right_cm) and assembly (nx, ny)."""
-    height = float(archetype_config["height_cm"])
-    hz = 0.5 * height
-
-    grid = archetype_config.get("map")
-    pitch_raw = archetype_config.get("block_pitch_cm", archetype_config.get("pitch_cm"))
-    if (
-        isinstance(grid, list)
-        and grid
-        and isinstance(grid[0], list)
-        and grid[0]
-        and pitch_raw is not None
-    ):
-        ny = len(grid)
-        nx = len(grid[0])
-        pitch = float(pitch_raw)
-        hx = 0.5 * nx * pitch
-        hy = 0.5 * ny * pitch
-        return ((-hx, -hy, -hz), (hx, hy, hz), (nx, ny))
-
-    clip = archetype_config.get("cylindrical_clip")
-    if isinstance(clip, dict) and clip.get("radius_cm") is not None:
-        r = float(clip["radius_cm"])
-        return ((-r, -r, -hz), (r, r, hz), (10, 10))
-
-    r = float(archetype_config.get("core_radius_cm", 50.0))
-    return ((-r, -r, -hz), (r, r, hz), (10, 10))
+    return resolve_core_bounding_box_from_extent(
+        archetype_config,
+        archetype_id=archetype_id,
+        axial_stack=axial_stack,
+    )
 
 
 def _resolve_instance_xy_cm(
@@ -248,13 +233,18 @@ def _resolve_instance_xy_cm(
                 lid = int(m.group(1))
                 lat = lattices.get(lid)
                 idx_parts = [int(p.strip()) for p in m.group(2).split(",")]
-                if isinstance(lat, openmc.RectLattice) and len(idx_parts) >= 2:
+                if lat is not None and hasattr(lat, "get_local_coordinates"):
+                    loc = lat.get_local_coordinates((0.0, 0.0, 0.0), idx_parts)
+                    x -= float(loc[0])
+                    y -= float(loc[1])
+                elif isinstance(lat, openmc.RectLattice) and len(idx_parts) >= 2:
                     ix, iy = idx_parts[0], idx_parts[1]
                     x += float(lat.lower_left[0]) + (ix + 0.5) * float(lat.pitch[0])
                     y += float(lat.lower_left[1]) + (iy + 0.5) * float(lat.pitch[1])
                 elif isinstance(lat, openmc.HexLattice):
-                    x += float(lat.center[0])
-                    y += float(lat.center[1])
+                    raise ValueError(
+                        "HexLattice.get_local_coordinates is required to resolve hex pin instance coordinates"
+                    )
     if leaf_cell is not None and leaf_cell.region is not None:
         bbox = leaf_cell.bounding_box
         lx, ly = float(bbox.lower_left[0]), float(bbox.lower_left[1])
@@ -338,10 +328,17 @@ def build_neutronics_tallies(
     archetype_config: dict[str, Any],
     fuel_openmc_material_ids: set[int],
     config: TallyConfig,
+    *,
+    archetype_id: str | None = None,
+    axial_stack: Any | None = None,
 ) -> tuple[openmc.Tallies, TallyMetadata]:
     """Build standard M3-T11 OpenMC tallies and return (Tallies, TallyMetadata)."""
     config.validate()
-    ll, ur, asm_xy = resolve_core_bounding_box(archetype_config)
+    ll, ur, asm_xy = resolve_core_bounding_box(
+        archetype_config,
+        archetype_id=archetype_id,
+        axial_stack=axial_stack,
+    )
     nx_3d, ny_3d = config.mesh_xy_dimension if config.mesh_xy_dimension is not None else asm_xy
     nz = int(config.axial_zones)
 
