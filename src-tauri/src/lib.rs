@@ -8,6 +8,7 @@ pub mod shutdown;
 pub mod solver_adapter;
 pub mod solver_runner;
 pub mod state;
+pub mod trade_studies;
 pub mod watchdog;
 pub mod worker_supervisor;
 

@@ -353,3 +353,75 @@ pub fn pre_run_disk_check(
         .map_err(|e| e.to_ipc_string())?;
     serde_json::to_value(result).map_err(|e| e.to_string())
 }
+
+// ---------------------------------------------------------------------------
+// M5-T01: trade-study presets, Pareto frontier, sweep validation/execution.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn list_trade_study_presets(
+    state: tauri::State<'_, AppState>,
+) -> Result<serde_json::Value, String> {
+    crate::trade_studies::list_presets(&state.repo_root).map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn compute_trade_study_pareto(
+    state: tauri::State<'_, AppState>,
+    points: serde_json::Value,
+    objectives: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    crate::trade_studies::compute_pareto(
+        &state.repo_root,
+        &serde_json::json!({ "points": points, "objectives": objectives }),
+    )
+    .map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn validate_trade_study(
+    state: tauri::State<'_, AppState>,
+    request: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    crate::trade_studies::validate_sweep(&state.repo_root, &request).map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn run_trade_study(
+    state: tauri::State<'_, AppState>,
+    request: serde_json::Value,
+    study_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let status =
+        crate::trade_studies::execute_sweep(&state.repo_root, &state.jobs_root, request, study_id)
+            .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(status).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_trade_study(
+    state: tauri::State<'_, AppState>,
+    study_id: String,
+) -> Result<serde_json::Value, String> {
+    let status = crate::trade_studies::get_study_status(&state.jobs_root, &study_id)
+        .map_err(|e| e.to_ipc_string())?;
+    serde_json::to_value(status).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_trade_study_result(
+    state: tauri::State<'_, AppState>,
+    study_id: String,
+) -> Result<serde_json::Value, String> {
+    crate::trade_studies::get_study_result(&state.jobs_root, &study_id)
+        .map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn cancel_trade_study(
+    state: tauri::State<'_, AppState>,
+    study_id: String,
+) -> Result<serde_json::Value, String> {
+    crate::trade_studies::cancel_study(&state.repo_root, &state.jobs_root, &study_id)
+        .map_err(|e| e.to_ipc_string())
+}
