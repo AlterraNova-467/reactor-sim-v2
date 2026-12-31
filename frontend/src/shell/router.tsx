@@ -6,6 +6,10 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { MultiPurposePage } from "../pages/multipurpose/MultiPurposePage";
+import { ReactorPurposePage } from "../pages/purpose/ReactorPurposePage";
+import { StartMenuPage } from "../pages/start/StartMenuPage";
+import { PlaceholderRoute } from "./PlaceholderRoute";
 import {
   DEFAULT_ROUTE_PATH,
   matchRoute,
@@ -126,4 +130,23 @@ export function useRouter(): RouterContextValue {
     throw new Error("useRouter requires RouterProvider");
   }
   return ctx;
+}
+
+export function SetupRouteView({
+  route,
+  versionLabel,
+}: {
+  route: AppRoute;
+  versionLabel?: string;
+}): React.ReactElement {
+  if (route.id === "start") {
+    return <StartMenuPage versionLabel={versionLabel} />;
+  }
+  if (route.id === "purpose") {
+    return <ReactorPurposePage />;
+  }
+  if (route.id === "multipurpose") {
+    return <MultiPurposePage />;
+  }
+  return <PlaceholderRoute route={route} />;
 }

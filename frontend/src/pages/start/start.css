@@ -1,0 +1,114 @@
+.rs-start-host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+}
+
+.rs-start-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rs-start-logo {
+  position: relative;
+  width: 176px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  clip-path: polygon(12% 0, 88% 0, 100% 24%, 100% 76%, 88% 100%, 12% 100%, 0 76%, 0 24%);
+}
+
+.rs-start-logo img {
+  display: block;
+  width: 176px;
+  height: 72px;
+}
+
+.rs-start-logo.is-latched {
+  transform: translate(1.5px, 2px);
+  background: #7a899b;
+}
+
+.rs-start-logo.is-latched::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: inherit;
+  box-shadow:
+    inset 4px 4px 7px rgba(4, 12, 24, 0.55),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+.rs-start-logo:focus-visible {
+  outline: 1px dotted #1b4875;
+  outline-offset: 4px;
+}
+
+.rs-start-version {
+  margin: 0;
+  font-family: var(--rs-font-mono);
+  font-size: var(--rs-font-size-tight);
+  color: var(--rs-text-muted);
+}
+
+.rs-start-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  padding: 22px 23px;
+  width: min(555px, calc(100vw - 48px));
+  min-height: 158px;
+  box-sizing: border-box;
+}
+
+.rs-start-action {
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 113px;
+  min-height: 113px;
+  gap: 8px;
+}
+
+.rs-start-action .rs-button-icon,
+.rs-start-action .rs-button-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.rs-confetti-layer {
+  position: absolute;
+  inset: -80px -120px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rs-confetti-piece {
+  position: absolute;
+  top: 38px;
+  left: 50%;
+  width: 6px;
+  height: 8px;
+  pointer-events: none;
+  animation: rs-confetti-fall 1800ms ease-out forwards;
+}
+
+@keyframes rs-confetti-fall {
+  0% {
+    transform: translate(-50%, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), 140px) rotate(220deg);
+    opacity: 0;
+  }
+}

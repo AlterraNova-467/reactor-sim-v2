@@ -75,6 +75,36 @@
   min-width: 8px;
 }
 
+.rs-toolbar-disclaimer {
+  margin-left: 8px;
+  color: var(--rs-text-muted);
+  font-size: var(--rs-font-size);
+  white-space: nowrap;
+}
+
+.rs-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--rs-font-size);
+  white-space: nowrap;
+}
+
+.rs-breadcrumb-sep {
+  margin: 0;
+  color: var(--rs-text-muted);
+}
+
+.rs-breadcrumb-prior {
+  color: var(--rs-text-muted);
+}
+
+.rs-breadcrumb-current {
+  font-weight: 600;
+  color: var(--rs-text);
+}
+
 .rs-search-input,
 .rs-search-popover {
   box-sizing: border-box;
@@ -139,6 +169,19 @@
   box-shadow: 6px 6px 0 0 var(--rs-underplate);
 }
 
+.rs-settings-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rs-info-popover {
+  left: auto;
+  right: 8px;
+  min-width: 160px;
+  min-height: 28px;
+}
+
 .rs-shell-main {
   flex: 1;
   min-width: 0;
@@ -147,6 +190,9 @@
 }
 
 .rs-setup-host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 100%;
   overflow: auto;
   padding: 24px 0 30px;
