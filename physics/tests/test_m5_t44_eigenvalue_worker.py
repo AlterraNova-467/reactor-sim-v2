@@ -18,6 +18,12 @@ from physics.worker.eigenvalue import (
 from physics.worker.events import read_events_jsonl
 from physics.worker.job_folder import JobFolder
 from physics.worker.main import parse_args
+from physics.worker.openmc_batch_line import (
+    COMBINED_KEFF_ESTIMATOR,
+    GENERATION_KEFF_ESTIMATOR,
+    RUNNING_MEAN_GENERATION_K_ESTIMATOR,
+    parse_openmc_eigenvalue_batch_line,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "feasibility" / "ap1000_feasibility.json"
@@ -174,6 +180,23 @@ def test_prerun_block_writes_failed_result_with_findings(tmp_path: Path) -> None
     assert validate_result_summary(summary) == []
 
 
+def test_fake_openmc_output_names_live_keff_estimator() -> None:
+    parsed = parse_openmc_eigenvalue_batch_line(
+        "      6/1    1.10237   4.20000   1.19207 +/- 0.08252\n"
+    )
+    assert parsed is not None
+    assert parsed["batch"] == 6
+    assert parsed["k_generation"] == 1.10237
+    assert parsed["k_generation_estimator"] == GENERATION_KEFF_ESTIMATOR
+    assert parsed["keff_mean"] == 1.19207
+    assert parsed["keff_std_dev"] == 0.08252
+    assert parsed["keff_estimator"] == RUNNING_MEAN_GENERATION_K_ESTIMATOR
+    inactive = parse_openmc_eigenvalue_batch_line("      1/1    1.05000   3.10000\n")
+    assert inactive is not None
+    assert "keff_mean" not in inactive
+    assert inactive["keff_estimator"] == GENERATION_KEFF_ESTIMATOR
+
+
 def test_fake_runner_event_emission_and_result_passthrough(tmp_path: Path) -> None:
     run_id = "eig-fake-01"
     design = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -195,16 +218,22 @@ def test_fake_runner_event_emission_and_result_passthrough(tmp_path: Path) -> No
 
         writer = EventWriter(writer_path, run_id_arg, echo_stdout=False)
         writer.emit("stage_start", "eigenvalue", 0.0, {"target_batches": config.batches})
+        parsed = parse_openmc_eigenvalue_batch_line(
+            "      6/1    1.10237   4.20000   1.19207 +/- 0.08252\n"
+        )
+        assert parsed is not None
         writer.emit(
             "batch_update",
             "eigenvalue",
             50.0,
             {
-                "batch": 3,
+                "batch": parsed["batch"],
                 "total_batches": config.batches,
-                "k_generation": 1.01,
-                "keff_mean": 1.012,
-                "keff_std_dev": 0.01,
+                "k_generation": parsed["k_generation"],
+                "k_generation_estimator": parsed["k_generation_estimator"],
+                "keff_mean": parsed["keff_mean"],
+                "keff_std_dev": parsed["keff_std_dev"],
+                "keff_estimator": parsed["keff_estimator"],
             },
         )
         writer.emit(
@@ -240,7 +269,16 @@ def test_fake_runner_event_emission_and_result_passthrough(tmp_path: Path) -> No
             },
         }
         folder.result_summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-        writer.emit("complete", "eigenvalue", 100.0, {"keff_mean": 1.012, "completed_batches": 6})
+        writer.emit(
+            "complete",
+            "eigenvalue",
+            100.0,
+            {
+                "keff_mean": 1.012,
+                "completed_batches": 6,
+                "keff_estimator": COMBINED_KEFF_ESTIMATOR,
+            },
+        )
         return SimpleNamespace(status="completed")
 
     code = run_eigenvalue_mode(
@@ -259,8 +297,11 @@ def test_fake_runner_event_emission_and_result_passthrough(tmp_path: Path) -> No
     assert "batch_update" in types
     assert "entropy_update" in types
     batch = next(ev for ev in events if ev["event_type"] == "batch_update")
-    assert batch["payload"]["batch"] == 3
-    assert batch["payload"]["keff_mean"] == 1.012
+    assert batch["payload"]["batch"] == 6
+    assert batch["payload"]["keff_mean"] == 1.19207
+    assert batch["payload"]["keff_estimator"] == RUNNING_MEAN_GENERATION_K_ESTIMATOR
+    complete = next(ev for ev in events if ev["event_type"] == "complete")
+    assert complete["payload"]["keff_estimator"] == COMBINED_KEFF_ESTIMATOR
     summary = json.loads(folder.result_summary_path.read_text(encoding="utf-8"))
     assert summary["keff"]["mean"] == 1.012
     assert "th_summary" not in summary
@@ -342,4 +383,11 @@ def test_live_worker_cli_small_eigenvalue_run(tmp_path: Path) -> None:
     assert "keff" in summary
     assert "shannon_entropy" in summary
     events = read_events_jsonl(folder.events_path)
-    assert any(ev["event_type"] == "batch_update" for ev in events)
+    batch_events = [ev for ev in events if ev["event_type"] == "batch_update"]
+    assert batch_events
+    assert batch_events[-1]["payload"]["keff_estimator"] in {
+        GENERATION_KEFF_ESTIMATOR,
+        RUNNING_MEAN_GENERATION_K_ESTIMATOR,
+    }
+    complete = next(ev for ev in events if ev["event_type"] == "complete")
+    assert complete["payload"]["keff_estimator"] == COMBINED_KEFF_ESTIMATOR

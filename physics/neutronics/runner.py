@@ -59,17 +59,16 @@ from physics.worker.job_folder import (
     collect_hardware,
     collect_toolchain_versions,
 )
+from physics.worker.openmc_batch_line import (
+    COMBINED_KEFF_ESTIMATOR,
+    parse_openmc_eigenvalue_batch_line,
+)
 
 if TYPE_CHECKING:
     from physics.prerun import PreRunGateRegistry
 
 AccuracyTier = Literal["screening", "verification"]
 RunStatus = Literal["completed", "paused", "cancelled", "failed"]
-
-
-_BATCH_LINE_RE = re.compile(
-    r"^\s*(\d+)/1\s+([0-9]+\.[0-9]+)(?:\s+([0-9]+\.[0-9]+))?(?:\s+([0-9]+\.[0-9]+)\s*\+/-\s*([0-9]+\.[0-9]+))?"
-)
 
 
 class WakeLockGuard:
@@ -622,34 +621,35 @@ def run_openmc_eigenvalue(
                         captured_lines.append("ERROR: solver timeout exceeded\n")
                         break
 
-                    m = _BATCH_LINE_RE.match(raw_line)
-                    if m:
-                        batch_num = int(m.group(1))
+                    parsed_batch = parse_openmc_eigenvalue_batch_line(raw_line)
+                    if parsed_batch is not None:
+                        batch_num = int(parsed_batch["batch"])
                         last_batch_seen = batch_num
                         pct = min(100.0, round((batch_num / max(target_batches, 1)) * 100.0, 2))
-                        k_gen = float(m.group(2))
                         batch_payload: dict[str, Any] = {
                             "batch": batch_num,
                             "total_batches": target_batches,
-                            "k_generation": k_gen,
+                            "k_generation": parsed_batch["k_generation"],
+                            "k_generation_estimator": parsed_batch["k_generation_estimator"],
+                            "keff_estimator": parsed_batch["keff_estimator"],
                         }
-                        if m.group(4) is not None and m.group(5) is not None:
-                            batch_payload["keff_mean"] = float(m.group(4))
-                            batch_payload["keff_std_dev"] = float(m.group(5))
+                        if "keff_mean" in parsed_batch and "keff_std_dev" in parsed_batch:
+                            batch_payload["keff_mean"] = parsed_batch["keff_mean"]
+                            batch_payload["keff_std_dev"] = parsed_batch["keff_std_dev"]
                         writer.emit(
                             "batch_update",
                             stage="eigenvalue",
                             progress_pct=pct,
                             payload=batch_payload,
                         )
-                        if m.group(3) is not None:
+                        if "shannon_entropy" in parsed_batch:
                             writer.emit(
                                 "entropy_update",
                                 stage="eigenvalue",
                                 progress_pct=pct,
                                 payload={
                                     "batch": batch_num,
-                                    "shannon_entropy": float(m.group(3)),
+                                    "shannon_entropy": parsed_batch["shannon_entropy"],
                                 },
                             )
 
@@ -1079,6 +1079,7 @@ def run_openmc_eigenvalue(
                 "keff_mean": keff_mean,
                 "keff_std_dev": keff_std,
                 "keff_six_sigma": keff_six_sigma,
+                "keff_estimator": COMBINED_KEFF_ESTIMATOR,
                 "verified": verified_val,
                 "accuracy_tier": effective_tier,
             },

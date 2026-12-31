@@ -389,10 +389,17 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
     insertionValue >= 0 &&
     insertionValue <= 100;
 
-  const liveKeff =
-    progress?.current_k_eff?.value ?? result?.k_eff_display?.k_eff ?? undefined;
-  const liveSigma =
-    progress?.current_k_eff?.std_dev ?? result?.k_eff_display?.sigma_k ?? undefined;
+  const liveKeff = progress?.current_k_eff?.value;
+  const liveSigma = progress?.current_k_eff?.std_dev;
+  const liveEstimator = progress?.current_k_eff?.estimator;
+  const finalKeff = result?.k_eff_display?.k_eff;
+  const finalSigma = result?.k_eff_display?.sigma_k;
+  const runCompleted = progress?.status === "completed" || result?.status === "completed";
+  const headlineKeff = runCompleted ? finalKeff : (finalKeff ?? liveKeff);
+  const headlineSigma = runCompleted ? finalSigma : (finalSigma ?? liveSigma);
+  const liveEstimateLabel = liveEstimator
+    ? "Live estimate of " + liveEstimator
+    : "Live estimate";
 
   const maxOperating =
     result?.max_operating_mwt ??
@@ -951,7 +958,7 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
                 </div>
                 <div>
                   <span>LIVE K-EFF</span>
-                  <strong data-testid="telemetry-keff">
+                  <strong data-testid="telemetry-keff" title={liveEstimateLabel}>
                     {liveKeff === undefined
                       ? EMPTY_READOUT
                       : readoutNumber(liveKeff, 4) +
@@ -1008,19 +1015,27 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
           <section className="rs-simulate-headline" data-testid="headline-readout">
             <header className="rs-simulate-panel-header">
               <span>HEADLINE READOUT</span>
-              <span>{progress?.status === "running" ? "Live" : EMPTY_READOUT}</span>
+              <span>
+                {runCompleted ? "Final" : progress?.status === "running" ? "Live" : EMPTY_READOUT}
+              </span>
             </header>
             <div className="rs-simulate-keff-card" title={HEADLINE_UNAVAILABLE}>
               <span>k-eff</span>
               <div className="rs-simulate-keff-value">
                 <strong data-testid="headline-keff">
-                  {liveKeff === undefined ? EMPTY_READOUT : readoutNumber(liveKeff, 4)}
+                  {headlineKeff === undefined ? EMPTY_READOUT : readoutNumber(headlineKeff, 4)}
                 </strong>
                 <span data-testid="headline-sigma">
-                  {liveSigma === undefined ? EMPTY_READOUT : "± " + readoutNumber(liveSigma, 4)}
+                  {headlineSigma === undefined ? EMPTY_READOUT : "± " + readoutNumber(headlineSigma, 4)}
                 </span>
               </div>
-              <span>Live estimate</span>
+              <span data-testid="headline-keff-label">
+                {runCompleted && finalKeff !== undefined
+                  ? "Final combined k-effective from result_summary"
+                  : liveKeff === undefined
+                    ? "Live estimate"
+                    : liveEstimateLabel}
+              </span>
             </div>
             <div className="rs-simulate-headline-row">
               <span>Max Operating</span>
