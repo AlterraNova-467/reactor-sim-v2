@@ -74,6 +74,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/api/v1/runs/{run_id}/publish", post(post_publish_run))
         .route("/api/v1/export/publish", post(post_export_publish))
+        .route("/api/v1/materials", get(list_materials))
+        .route("/api/v1/materials/{material_id}", get(get_material))
+        .route("/api/v1/prerun/validate", post(validate_prerun_gate))
         .with_state(state)
 }
 
@@ -710,4 +713,47 @@ async fn post_export_publish(
         ));
     };
     publish_located_run(&state, &run_id, payload).await
+}
+
+// ---------------------------------------------------------------------------
+// M5-T43: cited materials catalog and pre-run validation gate.
+// ---------------------------------------------------------------------------
+
+use crate::jobs::materials_catalog::{self, CatalogError};
+use crate::jobs::prerun_gate::{self, PreRunGateError};
+
+fn catalog_err_response(err: CatalogError) -> Response {
+    let status =
+        StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    with_localhost_cors((status, Json(err.to_body())).into_response())
+}
+
+fn prerun_err_response(err: PreRunGateError) -> Response {
+    let status =
+        StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    with_localhost_cors((status, Json(err.to_body())).into_response())
+}
+
+async fn list_materials(State(state): State<AppState>) -> Response {
+    match materials_catalog::list_materials(&state.repo_root) {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => catalog_err_response(err),
+    }
+}
+
+async fn get_material(State(state): State<AppState>, Path(material_id): Path<String>) -> Response {
+    match materials_catalog::get_material(&state.repo_root, &material_id) {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => catalog_err_response(err),
+    }
+}
+
+async fn validate_prerun_gate(
+    State(state): State<AppState>,
+    Json(payload): Json<Value>,
+) -> Response {
+    match prerun_gate::validate_design(&state.repo_root, &payload) {
+        Ok(report) => with_localhost_cors((StatusCode::OK, Json(report)).into_response()),
+        Err(err) => prerun_err_response(err),
+    }
 }

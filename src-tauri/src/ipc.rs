@@ -453,3 +453,32 @@ pub async fn publish_run(
             .map_err(|e| e.to_ipc_string())?;
     serde_json::to_value(result).map_err(|e| e.to_string())
 }
+
+// ---------------------------------------------------------------------------
+// M5-T43: cited materials catalog and pre-run validation gate.
+// HTTP routes are live. These IPC commands must also be registered in
+// src-tauri/src/main.rs generate_handler before the desktop invoke path works.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn list_materials(state: tauri::State<'_, AppState>) -> Result<serde_json::Value, String> {
+    crate::jobs::materials_catalog::list_materials(&state.repo_root).map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn get_material(
+    state: tauri::State<'_, AppState>,
+    material_id: String,
+) -> Result<serde_json::Value, String> {
+    crate::jobs::materials_catalog::get_material(&state.repo_root, &material_id)
+        .map_err(|e| e.to_ipc_string())
+}
+
+#[tauri::command]
+pub fn validate_prerun_gate(
+    state: tauri::State<'_, AppState>,
+    design: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    crate::jobs::prerun_gate::validate_design(&state.repo_root, &design)
+        .map_err(|e| e.to_ipc_string())
+}

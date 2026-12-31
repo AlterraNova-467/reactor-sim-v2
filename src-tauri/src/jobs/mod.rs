@@ -3,4 +3,7 @@ pub mod events;
 pub mod feedback;
 pub mod folder;
 pub mod m4_results;
+pub mod materials_catalog;
+pub mod prerun_gate;
+pub mod python_rpc;
 pub mod queue;
