@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://reactor-sim-v2.local/schemas/shielding_dose_result.schema.json",
   "title": "Reactor Sim v2 shielding_dose_result.json",
-  "description": "Coupled neutron-photon shielding transport out to the external building, dose rates outside the reactor pressure vessel, outside the biological shield, and at the external building boundary, and radial (r, z) flux and dose-rate heatmap data (M3-T20). Flux-to-dose coefficients are ICRP-116 (2010) effective dose, AP geometry, exported from OpenMC 0.16.0.",
+  "description": "Coupled neutron-photon shielding transport out to the external building, dose rates outside the reactor pressure vessel, outside the biological shield, and at the external building boundary, and radial (r, z) flux and dose-rate heatmap data (M3-T20). The building-boundary readout is labeled exactly: cylindrical approximation at the building boundary, operating source. That label is not dose at the drywell, torus, or containment shell. The source is the operating fission source only. Flux-to-dose coefficients are ICRP-116 (2010) effective dose, AP geometry, exported from OpenMC 0.16.0.",
   "type": "object",
   "required": [
     "schema_version",
@@ -12,7 +12,10 @@
     "transport_mode",
     "photon_transport",
     "nuclear_data_provenance",
-    "status"
+    "status",
+    "dose_readout_label",
+    "source_state",
+    "source_model"
   ],
   "properties": {
     "schema_version": {
@@ -43,6 +46,16 @@
     },
     "nuclear_data_provenance": {
       "$ref": "#/$defs/nuclear_data_provenance"
+    },
+    "dose_readout_label": {
+      "const": "cylindrical approximation at the building boundary, operating source",
+      "description": "M5-T21 label. The outermost cylindrical layer readout is a building-boundary approximation for the operating source. It is not dose at the drywell, torus, or containment shell."
+    },
+    "source_state": {
+      "const": "operating"
+    },
+    "source_model": {
+      "const": "operating_fission"
     }
   },
   "allOf": [

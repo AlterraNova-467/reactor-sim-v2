@@ -236,6 +236,9 @@ def test_shielding_schema_rejects_nulls_and_missing_locations() -> None:
         "ticket": "M3-T20",
         "transport_mode": "coupled_neutron_photon",
         "photon_transport": True,
+        "dose_readout_label": "cylindrical approximation at the building boundary, operating source",
+        "source_state": "operating",
+        "source_model": "operating_fission",
         "status": "completed",
         "nuclear_data_provenance": {
             "library_id": "ENDF/B-VIII.0",
@@ -335,6 +338,10 @@ def test_live_openmc_coupled_neutron_photon_shielding_dose(tmp_path: Path) -> No
     assert p["normalization"]["thermal_power_W"] == THERMAL_POWER_W
     kf = p["normalization"]["core_kappa_fission_eV_per_source"]
     assert p["normalization"]["source_rate_n_per_s"] == pytest.approx(THERMAL_POWER_W / (kf * 1.602176634e-19), rel=1e-12)
+    assert p["dose_readout_label"] == "cylindrical approximation at the building boundary, operating source"
+    assert p["source_state"] == "operating"
+    assert p["source_model"] == "operating_fission"
+    assert p["dose_rate_locations"]["external_building"]["dose_readout_label"] == p["dose_readout_label"]
     assert p["flux_to_dose_provenance"]["data_source"] == "icrp116"
     assert p["nuclear_data_provenance"]["manifest_verified"] is True
     assert res.queue_states == {"live_shielding__coupled_ngamma": "completed"}

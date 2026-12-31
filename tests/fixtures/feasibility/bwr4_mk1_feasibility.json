@@ -11,7 +11,8 @@
   "sources": [
     "OECD-NEA BWR Turbine Trip Benchmark, Volume I: Final Specifications, NEA/NSC/DOC(2001)1 Rev. 1 (2001): Section 2.2, Figure 2.2.1, Tables 2.2.1 and 2.2.2.1, control blade data",
     "EPRI NP-563, Core Design and Operating Data for Cycles 1 and 2 of Peach Bottom 2 (GE, June 1978): Tables 1, 3, 11, 12",
-    "NRC MELCOR model documentation for Peach Bottom (NRC ADAMS ML12208A448): RPV inner diameter 6.4 m / 21.0 ft (251 in), wall thickness 16.4 cm"
+    "NRC MELCOR model documentation for Peach Bottom (NRC ADAMS ML12208A448): RPV inner diameter 6.4 m / 21.0 ft (251 in), wall thickness 16.4 cm",
+    "Peach Bottom Atomic Power Station Subsequent License Renewal Application Supplement No. 4, NRC ADAMS ML19077A253, March 18, 2019: sacrificial shield wall inside diameter 24 feet and thickness 27 inches"
   ],
   "archetype": "square_prismatic_block_core",
   "sub_parts": [
@@ -1502,6 +1503,15 @@
         "inner_radius_cm": 318.77,
         "outer_radius_cm": 335.17,
         "material_id": "clad.sa533b_cl1"
+      },
+      {
+        "layer_id": "bw.biological_shield",
+        "role": "biological_shield",
+        "inner_radius_cm": 365.76,
+        "outer_radius_cm": 434.34,
+        "source_citation": "Peach Bottom Atomic Power Station Subsequent License Renewal Application Supplement No. 4, NRC ADAMS ML19077A253, March 18, 2019",
+        "source_page_or_table": "SLR Sacrificial Shield Wall evaluation: inside diameter 24 feet; 27-inch thick cylindrical structure. Radii converted with 1 ft = 30.48 cm and 1 in = 2.54 cm: inner radius 365.76 cm, outer radius 434.34 cm.",
+        "material_status": "source to be identified"
       }
     ]
   },

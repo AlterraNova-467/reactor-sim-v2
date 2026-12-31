@@ -82,6 +82,29 @@ DOSE_LOCATIONS: tuple[str, str, str] = (
     LOCATION_EXTERNAL_BUILDING,
 )
 
+# Exact M5-T21 readout label. The outermost cylindrical layer is a building-boundary
+# approximation. It is not dose at the drywell, torus, or containment shell.
+DOSE_READOUT_LABEL = "cylindrical approximation at the building boundary, operating source"
+SOURCE_STATE_OPERATING = "operating"
+SOURCE_MODEL_OPERATING_FISSION = "operating_fission"
+_NON_OPERATING_SOURCE_TOKENS = frozenset(
+    {
+        "shutdown",
+        "accident",
+        "decay",
+        "decay_heat",
+        "spent_fuel",
+        "post_shutdown",
+    }
+)
+_SOURCE_REQUEST_KEYS = (
+    "shielding_source",
+    "dose_source",
+    "source_state",
+    "source_model",
+    "radiation_source",
+)
+
 NORM_TALLY_NAME = "shielding_core_power_norm"
 HEATMAP_TALLY_PREFIX = "shielding_heatmap"
 
@@ -325,6 +348,40 @@ class RadialCellInfo:
         }
 
 
+def require_operating_fission_source(design_snapshot: dict[str, Any]) -> dict[str, str]:
+    """Accept only the operating fission source. Shutdown and accident sources fail closed."""
+    requested: list[tuple[str, str]] = []
+    for key in _SOURCE_REQUEST_KEYS:
+        if key not in design_snapshot:
+            continue
+        raw = design_snapshot[key]
+        if isinstance(raw, dict):
+            for nested_key in ("state", "model", "kind", "source"):
+                if nested_key in raw:
+                    requested.append((f"{key}.{nested_key}", str(raw[nested_key])))
+        else:
+            requested.append((key, str(raw)))
+    for key, value in requested:
+        token = value.strip().lower().replace("-", "_").replace(" ", "_")
+        if token in _NON_OPERATING_SOURCE_TOKENS or token not in {
+            SOURCE_STATE_OPERATING,
+            SOURCE_MODEL_OPERATING_FISSION,
+            "operating_source",
+            "fission",
+        }:
+            raise ShieldingError(
+                "non_operating_source_rejected",
+                "Shielding dose uses the operating fission source only; "
+                f"{key}={value!r} is not an operating source",
+                {"field": key, "value": value, "allowed_source_state": SOURCE_STATE_OPERATING},
+            )
+    return {
+        "source_state": SOURCE_STATE_OPERATING,
+        "source_model": SOURCE_MODEL_OPERATING_FISSION,
+        "dose_readout_label": DOSE_READOUT_LABEL,
+    }
+
+
 def _radial_stack_from_design(design_snapshot: dict[str, Any]) -> RadialLayerStack:
     from physics.geometry.radial.resolve import RadialStackResolveError, resolve_radial_stack
 
@@ -471,6 +528,7 @@ def apply_shielding_tallies(
 ) -> dict[str, Any]:
     """Enable photon transport and append shielding dose and heatmap tallies to exported XML."""
     config.validate()
+    require_operating_fission_source(design_snapshot)
     xml_dir = Path(xml_dir)
     coeffs = load_flux_to_dose_coefficients(config.flux_to_dose_path)
     stack = _radial_stack_from_design(design_snapshot)
@@ -655,6 +713,10 @@ def extract_shielding_results(
                 dose_vals["photon"][1],
             )
             rec["total_dose_rate"] = dose_rate_units(_f64(tot), _f64(tot_std))
+            if location == LOCATION_EXTERNAL_BUILDING:
+                rec["dose_readout_label"] = DOSE_READOUT_LABEL
+                rec["source_state"] = SOURCE_STATE_OPERATING
+                rec["source_model"] = SOURCE_MODEL_OPERATING_FISSION
             locations[location] = rec
 
         hm = layout["heatmap"]
@@ -727,6 +789,8 @@ def extract_shielding_results(
         "source_rate_n_per_s": _f64(source_rate),
         "source_rate_std_dev_n_per_s": _f64(source_rate_std),
         "reuse": "M3-T11 power normalization",
+        "source_state": SOURCE_STATE_OPERATING,
+        "source_model": SOURCE_MODEL_OPERATING_FISSION,
     }
     return {
         "locations": locations,
@@ -787,6 +851,7 @@ def run_shielding_dose(
 ) -> ShieldingDoseResult:
     """Run one coupled neutron-photon shielding calculation through SerialJobQueue."""
     shielding_config.validate()
+    source_record = require_operating_fission_source(design_snapshot)
     _radial_stack_from_design(design_snapshot)
     jobs_root = Path(jobs_root)
     q = queue if queue is not None else SerialJobQueue(jobs_root)
@@ -807,6 +872,9 @@ def run_shielding_dose(
         "transport_mode": "coupled_neutron_photon",
         "photon_transport": True,
         "nuclear_data_provenance": nd_prov,
+        "dose_readout_label": source_record["dose_readout_label"],
+        "source_state": source_record["source_state"],
+        "source_model": source_record["source_model"],
     }
 
     def write(payload: dict[str, Any]) -> Path:
