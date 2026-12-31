@@ -38,6 +38,8 @@ async fn pause_resume_writes_and_restores_checkpoint_over_api() {
             mode: "checkpoint_loop".to_string(),
             run_id: Some("run-pr-1".to_string()),
             input_design: None,
+            quality: None,
+            run_config: None,
         })
         .await
         .expect("launch checkpoint_loop run");
@@ -128,6 +130,8 @@ async fn pause_resume_cancel_discards_partial_results() {
             mode: "checkpoint_loop".to_string(),
             run_id: Some("run-cancel-1".to_string()),
             input_design: None,
+            quality: None,
+            run_config: None,
         })
         .await
         .expect("launch run");

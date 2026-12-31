@@ -114,6 +114,33 @@ function feedbackOptions(options: RunControlClientOptions): FeedbackClientOption
   };
 }
 
+export interface EigenvalueRunConfigPayload {
+  particles?: number;
+  inactive?: number;
+  batches?: number;
+  seed?: number;
+}
+
+export interface StartEigenvalueRequest {
+  quality: "quick" | "standard" | "high" | "custom";
+  input_design: Record<string, unknown>;
+  run_config?: EigenvalueRunConfigPayload;
+}
+
+export async function readRunRecord(
+  runId: string,
+  options: RunControlClientOptions = {}
+): Promise<RunRecordPayload> {
+  if (isTauriRuntime()) {
+    return ipcCall<RunRecordPayload>("get_run_status", { runId });
+  }
+  return httpJson<RunRecordPayload>(
+    "/api/v1/runs/" + encodeURIComponent(runId),
+    options,
+    { method: "GET", headers: { Accept: "application/json" } }
+  );
+}
+
 export async function startProbe(
   options: RunControlClientOptions = {}
 ): Promise<RunRecordPayload> {
@@ -121,6 +148,31 @@ export async function startProbe(
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ mode: "probe" }),
+  });
+}
+
+export async function startEigenvalueRun(
+  request: StartEigenvalueRequest,
+  options: RunControlClientOptions = {}
+): Promise<RunRecordPayload> {
+  const body = {
+    mode: "eigenvalue",
+    quality: request.quality,
+    input_design: request.input_design,
+    ...(request.run_config ? { run_config: request.run_config } : {}),
+  };
+  if (isTauriRuntime()) {
+    return ipcCall<RunRecordPayload>("start_run", {
+      mode: "eigenvalue",
+      quality: request.quality,
+      inputDesign: request.input_design,
+      runConfig: request.run_config ?? null,
+    });
+  }
+  return httpJson<RunRecordPayload>("/api/v1/runs", options, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
 }
 

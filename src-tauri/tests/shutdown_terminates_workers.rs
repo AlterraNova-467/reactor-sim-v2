@@ -34,6 +34,8 @@ async fn shutdown_terminates_workers_and_releases_wakelock() {
             mode: "checkpoint_loop".to_string(),
             run_id: Some("run-shutdown-1".to_string()),
             input_design: None,
+            quality: None,
+            run_config: None,
         })
         .await
         .expect("launch active worker");

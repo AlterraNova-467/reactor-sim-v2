@@ -363,6 +363,8 @@ async fn disk_check_blocks_run_when_provider_reports_low_space() {
             mode: "probe".to_string(),
             run_id: Some("disk-block-01".to_string()),
             input_design: None,
+            quality: None,
+            run_config: None,
         })
         .await
         .unwrap_err();

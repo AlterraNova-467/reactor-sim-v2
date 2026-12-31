@@ -1,8 +1,9 @@
 """Reactor Sim v2 physics worker CLI entrypoint.
 
-Supports verified environment self-check (probe mode) and cooperative lifecycle
-checkpoint execution (checkpoint_loop mode) with Playbook P.7 job folder outputs,
-strict JSON-lines events.jsonl emission, CPU thread/priority configuration, and
+Supports verified environment self-check (probe mode), cooperative lifecycle
+checkpoint execution (checkpoint_loop mode), and full-core OpenMC eigenvalue
+execution (eigenvalue mode) with Playbook P.7 job folder outputs, strict
+JSON-lines events.jsonl emission, CPU thread/priority configuration, and
 zero placeholder physics values.
 """
 
@@ -235,7 +236,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Reactor Sim v2 physics worker")
     parser.add_argument(
         "--mode",
-        choices=["probe", "checkpoint_loop"],
+        choices=["probe", "checkpoint_loop", "eigenvalue"],
         default="probe",
         help="Worker execution mode",
     )
@@ -257,6 +258,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Run worker at low OS scheduling priority",
     )
+    parser.add_argument(
+        "--quality",
+        choices=["quick", "standard", "high", "custom"],
+        default=None,
+        help="Run Quality for eigenvalue mode; maps to calibrated preset names",
+    )
+    parser.add_argument("--particles", type=int, default=None, help="Custom particles per batch")
+    parser.add_argument("--inactive", type=int, default=None, help="Custom inactive batches")
+    parser.add_argument(
+        "--batches",
+        type=int,
+        default=None,
+        help="Custom total batches (inactive + active)",
+    )
+    parser.add_argument("--seed", type=int, default=None, help="Custom OpenMC seed")
     return parser.parse_args(argv)
 
 
@@ -275,6 +291,22 @@ def main(argv: list[str] | None = None) -> int:
         return run_checkpoint_loop(
             args.run_id,
             job_dir,
+            resume_checkpoint=ckpt,
+            threads=args.threads,
+            low_priority=args.low_priority,
+        )
+    if args.mode == "eigenvalue":
+        from physics.worker.eigenvalue import run_eigenvalue_mode
+
+        ckpt = Path(args.resume_checkpoint) if args.resume_checkpoint else None
+        return run_eigenvalue_mode(
+            args.run_id,
+            job_dir,
+            quality=args.quality,
+            particles=args.particles,
+            inactive=args.inactive,
+            batches=args.batches,
+            seed=args.seed,
             resume_checkpoint=ckpt,
             threads=args.threads,
             low_priority=args.low_priority,

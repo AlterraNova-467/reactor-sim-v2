@@ -59,17 +59,16 @@ from physics.worker.job_folder import (
     collect_hardware,
     collect_toolchain_versions,
 )
+from physics.worker.openmc_batch_line import (
+    COMBINED_KEFF_ESTIMATOR,
+    parse_openmc_eigenvalue_batch_line,
+)
 
 if TYPE_CHECKING:
     from physics.prerun import PreRunGateRegistry
 
 AccuracyTier = Literal["screening", "verification"]
 RunStatus = Literal["completed", "paused", "cancelled", "failed"]
-
-
-_BATCH_LINE_RE = re.compile(
-    r"^\s*(\d+)/1\s+([0-9]+\.[0-9]+)(?:\s+([0-9]+\.[0-9]+))?(?:\s+([0-9]+\.[0-9]+)\s*\+/-\s*([0-9]+\.[0-9]+))?"
-)
 
 
 class WakeLockGuard:
@@ -290,6 +289,53 @@ def _build_embedded_provenance(prov: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _pause_requested(job_dir: Path) -> bool:
+    return (job_dir / ".pause_request").exists()
+
+
+def _checkpoint_statepoint_batches(
+    *,
+    run_batches: int,
+    trigger_max_batches: int | None,
+    keff_trigger_std_dev: float | None,
+    pause_after_batch: int | None,
+) -> list[int] | None:
+    """Statepoint batches written so a cooperative pause can resume from the last completed batch.
+
+    Trigger runs list every batch through trigger_max_batches so the stop batch is included.
+    An explicit list that omitted the trigger stop batch previously suppressed the final
+    statepoint (M3-T23).
+    """
+    if pause_after_batch is not None:
+        return [int(pause_after_batch)]
+    last = int(run_batches)
+    if keff_trigger_std_dev is not None and trigger_max_batches is not None:
+        last = max(last, int(trigger_max_batches))
+    if last < 1:
+        return None
+    return list(range(1, last + 1))
+
+
+def _write_settings_xml_statepoint_batches(settings_xml: Path, batches: list[int]) -> None:
+    text = settings_xml.read_text(encoding="utf-8")
+    text = re.sub(r"<state_point>.*?</state_point>", "", text, flags=re.DOTALL)
+    unique = sorted({int(b) for b in batches if int(b) >= 1})
+    if not unique:
+        settings_xml.write_text(text, encoding="utf-8")
+        return
+    # OpenMC 0.16 writes one <batches> element with space-separated batch numbers.
+    block = (
+        "  <state_point>\n"
+        + "    <batches>"
+        + " ".join(str(b) for b in unique)
+        + "</batches>\n"
+        + "  </state_point>\n"
+    )
+    if "</settings>" not in text:
+        raise ValueError(f"Could not find </settings> in {settings_xml}")
+    settings_xml.write_text(text.replace("</settings>", block + "</settings>", 1), encoding="utf-8")
+
+
 def _update_settings_xml_batches(settings_xml: Path, new_batches: int) -> None:
     text = settings_xml.read_text(encoding="utf-8")
     # Remove any prior intermediate <statepoint> block so OpenMC writes the final statepoint
@@ -362,6 +408,14 @@ def run_openmc_eigenvalue(
         xml_dir = job_folder.openmc_xml_dir
         library_name_used = str(ckpt.state.get("library_name") or library_name_used)
         _update_settings_xml_batches(xml_dir / "settings.xml", target_batches)
+        resume_statepoints = _checkpoint_statepoint_batches(
+            run_batches=target_batches,
+            trigger_max_batches=config.trigger_max_batches,
+            keff_trigger_std_dev=config.keff_trigger_std_dev,
+            pause_after_batch=None,
+        )
+        if resume_statepoints:
+            _write_settings_xml_statepoint_batches(xml_dir / "settings.xml", resume_statepoints)
         if job_folder.provenance_path.exists():
             _p0 = json.loads(job_folder.provenance_path.read_text(encoding="utf-8"))
             if isinstance(_p0.get("tally_metadata"), dict):
@@ -401,13 +455,11 @@ def run_openmc_eigenvalue(
             particles=config.particles,
             seed=config.seed,
             entropy_mesh_dimension=config.entropy_mesh_dimension,
-            statepoint_batches=(
-                # With the keff trigger active the run can extend past run_batches up to
-                # trigger_max_batches; an explicit <state_point> batch list would suppress the
-                # final statepoint, so leave it unset and let OpenMC write the final one (M3-T23).
-                None
-                if (config.keff_trigger_std_dev is not None and pause_after_batch is None)
-                else [run_batches]
+            statepoint_batches=_checkpoint_statepoint_batches(
+                run_batches=run_batches,
+                trigger_max_batches=config.trigger_max_batches,
+                keff_trigger_std_dev=config.keff_trigger_std_dev,
+                pause_after_batch=pause_after_batch,
             ),
             keff_trigger_std_dev=config.keff_trigger_std_dev,
             trigger_max_batches=config.trigger_max_batches,
@@ -429,6 +481,16 @@ def run_openmc_eigenvalue(
         tally_metadata = build_res.tally_metadata
         xml_dir = build_res.openmc_xml_dir
         library_name_used = build_res.library.name
+        # model_builder drops statepoint batches above settings.batches. Trigger runs
+        # can continue to trigger_max_batches, so rewrite the OpenMC 0.16 list here.
+        built_statepoints = _checkpoint_statepoint_batches(
+            run_batches=run_batches,
+            trigger_max_batches=config.trigger_max_batches,
+            keff_trigger_std_dev=config.keff_trigger_std_dev,
+            pause_after_batch=pause_after_batch,
+        )
+        if built_statepoints:
+            _write_settings_xml_statepoint_batches(xml_dir / "settings.xml", built_statepoints)
 
         if cross_sections_override is not None:
             mat_xml = xml_dir / "materials.xml"
@@ -467,6 +529,7 @@ def run_openmc_eigenvalue(
     captured_lines: list[str] = []
     last_batch_seen = 0
     cancelled = False
+    paused_by_request = False
 
     with wake_lock:
         writer.emit(
@@ -538,6 +601,16 @@ def run_openmc_eigenvalue(
                             proc.wait(timeout=5.0)
                         break
 
+                    if _pause_requested(job_folder.root) and last_batch_seen >= 1:
+                        paused_by_request = True
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=5.0)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=5.0)
+                        break
+
                     if config.timeout_s is not None and (time.monotonic() - start_monotonic) > config.timeout_s:
                         proc.terminate()
                         try:
@@ -548,34 +621,35 @@ def run_openmc_eigenvalue(
                         captured_lines.append("ERROR: solver timeout exceeded\n")
                         break
 
-                    m = _BATCH_LINE_RE.match(raw_line)
-                    if m:
-                        batch_num = int(m.group(1))
+                    parsed_batch = parse_openmc_eigenvalue_batch_line(raw_line)
+                    if parsed_batch is not None:
+                        batch_num = int(parsed_batch["batch"])
                         last_batch_seen = batch_num
                         pct = min(100.0, round((batch_num / max(target_batches, 1)) * 100.0, 2))
-                        k_gen = float(m.group(2))
                         batch_payload: dict[str, Any] = {
                             "batch": batch_num,
                             "total_batches": target_batches,
-                            "k_generation": k_gen,
+                            "k_generation": parsed_batch["k_generation"],
+                            "k_generation_estimator": parsed_batch["k_generation_estimator"],
+                            "keff_estimator": parsed_batch["keff_estimator"],
                         }
-                        if m.group(4) is not None and m.group(5) is not None:
-                            batch_payload["keff_mean"] = float(m.group(4))
-                            batch_payload["keff_std_dev"] = float(m.group(5))
+                        if "keff_mean" in parsed_batch and "keff_std_dev" in parsed_batch:
+                            batch_payload["keff_mean"] = parsed_batch["keff_mean"]
+                            batch_payload["keff_std_dev"] = parsed_batch["keff_std_dev"]
                         writer.emit(
                             "batch_update",
                             stage="eigenvalue",
                             progress_pct=pct,
                             payload=batch_payload,
                         )
-                        if m.group(3) is not None:
+                        if "shannon_entropy" in parsed_batch:
                             writer.emit(
                                 "entropy_update",
                                 stage="eigenvalue",
                                 progress_pct=pct,
                                 payload={
                                     "batch": batch_num,
-                                    "shannon_entropy": float(m.group(3)),
+                                    "shannon_entropy": parsed_batch["shannon_entropy"],
                                 },
                             )
 
@@ -619,6 +693,114 @@ def run_openmc_eigenvalue(
                 wake_lock_released=True,
                 completed_batches=last_batch_seen,
                 total_batches=target_batches,
+            )
+
+        if paused_by_request:
+            pause_sp = _find_latest_statepoint(xml_dir)
+            if pause_sp is None:
+                reason = (
+                    "Pause requested after batch "
+                    f"{last_batch_seen} but no OpenMC statepoint was available to checkpoint"
+                )
+                writer.emit(
+                    "error",
+                    stage="eigenvalue_failed",
+                    progress_pct=min(
+                        100.0, round((last_batch_seen / max(target_batches, 1)) * 100.0, 2)
+                    ),
+                    payload={"error_code": "pause_missing_statepoint", "primary_failure_reason": reason},
+                )
+                failed_summary = {
+                    "schema_version": "1.0.0",
+                    "run_id": run_id,
+                    "status": "failed",
+                    "failure_reason": reason,
+                    "verified": {"value": False, "reason": reason},
+                    "accuracy_tier": config.accuracy_tier,
+                }
+                job_folder.result_summary_path.write_text(
+                    json.dumps(failed_summary, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                return EigenvalueRunResult(
+                    run_id=run_id,
+                    status="failed",
+                    job_dir=job_folder.root,
+                    accuracy_tier=config.accuracy_tier,
+                    verified=False,
+                    verified_reason=reason,
+                    wake_lock_released=True,
+                    completed_batches=last_batch_seen,
+                    total_batches=target_batches,
+                    failure_reason=reason,
+                )
+            completed_at_pause = last_batch_seen
+            sp_batch = pause_sp.stem.split(".")[-1]
+            if sp_batch.isdigit():
+                completed_at_pause = int(sp_batch)
+            checkpoint_total = int(target_batches)
+            if config.trigger_max_batches is not None:
+                checkpoint_total = max(checkpoint_total, int(config.trigger_max_batches))
+            checkpoint_total = max(checkpoint_total, completed_at_pause)
+            rel_sp = str(pause_sp.relative_to(job_folder.root))
+            write_checkpoint(
+                job_folder.root,
+                run_id=run_id,
+                stage="eigenvalue",
+                completed_steps=completed_at_pause,
+                total_steps=checkpoint_total,
+                state={
+                    "statepoint_file": rel_sp,
+                    "completed_batches": completed_at_pause,
+                    "target_batches": target_batches,
+                    "inactive_batches": int(config.inactive),
+                    "particles": int(config.particles),
+                    "seed": int(config.seed),
+                    "library_name": library_name_used,
+                },
+            )
+            pct = round((completed_at_pause / max(checkpoint_total, 1)) * 100.0, 2)
+            writer.emit(
+                "checkpoint",
+                stage="eigenvalue",
+                progress_pct=pct,
+                payload={
+                    "completed_batches": completed_at_pause,
+                    "target_batches": target_batches,
+                    "statepoint_file": rel_sp,
+                    "paused": True,
+                },
+            )
+            paused_summary = {
+                "schema_version": "1.0.0",
+                "run_id": run_id,
+                "status": "paused",
+                "verified": {
+                    "value": False,
+                    "reason": (
+                        f"Paused at batch {completed_at_pause} of {target_batches}; resume to complete"
+                    ),
+                },
+                "accuracy_tier": config.accuracy_tier,
+            }
+            job_folder.result_summary_path.write_text(
+                json.dumps(paused_summary, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            pause_flag = job_folder.root / ".pause_request"
+            if pause_flag.exists():
+                pause_flag.unlink()
+            return EigenvalueRunResult(
+                run_id=run_id,
+                status="paused",
+                job_dir=job_folder.root,
+                accuracy_tier=config.accuracy_tier,
+                verified=False,
+                verified_reason=paused_summary["verified"]["reason"],
+                wake_lock_released=True,
+                completed_batches=completed_at_pause,
+                total_batches=target_batches,
+                statepoint_path=pause_sp,
             )
 
         output_text = "".join(captured_lines)
@@ -897,6 +1079,7 @@ def run_openmc_eigenvalue(
                 "keff_mean": keff_mean,
                 "keff_std_dev": keff_std,
                 "keff_six_sigma": keff_six_sigma,
+                "keff_estimator": COMBINED_KEFF_ESTIMATOR,
                 "verified": verified_val,
                 "accuracy_tier": effective_tier,
             },

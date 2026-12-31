@@ -1,5 +1,7 @@
 use crate::shutdown::{ShutdownCoordinator, ShutdownReport};
-use crate::state::{AppState, BackendInfoResponse, CreateRunRequest, HealthResponse, RunRecord};
+use crate::state::{
+    AppState, BackendInfoResponse, CreateRunRequest, HealthResponse, RunConfigRequest, RunRecord,
+};
 
 pub fn health_check_inner(state: &AppState) -> HealthResponse {
     state.health()
@@ -31,8 +33,22 @@ pub async fn start_worker_probe_inner(
             mode: "probe".to_string(),
             run_id,
             input_design: None,
+            quality: None,
+            run_config: None,
         })
         .await
+}
+
+pub async fn start_run_inner(
+    state: &AppState,
+    request: CreateRunRequest,
+) -> Result<RunRecord, String> {
+    if let Some(id) = request.run_id.as_deref() {
+        if !id.trim().is_empty() {
+            require_valid_run_id(id)?;
+        }
+    }
+    state.create_and_launch_run(request).await
 }
 
 pub async fn get_run_status_inner(state: &AppState, run_id: &str) -> Result<RunRecord, String> {
@@ -82,6 +98,28 @@ pub async fn start_worker_probe(
     run_id: Option<String>,
 ) -> Result<RunRecord, String> {
     start_worker_probe_inner(&state, run_id).await
+}
+
+#[tauri::command]
+pub async fn start_run(
+    state: tauri::State<'_, AppState>,
+    mode: Option<String>,
+    run_id: Option<String>,
+    input_design: Option<serde_json::Value>,
+    quality: Option<String>,
+    run_config: Option<RunConfigRequest>,
+) -> Result<RunRecord, String> {
+    start_run_inner(
+        &state,
+        CreateRunRequest {
+            mode: mode.unwrap_or_else(|| "probe".to_string()),
+            run_id,
+            input_design,
+            quality,
+            run_config,
+        },
+    )
+    .await
 }
 
 #[tauri::command]

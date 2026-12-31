@@ -56,6 +56,8 @@ async fn live_watchdog_pauses_and_prompts_without_cancelling() {
             mode: "checkpoint_loop".to_string(),
             run_id: Some("run-wd-live-1".to_string()),
             input_design: None,
+            quality: None,
+            run_config: None,
         })
         .await
         .expect("launch checkpoint_loop");

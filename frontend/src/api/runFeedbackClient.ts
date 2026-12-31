@@ -44,6 +44,7 @@ export interface KeffReading {
   value: number;
   std_dev?: number;
   kind: "cumulative_mean" | "generation" | "final_mean" | string;
+  estimator?: string;
   batch?: number;
 }
 

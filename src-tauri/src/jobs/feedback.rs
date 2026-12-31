@@ -257,6 +257,8 @@ pub struct KeffReading {
     pub std_dev: Option<f64>,
     pub kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub estimator: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub batch: Option<u64>,
 }
 
@@ -410,6 +412,7 @@ pub fn build_progress(
                     value: mean,
                     std_dev: payload_f64(ev, "keff_std_dev"),
                     kind: "cumulative_mean".to_string(),
+                    estimator: payload_str(ev, "keff_estimator").map(|s| s.to_string()),
                     batch: payload_u64(ev, "batch"),
                 });
             } else if let Some(k) = payload_f64(ev, "k_generation") {
@@ -417,6 +420,9 @@ pub fn build_progress(
                     value: k,
                     std_dev: None,
                     kind: "generation".to_string(),
+                    estimator: payload_str(ev, "keff_estimator")
+                        .or_else(|| payload_str(ev, "k_generation_estimator"))
+                        .map(|s| s.to_string()),
                     batch: payload_u64(ev, "batch"),
                 });
             }
@@ -427,6 +433,7 @@ pub fn build_progress(
                     value: mean,
                     std_dev: payload_f64(ev, "keff_std_dev"),
                     kind: "final_mean".to_string(),
+                    estimator: payload_str(ev, "keff_estimator").map(|s| s.to_string()),
                     batch: payload_u64(ev, "completed_batches"),
                 });
             }
