@@ -82,3 +82,5 @@ These IPC command functions are defined in `src-tauri/src/ipc.rs`. Desktop `invo
 `list_materials`, `get_material`, and `validate_prerun_gate` are registered in `src-tauri/src/main.rs` `generate_handler`.
 
 No dish-volume or enrichment optimizer backend exists; T36 Step 8 optimizer buttons have no backend in v2.0.
+
+A fresh interpreter can import `physics.prerun.run_prerun_gate`. The runner defers its `physics.prerun` import so the pre-run gate load does not close a circular import through `physics.neutronics`.
