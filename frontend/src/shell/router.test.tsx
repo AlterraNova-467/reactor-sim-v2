@@ -51,7 +51,7 @@ describe("shell router", () => {
 
   it("keeps a navigation button latched until the destination route loads", async () => {
     render(<App autoProbe={false} initialPath="/assembly" forcedWidth={1440} />);
-    const assembly = screen.getAllByRole("button", { name: "Assembly" })[0];
+    const assembly = screen.getByRole("button", { name: "Assembly" });
     await userEvent.click(assembly);
     expect(assembly.className).toContain("is-latched");
     await waitFor(() => {
@@ -61,8 +61,17 @@ describe("shell router", () => {
     });
     await waitFor(() => {
       expect(
-        screen.getAllByRole("button", { name: "Assembly" })[0].getAttribute("data-latched")
+        screen.getByRole("button", { name: "Assembly" }).getAttribute("data-latched")
       ).toBe("true");
     });
+  });
+
+  it("keeps Sub-parts / Assembly / Simulate only in the T05 toolbar", () => {
+    render(<App autoProbe={false} initialPath="/subparts" />);
+    expect(screen.getAllByRole("button", { name: "Sub-parts" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Assembly" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Simulate" })).toHaveLength(1);
+    expect(screen.queryByTestId("workspace-ribbon")).toBeNull();
+    expect(screen.queryByTestId("workspace-mode-subparts")).toBeNull();
   });
 });

@@ -251,6 +251,23 @@
   width: 100%;
 }
 
+.rs-subparts-gated {
+  margin: 6px 8px 0;
+  gap: 6px;
+}
+
+.rs-subparts-gated-padlock {
+  position: static;
+  left: auto;
+  top: auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  transform: none;
+  flex-shrink: 0;
+  color: #14181d;
+}
+
 .rs-subparts-issue {
   margin: 2px 8px;
   color: #a52c27;

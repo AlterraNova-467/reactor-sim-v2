@@ -11,16 +11,10 @@
   flex-shrink: 0;
 }
 
-.rs-workspace-ribbon-modes,
 .rs-workspace-ribbon-subtabs {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.rs-workspace-ribbon-subtabs {
-  padding-left: 8px;
-  border-left: 1px solid #c3c9d1;
 }
 
 .rs-workspace-body {

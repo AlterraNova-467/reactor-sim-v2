@@ -46,22 +46,80 @@ function resolveOutDir() {
 const outDir = resolveOutDir();
 const viewport = { suffix: "1536x900", width: 1536, height: 900 };
 
+// Screenshot-only typed inputs. These values are not design data.
+const PREVIEW_FILLS = {
+  fuel_pellet: {
+    "geom-outer_diameter_mm": "10",
+    "geom-height_mm": "12",
+    "geom-dish_depth_mm": "1",
+  },
+  prismatic_block: {
+    "geom-across_flats_mm": "40",
+    "geom-block_height_mm": "80",
+    "geom-fuel_hole_diameter_mm": "8",
+    "geom-coolant_hole_diameter_mm": "10",
+    "geom-hole_pitch_mm": "16",
+  },
+  pebble: {
+    "geom-pebble_diameter_mm": "50",
+    "geom-fuel_zone_diameter_mm": "40",
+    "geom-triso_kernel_diameter_mm": "0.5",
+    "geom-particles_per_pebble": "1000",
+  },
+  control_rod: {
+    "geom-absorber_od_mm": "8",
+    "geom-clad_od_mm": "10",
+    "geom-absorber_length_mm": "100",
+    "geom-rod_count": "4",
+  },
+  control_drum: {
+    "geom-drum_od_mm": "40",
+    "geom-absorber_arc_deg": "90",
+    "geom-absorber_thickness_mm": "4",
+    "drum-rotation-angle": "20",
+    "drum-rotation-range-min": "0",
+    "drum-rotation-range-max": "90",
+  },
+};
+
 const states = [
   { name: "subparts_empty", hash: "/subparts" },
   {
     name: "subparts_fuel_pellet",
     hash: "/subparts",
-    clicks: [
-      '[data-testid="new-subpart"]',
-      '[data-testid="new-subpart-create"]',
-    ],
+    kind: "fuel_pellet",
+    fill: PREVIEW_FILLS.fuel_pellet,
+  },
+  {
+    name: "subparts_prismatic_block",
+    hash: "/subparts",
+    kind: "prismatic_block",
+    fill: PREVIEW_FILLS.prismatic_block,
+  },
+  {
+    name: "subparts_pebble",
+    hash: "/subparts",
+    kind: "pebble",
+    fill: PREVIEW_FILLS.pebble,
+  },
+  {
+    name: "subparts_control_rod",
+    hash: "/subparts",
+    kind: "control_rod",
+    fill: PREVIEW_FILLS.control_rod,
   },
   {
     name: "subparts_control_drum",
     hash: "/subparts",
-    clicks: ['[data-testid="new-subpart"]'],
-    select: { selector: '[data-testid="new-subpart-kind"]', value: "control_drum" },
-    after: ['[data-testid="new-subpart-create"]'],
+    kind: "control_drum",
+    fill: PREVIEW_FILLS.control_drum,
+  },
+  {
+    name: "subparts_fuel_pellet_3d",
+    hash: "/subparts",
+    kind: "fuel_pellet",
+    fill: PREVIEW_FILLS.fuel_pellet,
+    preview3d: true,
   },
   {
     name: "subparts_catalog",
@@ -154,7 +212,10 @@ async function launchChrome(port) {
     [
       "--headless=new",
       "--no-sandbox",
-      "--disable-gpu",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
       "--no-first-run",
       "--no-default-browser-check",
       "--disable-extensions",
@@ -226,6 +287,30 @@ async function waitForShell(session, testId) {
   throw new Error(testId + " did not become visible for screenshot capture");
 }
 
+async function fillTestId(session, testId, value) {
+  const filled = await session.evaluate(`
+    (() => {
+      const el = document.querySelector('[data-testid=${JSON.stringify(testId)}]');
+      if (!el) return false;
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value"
+      )?.set;
+      if (setter) {
+        setter.call(el, ${JSON.stringify(value)});
+      } else {
+        el.value = ${JSON.stringify(value)};
+      }
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    })()
+  `);
+  if (!filled) {
+    throw new Error("Missing fill target: " + testId);
+  }
+}
+
 async function clickSelector(session, selector) {
   const clicked = await session.evaluate(`
     (() => {
@@ -259,6 +344,35 @@ async function captureShot(session, state) {
     x: 0,
     y: 0,
   });
+  if (state.kind) {
+    await clickSelector(session, '[data-testid="new-subpart"]');
+    await delay(200);
+    if (state.kind !== "fuel_pellet") {
+      await session.evaluate(`
+        (() => {
+          const el = document.querySelector('[data-testid="new-subpart-kind"]');
+          if (!el) return false;
+          el.value = ${JSON.stringify(state.kind)};
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+          return true;
+        })()
+      `);
+      await delay(150);
+    }
+    await clickSelector(session, '[data-testid="new-subpart-create"]');
+    await delay(200);
+  }
+  if (state.fill) {
+    for (const [testId, value] of Object.entries(state.fill)) {
+      await fillTestId(session, testId, value);
+      await delay(50);
+    }
+    await delay(200);
+  }
+  if (state.preview3d) {
+    await clickSelector(session, '[data-testid="preview-mode-3d"]');
+    await delay(300);
+  }
   const clicks = state.clicks ?? [];
   for (const selector of clicks) {
     await clickSelector(session, selector);

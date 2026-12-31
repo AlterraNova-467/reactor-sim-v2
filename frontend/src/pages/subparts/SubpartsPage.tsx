@@ -5,6 +5,7 @@ import {
 } from "../../api/materialsCatalogClient";
 import { Button } from "../../design-system/Button";
 import { useRouter } from "../../shell/router";
+import { GatedActionButton } from "./GatedActionButton";
 import { LivePreview } from "./LivePreview";
 import { MaterialsCatalogDialog } from "./MaterialsCatalogDialog";
 import { PropertySlab } from "./PropertySlab";
@@ -226,14 +227,20 @@ export const SubpartsPage: React.FC = () => {
               : "Sub-part checks incomplete"
             : "No sub-part selected"}
         </span>
-        <Button
-          gated={!allValid}
-          gatedReason="Every sub-part needs valid geometry, a cited material, and required isotopics."
-          onClick={() => navigate("/assembly", "continue-assembly")}
-          data-testid="continue-assembly"
-        >
-          Continue to Assembly
-        </Button>
+        {allValid ? (
+          <Button
+            onClick={() => navigate("/assembly", "continue-assembly")}
+            data-testid="continue-assembly"
+          >
+            Continue to Assembly
+          </Button>
+        ) : (
+          <GatedActionButton
+            label="Continue to Assembly"
+            title="Every sub-part needs valid geometry, a cited material, and required isotopics."
+            testId="continue-assembly"
+          />
+        )}
       </footer>
 
       {newOpen ? (

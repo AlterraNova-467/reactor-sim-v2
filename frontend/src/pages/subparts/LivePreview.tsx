@@ -62,7 +62,13 @@ function Preview2D({ part }: { part: SubpartRecord }): React.ReactElement {
           fill="#d5dce4"
           stroke="#1c2530"
         />
-        <text x={cx} y={top + rh + 22} textAnchor="middle" className="rs-subparts-preview-dim">
+        <text
+          x={cx}
+          y={top + rh + 22}
+          textAnchor="middle"
+          className="rs-subparts-preview-dim"
+          data-testid="preview-od"
+        >
           {"OD " + od + " mm"}
         </text>
         <text x={cx - rw / 2 - 8} y={top + rh / 2} textAnchor="end" className="rs-subparts-preview-dim">

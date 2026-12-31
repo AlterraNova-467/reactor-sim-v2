@@ -1,6 +1,7 @@
 import React from "react";
 import type { CatalogMaterial } from "../../api/materialsCatalogClient";
 import { Button } from "../../design-system/Button";
+import { GatedActionButton } from "./GatedActionButton";
 import {
   OPTIMIZER_UNAVAILABLE,
   kindDef,
@@ -105,14 +106,11 @@ export const PropertySlab: React.FC<PropertySlabProps> = ({
           ) : null;
         })}
         {def.dishOptimizer ? (
-          <Button
-            gated
-            gatedReason={OPTIMIZER_UNAVAILABLE}
+          <GatedActionButton
+            label="Optimize Dish Volume"
             title={OPTIMIZER_UNAVAILABLE}
-            data-testid="optimize-dish-volume"
-          >
-            Optimize Dish Volume
-          </Button>
+            testId="optimize-dish-volume"
+          />
         ) : null}
       </section>
 
@@ -183,14 +181,11 @@ export const PropertySlab: React.FC<PropertySlabProps> = ({
             <p className="rs-subparts-issue">{issueFor(issues, "enrichment_wt_pct")}</p>
           ) : null}
           {def.enrichmentOptimizer ? (
-            <Button
-              gated
-              gatedReason={OPTIMIZER_UNAVAILABLE}
+            <GatedActionButton
+              label="Optimize Enrichment"
               title={OPTIMIZER_UNAVAILABLE}
-              data-testid="optimize-enrichment"
-            >
-              Enrichment
-            </Button>
+              testId="optimize-enrichment"
+            />
           ) : null}
         </section>
       ) : null}

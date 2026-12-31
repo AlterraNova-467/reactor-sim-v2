@@ -128,6 +128,13 @@ describe("Step 8 Sub-parts editor", () => {
     expect(enrichment.getAttribute("aria-disabled")).toBe("true");
     expect(dish.getAttribute("title")).toBe("Not available in v2.0");
     expect(enrichment.getAttribute("title")).toBe("Not available in v2.0");
+    expect(screen.getByRole("button", { name: "Optimize Dish Volume" })).toBe(dish);
+    expect(screen.getByRole("button", { name: "Optimize Enrichment" })).toBe(enrichment);
+    expect(screen.getByRole("button", { name: "Continue to Assembly" }).textContent).toContain(
+      "Continue to Assembly"
+    );
+    expect(dish.textContent).toContain("Optimize Dish Volume");
+    expect(enrichment.textContent).toContain("Optimize Enrichment");
   });
 
   it("renders no plant names, presets, or Reuse Saved text", async () => {
@@ -136,10 +143,13 @@ describe("Step 8 Sub-parts editor", () => {
     const page = screen.getByTestId("subparts-page");
     expect(page.textContent ?? "").not.toMatch(PLANT_NAMES);
     expect(screen.getByTestId("app-shell").textContent ?? "").not.toMatch(PLANT_NAMES);
-    expect(screen.getByTestId("workspace-ribbon")).toBeTruthy();
-    expect(screen.getByTestId("workspace-mode-subparts")).toBeTruthy();
-    expect(screen.getByTestId("workspace-mode-assembly")).toBeTruthy();
-    expect(screen.getByTestId("workspace-mode-simulate")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Sub-parts" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Assembly" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Simulate" })).toHaveLength(1);
+    expect(screen.queryByTestId("workspace-ribbon")).toBeNull();
+    expect(screen.getByTestId("duplicate-subpart")).toBeTruthy();
+    expect(screen.getByTestId("delete-subpart")).toBeTruthy();
+    expect(screen.getByTestId("toolbar-materials-catalog")).toBeTruthy();
   });
 
   it("shows Simulate sub-tabs including 3D Results", async () => {
@@ -148,5 +158,21 @@ describe("Step 8 Sub-parts editor", () => {
     expect(screen.getByTestId("simulate-subtab-results-3d").textContent).toContain(
       "3D Results"
     );
+    expect(screen.queryByTestId("workspace-mode-subparts")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Simulate" })).toHaveLength(1);
+  });
+
+  it("updates the 2D preview dimension when a geometry field changes", async () => {
+    render(<App autoProbe={false} initialPath="/subparts" />);
+    await createFuelPellet();
+    await userEvent.type(screen.getByTestId("geom-outer_diameter_mm"), "10");
+    await userEvent.type(screen.getByTestId("geom-height_mm"), "12");
+    await userEvent.type(screen.getByTestId("geom-dish_depth_mm"), "1");
+    expect(screen.getByTestId("preview-2d")).toBeTruthy();
+    expect(screen.getByTestId("preview-od").textContent).toBe("OD 10 mm");
+
+    await userEvent.clear(screen.getByTestId("geom-outer_diameter_mm"));
+    await userEvent.type(screen.getByTestId("geom-outer_diameter_mm"), "14");
+    expect(screen.getByTestId("preview-od").textContent).toBe("OD 14 mm");
   });
 });
