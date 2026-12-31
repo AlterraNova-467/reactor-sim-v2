@@ -161,7 +161,7 @@ describe("Step 3B Thermodynamic Cycle + HX Count", () => {
     );
     await userEvent.click(screen.getByTestId("cycle-continue"));
     expect(screen.getByTestId("route-placeholder").getAttribute("data-route-path")).toBe(
-      "/library"
+      "/goals"
     );
   });
 });

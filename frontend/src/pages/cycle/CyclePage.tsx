@@ -183,7 +183,7 @@ export const CyclePage: React.FC = () => {
             className="rs-cycle-continue"
             latched={pendingNavId === "cycle-continue"}
             data-testid="cycle-continue"
-            onClick={() => navigate("/library", "cycle-continue")}
+            onClick={() => navigate("/goals", "cycle-continue")}
           >
             Continue
             <ContinueArrowIcon />
