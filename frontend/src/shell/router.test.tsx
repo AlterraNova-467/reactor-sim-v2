@@ -65,4 +65,13 @@ describe("shell router", () => {
       ).toBe("true");
     });
   });
+
+  it("keeps Sub-parts / Assembly / Simulate only in the T05 toolbar", () => {
+    render(<App autoProbe={false} initialPath="/subparts" />);
+    expect(screen.getAllByRole("button", { name: "Sub-parts" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Assembly" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Simulate" })).toHaveLength(1);
+    expect(screen.queryByTestId("workspace-ribbon")).toBeNull();
+    expect(screen.queryByTestId("workspace-mode-subparts")).toBeNull();
+  });
 });

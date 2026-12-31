@@ -1,0 +1,25 @@
+/* Compact workspace ribbon. Target viewport 1536x900. */
+
+.rs-workspace-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: linear-gradient(180deg, #f2f4f7, #dee3e9);
+  border-bottom: 1px solid #8c97a4;
+  flex-shrink: 0;
+}
+
+.rs-workspace-ribbon-subtabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rs-workspace-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
