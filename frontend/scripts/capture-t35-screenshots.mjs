@@ -1,6 +1,11 @@
 /**
  * Headless M5-T35 screenshot capture.
  * Never opens a visible window. Uses Chrome DevTools Protocol.
+ *
+ * Output directory:
+ *   RS_SCREENSHOT_DIR if set
+ *   otherwise /opt/cursor/artifacts when that directory is writable
+ *   otherwise frontend/__screenshots__
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,11 +15,34 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const outDir = path.join(here, "__screenshots__");
+const frontendRoot = path.resolve(here, "..");
 const previewUrl = process.env.RS_PREVIEW_URL ?? "http://127.0.0.1:4173";
 const chromeBin = fs.existsSync("/opt/google/chrome/chrome")
   ? "/opt/google/chrome/chrome"
   : "google-chrome";
+
+function directoryIsWritable(dir) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveOutDir() {
+  if (process.env.RS_SCREENSHOT_DIR) {
+    return path.resolve(process.env.RS_SCREENSHOT_DIR);
+  }
+  const artifactsDir = "/opt/cursor/artifacts";
+  if (directoryIsWritable(artifactsDir)) {
+    return artifactsDir;
+  }
+  return path.join(frontendRoot, "__screenshots__");
+}
+
+const outDir = resolveOutDir();
 
 const viewports = [
   { suffix: "1440x900", width: 1440, height: 900 },
