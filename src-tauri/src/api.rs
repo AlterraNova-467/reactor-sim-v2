@@ -36,6 +36,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/runs/{run_id}/result", get(get_run_result))
         .route("/api/v1/runs/{run_id}/plots", get(get_run_plots))
         .route("/api/v1/runs/{run_id}/plots/{plot_id}", get(get_run_plot))
+        .route("/api/v1/runs/{run_id}/fields", get(get_run_fields))
+        .route(
+            "/api/v1/runs/{run_id}/fields/{field_id}",
+            get(get_run_field),
+        )
         .route("/api/v1/library/{kind}/designs", get(list_designs))
         .route(
             "/api/v1/library/{kind}/designs/{design_id}",
@@ -350,6 +355,23 @@ pub async fn run_plot_data_payload(
     feedback::build_plot_data(&run, plot_id)
 }
 
+pub async fn run_field_list_payload(
+    state: &AppState,
+    run_id: &str,
+) -> Result<serde_json::Value, FeedbackError> {
+    let run = locate_run(state, run_id).await?;
+    crate::jobs::fields::build_field_list(&run)
+}
+
+pub async fn run_field_data_payload(
+    state: &AppState,
+    run_id: &str,
+    field_id: &str,
+) -> Result<serde_json::Value, FeedbackError> {
+    let run = locate_run(state, run_id).await?;
+    crate::jobs::fields::build_field_data(&run, field_id)
+}
+
 fn feedback_err_response(run_id: &str, err: FeedbackError) -> Response {
     let status =
         StatusCode::from_u16(err.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
@@ -420,6 +442,23 @@ async fn get_run_plot(
     Path((run_id, plot_id)): Path<(String, String)>,
 ) -> Response {
     match run_plot_data_payload(&state, &run_id, Some(&plot_id)).await {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => feedback_err_response(&run_id, err),
+    }
+}
+
+async fn get_run_fields(State(state): State<AppState>, Path(run_id): Path<String>) -> Response {
+    match run_field_list_payload(&state, &run_id).await {
+        Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
+        Err(err) => feedback_err_response(&run_id, err),
+    }
+}
+
+async fn get_run_field(
+    State(state): State<AppState>,
+    Path((run_id, field_id)): Path<(String, String)>,
+) -> Response {
+    match run_field_data_payload(&state, &run_id, &field_id).await {
         Ok(payload) => with_localhost_cors((StatusCode::OK, Json(payload)).into_response()),
         Err(err) => feedback_err_response(&run_id, err),
     }

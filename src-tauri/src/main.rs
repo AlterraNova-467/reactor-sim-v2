@@ -92,6 +92,8 @@ fn main() {
             ipc::get_run_events,
             ipc::get_run_result,
             ipc::get_run_plot_data,
+            ipc::get_run_fields,
+            ipc::get_run_field,
             ipc::list_designs,
             ipc::get_design,
             ipc::save_design,
