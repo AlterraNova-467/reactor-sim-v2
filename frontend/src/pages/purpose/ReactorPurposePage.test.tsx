@@ -49,8 +49,8 @@ describe("Step 2 Reactor Purpose", () => {
     render(<App autoProbe={false} initialPath="/purpose" />);
     await userEvent.click(screen.getByTestId("purpose-card-power_plant"));
     expect(getSetupSession().purpose).toBe("power_plant");
-    expect(screen.getByTestId("route-placeholder").getAttribute("data-route-path")).toBe(
-      "/cycle"
+    expect(screen.getByTestId("cycle-page").getAttribute("data-route-id")).toBe(
+      "cycle"
     );
   });
 });

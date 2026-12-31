@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="SVG / Icon / chrome icon" clip-path="url(#clip0_0_4)">
+<path id="Vector" d="M11.1818 6C11.1818 8.85818 8.85818 11.1818 6 11.1818C3.14182 11.1818 0.818182 8.85818 0.818182 6C0.818182 3.14182 3.14182 0.818182 6 0.818182C8.85818 0.818182 11.1818 3.14182 11.1818 6Z" stroke-width="0.95" stroke="#46505C"/>
+<path id="Vector_2" d="M6 5.34545V8.72727" stroke-linecap="square" stroke="#46505C"/>
+<path id="Vector_3" d="M6 3.98182C6.36 3.98182 6.65455 3.68727 6.65455 3.32727C6.65455 2.96727 6.36 2.67273 6 2.67273C5.64 2.67273 5.34545 2.96727 5.34545 3.32727C5.34545 3.68727 5.64 3.98182 6 3.98182Z" fill="#46505C"/>
+</g>
+<defs>
+<clipPath id="clip0_0_4">
+<rect width="12" height="12" fill="white"/>
+</clipPath>
+</defs>
+</svg>
