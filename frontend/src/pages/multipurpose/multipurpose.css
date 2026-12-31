@@ -3,30 +3,42 @@
   grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
-  flex: 1;
-  min-height: 280px;
 }
 
 .rs-multipurpose-well {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 8px;
+  padding: 10px;
   gap: 6px;
 }
 
 .rs-multipurpose-well-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
 .rs-multipurpose-well-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: var(--rs-font-size);
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.rs-multipurpose-accent {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  background: #1b4875;
+}
+
+.rs-multipurpose-accent.is-secondary {
+  background: #8c97a4;
 }
 
 .rs-multipurpose-well-hint {
@@ -46,8 +58,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 6px 8px;
+  height: 76px;
+  min-height: 76px;
+  padding: 8px 10px;
   border: 1px solid #9da5b0;
   background: linear-gradient(180deg, #f4f6f9 0%, #dce1e7 100%);
   color: #14181d;
@@ -87,15 +100,29 @@
   height: 24px;
 }
 
+.rs-purpose-row-divider {
+  width: 1px;
+  align-self: stretch;
+  background: #9da7b4;
+  flex-shrink: 0;
+}
+
+.rs-purpose-row.is-primary .rs-purpose-row-divider,
+.rs-purpose-row:not(.is-future):not(.is-locked):hover .rs-purpose-row-divider {
+  background: rgba(230, 240, 250, 0.45);
+}
+
 .rs-purpose-row-copy {
   display: flex;
   flex-direction: column;
   min-width: 0;
   flex: 1;
+  gap: 2px;
 }
 
 .rs-purpose-row-label {
   font-weight: 600;
+  font-size: var(--rs-font-size);
 }
 
 .rs-purpose-row-desc {
@@ -120,12 +147,33 @@
 }
 
 .rs-multipurpose-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: var(--rs-font-size);
   color: var(--rs-text-muted);
 }
 
+.rs-multipurpose-note-icon {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
 .rs-multipurpose-continue {
   min-width: 112px;
   min-height: 28px;
+}
+
+.rs-multipurpose-continue:not(.is-gated) {
+  background: linear-gradient(180deg, #23588e 0%, #163c63 100%);
+  border-color: #102e4e;
+  color: #ffffff;
+}
+
+.rs-multipurpose-continue:not(.is-gated) .rs-button-icon {
+  color: #ffffff;
 }

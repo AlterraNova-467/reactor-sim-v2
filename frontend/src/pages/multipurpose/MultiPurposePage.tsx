@@ -37,7 +37,10 @@ export const MultiPurposePage: React.FC = () => {
       <div className="rs-multipurpose-wells">
         <div className="rs-well rs-multipurpose-well" data-testid="primary-well">
           <div className="rs-multipurpose-well-header">
-            <h2 className="rs-multipurpose-well-title">PRIMARY</h2>
+            <h2 className="rs-multipurpose-well-title">
+              <span className="rs-multipurpose-accent" aria-hidden="true" />
+              PRIMARY
+            </h2>
             <span className="rs-multipurpose-well-hint">Choose one</span>
           </div>
           {MULTI_PURPOSE_ROWS.map((purpose) => {
@@ -68,6 +71,7 @@ export const MultiPurposePage: React.FC = () => {
                 }}
               >
                 <PurposeIcon svg={purpose.iconSvg} title={purpose.label} />
+                <span className="rs-purpose-row-divider" aria-hidden="true" />
                 <span className="rs-purpose-row-copy">
                   <span className="rs-purpose-row-label">{purpose.label}</span>
                   <span className="rs-purpose-row-desc">{purpose.description}</span>
@@ -97,7 +101,10 @@ export const MultiPurposePage: React.FC = () => {
           data-testid="secondary-well"
         >
           <div className="rs-multipurpose-well-header">
-            <h2 className="rs-multipurpose-well-title">SECONDARY</h2>
+            <h2 className="rs-multipurpose-well-title">
+              <span className="rs-multipurpose-accent is-secondary" aria-hidden="true" />
+              SECONDARY
+            </h2>
             <span className="rs-multipurpose-well-hint">Choose at least one</span>
           </div>
           {MULTI_PURPOSE_ROWS.map((purpose) => {
@@ -133,6 +140,7 @@ export const MultiPurposePage: React.FC = () => {
                 }}
               >
                 <PurposeIcon svg={purpose.iconSvg} title={purpose.label} />
+                <span className="rs-purpose-row-divider" aria-hidden="true" />
                 <span className="rs-purpose-row-copy">
                   <span className="rs-purpose-row-label">{purpose.label}</span>
                   <span className="rs-purpose-row-desc">{purpose.description}</span>
@@ -166,6 +174,7 @@ export const MultiPurposePage: React.FC = () => {
 
       <footer className="rs-multipurpose-footer">
         <p className="rs-multipurpose-note" data-testid="multipurpose-gate-reason">
+          <span className="rs-multipurpose-note-icon" aria-hidden="true" />
           {gateReason ?? "Primary purpose wins goal conflicts"}
         </p>
         <Button
@@ -176,7 +185,7 @@ export const MultiPurposePage: React.FC = () => {
           data-testid="multipurpose-continue"
           onClick={() => navigate("/cycle", "multipurpose-continue")}
         >
-          Continue
+          Continue →
         </Button>
       </footer>
 

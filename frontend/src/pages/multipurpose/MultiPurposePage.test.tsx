@@ -44,6 +44,26 @@ describe("Step 3A Multi-purpose Continue gating", () => {
     expect(enabled.getAttribute("aria-disabled")).toBeNull();
     expect(enabled.getAttribute("data-gated")).toBe("false");
     expect(enabled.querySelector("[data-testid='gated-padlock']")).toBeNull();
+    expect(enabled.textContent).toContain("Continue");
+    expect(screen.getByTestId("primary-row-power_plant").textContent).toContain("Primary");
+    expect(screen.getByTestId("secondary-row-power_plant").textContent).toContain(
+      "Selected as Primary"
+    );
+    expect(
+      screen.getByTestId("secondary-row-power_plant").querySelector("[data-testid='gated-padlock']")
+    ).not.toBeNull();
+    expect(screen.getByTestId("multipurpose-gate-reason").textContent).toContain(
+      "Primary purpose wins goal conflicts"
+    );
+  });
+
+  it("shows the locked Multi-purpose breadcrumb and hides workspace tabs", () => {
+    render(<App autoProbe={false} initialPath="/purpose/multi" />);
+    expect(screen.getByTestId("setup-breadcrumb").textContent).toContain(
+      "Start / New Design / Reactor Purpose / Multi-purpose"
+    );
+    expect(screen.queryByRole("button", { name: "Assembly" })).toBeNull();
+    expect(screen.getByTestId("multipurpose-continue").textContent).toContain("Continue");
   });
 
   it("does not treat two Primaries as a valid Continue state", () => {

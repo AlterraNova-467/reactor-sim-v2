@@ -145,6 +145,7 @@ These standing owner rules sit under Rev 5 and add no physics requirements beyon
   engineering-tool feel. Neutral light/steel palette, compact tactile buttons, massive
   unobstructed viewport, left Feature Tree, top ribbon, collapsible right inspector.
   Zero generic gradients or glow cards (Section 3.1).
+- Locked UI screens: compare each headless screenshot side by side with its locked export before opening the PR, and list every remaining difference with its reason.
 
 ## 4. Workflow rules
 

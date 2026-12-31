@@ -16,8 +16,8 @@
 
 .rs-start-logo {
   position: relative;
-  width: 184px;
-  height: 76px;
+  width: 176px;
+  height: 72px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -27,8 +27,8 @@
 
 .rs-start-logo img {
   display: block;
-  width: 184px;
-  height: 76px;
+  width: 176px;
+  height: 72px;
 }
 
 .rs-start-logo.is-latched {
@@ -62,21 +62,26 @@
 .rs-start-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 10px;
-  min-width: 420px;
+  gap: 15px;
+  padding: 22px 23px;
+  width: min(555px, calc(100vw - 48px));
+  min-height: 158px;
+  box-sizing: border-box;
 }
 
 .rs-start-action {
   flex-direction: column;
-  min-width: 190px;
-  min-height: 112px;
-  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 113px;
+  min-height: 113px;
+  gap: 8px;
 }
 
-.rs-start-action .rs-button-icon {
-  width: 22px;
-  height: 22px;
+.rs-start-action .rs-button-icon,
+.rs-start-action .rs-button-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .rs-confetti-layer {

@@ -3,11 +3,24 @@ import { Button } from "../design-system/Button";
 import { useAudioPreferences } from "../audio/AudioProvider";
 import { AUDIO_ASSET_TODO, AUDIO_ASSETS_AVAILABLE } from "../audio/uiAudio";
 import type { LayoutState } from "./responsive";
-import { previousRoute, WORKSPACE_NAV } from "./routes";
+import { matchRoute, previousRoute, WORKSPACE_NAV } from "./routes";
 import { useRouter } from "./router";
 
 export interface ToolbarProps {
   layout: LayoutState;
+}
+
+const SETUP_DISCLAIMER =
+  "Educational nuclear simulator: not official or licensed software.";
+
+function breadcrumbFor(path: string): string[] | null {
+  if (path === "/purpose") {
+    return ["Start", "New Design", "Reactor Purpose"];
+  }
+  if (path === "/purpose/multi") {
+    return ["Start", "New Design", "Reactor Purpose", "Multi-purpose"];
+  }
+  return null;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
@@ -19,7 +32,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
   const [infoOpen, setInfoOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const searchButtonRef = useRef<HTMLButtonElement | null>(null);
+  const route = matchRoute(path);
+  const setupChrome = route?.chrome !== "workspace";
+  const startMenu = path === "/start";
   const back = previousRoute(path);
+  const crumbs = breadcrumbFor(path);
 
   useEffect(() => {
     if (!searchOpen) {
@@ -36,7 +53,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, [searchOpen]);
 
-  const backLabel = layout.shortenSecondaryLabels ? "< Back" : "< Back";
+  const backLabel =
+    path === "/purpose" ? "< Back to Start" : layout.shortenSecondaryLabels ? "< Back" : "< Back";
   const searchPlaceholder = layout.searchMode === "short" ? "Search" : "Search commands...";
 
   return (
@@ -45,6 +63,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
       data-testid="toolbar"
       data-search-mode={layout.searchMode}
       data-truncation-step={String(layout.truncationStep)}
+      data-chrome={setupChrome ? "setup" : "workspace"}
       style={{ gap: layout.toolbarGapPx }}
     >
       <div className="rs-toolbar-group">
@@ -71,40 +90,83 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
         >
           Menu
         </Button>
-        {back ? (
-          <Button
-            latched={pendingNavId === "back"}
-            onClick={() => navigate(back.path, "back")}
-            title="Back"
-          >
-            {backLabel}
-          </Button>
-        ) : (
-          <Button gated gatedReason="No previous step is available.">
-            {backLabel}
-          </Button>
-        )}
+        {startMenu ? (
+          <span className="rs-toolbar-disclaimer" data-testid="start-disclaimer">
+            {SETUP_DISCLAIMER}
+          </span>
+        ) : null}
+        {!startMenu && setupChrome ? (
+          back ? (
+            <Button
+              latched={pendingNavId === "back"}
+              onClick={() => navigate(back.path, "back")}
+              title="Back"
+            >
+              {backLabel}
+            </Button>
+          ) : (
+            <Button gated gatedReason="No previous step is available.">
+              {backLabel}
+            </Button>
+          )
+        ) : null}
+        {!setupChrome ? (
+          back ? (
+            <Button
+              latched={pendingNavId === "back"}
+              onClick={() => navigate(back.path, "back")}
+              title="Back"
+            >
+              {backLabel}
+            </Button>
+          ) : (
+            <Button gated gatedReason="No previous step is available.">
+              {backLabel}
+            </Button>
+          )
+        ) : null}
       </div>
 
-      <div className="rs-toolbar-group rs-toolbar-nav">
-        {WORKSPACE_NAV.map((item) => {
-          const active =
-            item.id === "simulate"
-              ? path.startsWith("/simulate")
-              : path === item.path;
-          const pending = pendingNavId === item.id;
-          return (
-            <Button
-              key={item.id}
-              latched={pending || (active && !pendingPath)}
-              onClick={() => navigate(item.path, item.id)}
-              data-nav-id={item.id}
-            >
-              {item.label}
-            </Button>
-          );
-        })}
-      </div>
+      {crumbs ? (
+        <nav className="rs-breadcrumb" data-testid="setup-breadcrumb" aria-label="Setup path">
+          {crumbs.map((crumb, index) => (
+            <span key={crumb} className="rs-breadcrumb-item">
+              {index > 0 ? <span className="rs-breadcrumb-sep"> / </span> : null}
+              <span
+                className={
+                  index === crumbs.length - 1
+                    ? "rs-breadcrumb-current"
+                    : "rs-breadcrumb-prior"
+                }
+              >
+                {crumb}
+              </span>
+            </span>
+          ))}
+        </nav>
+      ) : null}
+
+      {!setupChrome ? (
+        <div className="rs-toolbar-group rs-toolbar-nav">
+          {WORKSPACE_NAV.map((item) => {
+            const active =
+              item.id === "simulate"
+                ? path.startsWith("/simulate")
+                : path === item.path;
+            const pending = pendingNavId === item.id;
+            return (
+              <Button
+                key={item.id}
+                latched={pending || (active && !pendingPath)}
+                onClick={() => navigate(item.path, item.id)}
+                data-nav-id={item.id}
+              >
+                {item.label}
+              </Button>
+            );
+          })}
+        </div>
+      ) : null}
 
       <div className="rs-toolbar-spacer" />
 
@@ -160,35 +222,37 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
         />
       )}
 
-      <div className="rs-toolbar-audio" data-testid="audio-controls">
-        <label className="rs-audio-label">
-          <input
-            type="checkbox"
-            checked={prefs.muted}
-            onChange={(event) => setMuted(event.target.checked)}
-            data-testid="audio-mute"
-          />
-          Mute UI audio
-        </label>
-        <label className="rs-audio-label">
-          Volume
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={prefs.volume}
-            onChange={(event) => setVolume(Number(event.target.value))}
-            data-testid="audio-volume"
-            aria-label="UI audio volume"
-          />
-        </label>
-        {!AUDIO_ASSETS_AVAILABLE ? (
-          <span className="rs-audio-todo" title={AUDIO_ASSET_TODO}>
-            UI sounds unavailable
-          </span>
-        ) : null}
-      </div>
+      {!setupChrome ? (
+        <div className="rs-toolbar-audio" data-testid="audio-controls">
+          <label className="rs-audio-label">
+            <input
+              type="checkbox"
+              checked={prefs.muted}
+              onChange={(event) => setMuted(event.target.checked)}
+              data-testid="audio-mute"
+            />
+            Mute UI audio
+          </label>
+          <label className="rs-audio-label">
+            Volume
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={prefs.volume}
+              onChange={(event) => setVolume(Number(event.target.value))}
+              data-testid="audio-volume"
+              aria-label="UI audio volume"
+            />
+          </label>
+          {!AUDIO_ASSETS_AVAILABLE ? (
+            <span className="rs-audio-todo" title={AUDIO_ASSET_TODO}>
+              UI sounds unavailable
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       <Button
         onClick={() => {

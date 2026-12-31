@@ -27,33 +27,31 @@ const CONFETTI_COLORS = [
 
 function NewDesignIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 36 36" aria-hidden="true">
       <path
-        d="M5 3.5 H13 L17 7.5 V18.5 H5 Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
+        d="M8 5 H21 L28 12 V31 H8 Z"
+        fill="currentColor"
       />
-      <path d="M13 3.5 V7.5 H17" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      <path d="M11 11 V16 M8.5 13.5 H13.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M21 5 V12 H28" fill="#D2DCE7" />
+      <path d="M18 17 V27 M13 22 H23" fill="none" stroke="#F4F6F9" strokeWidth="2" />
     </svg>
   );
 }
 
 function OpenLibraryIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 36 36" aria-hidden="true">
       <path
-        d="M3.5 7 H9 L10.5 9 H18.5 V17.5 H3.5 Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
+        d="M5 12 H15 L18 16 H31 V29 H5 Z"
+        fill="currentColor"
       />
     </svg>
   );
 }
 
-export const StartMenuPage: React.FC = () => {
+export const StartMenuPage: React.FC<{ versionLabel?: string }> = ({
+  versionLabel = "v0.1.0",
+}) => {
   const { navigate, pendingNavId } = useRouter();
   const [latched, setLatched] = useState(false);
   const [confetti, setConfetti] = useState(false);
@@ -103,7 +101,9 @@ export const StartMenuPage: React.FC = () => {
       >
         <img src={logoL85} alt="" width={184} height={76} />
       </button>
-      <p className="rs-start-version">v0.1.0</p>
+      <p className="rs-start-version" data-testid="start-version">
+        {versionLabel}
+      </p>
 
       <div className="rs-start-actions rs-p4">
         <Button
@@ -116,7 +116,7 @@ export const StartMenuPage: React.FC = () => {
             navigate("/purpose", "new-design");
           }}
         >
-          New Design
+          New Design...
         </Button>
         <Button
           className="rs-start-action"
@@ -125,7 +125,7 @@ export const StartMenuPage: React.FC = () => {
           data-testid="open-library"
           onClick={() => navigate("/library", "open-library")}
         >
-          Open Library
+          Open Library...
         </Button>
       </div>
     </section>

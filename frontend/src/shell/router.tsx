@@ -132,9 +132,15 @@ export function useRouter(): RouterContextValue {
   return ctx;
 }
 
-export function SetupRouteView({ route }: { route: AppRoute }): React.ReactElement {
+export function SetupRouteView({
+  route,
+  versionLabel,
+}: {
+  route: AppRoute;
+  versionLabel?: string;
+}): React.ReactElement {
   if (route.id === "start") {
-    return <StartMenuPage />;
+    return <StartMenuPage versionLabel={versionLabel} />;
   }
   if (route.id === "purpose") {
     return <ReactorPurposePage />;

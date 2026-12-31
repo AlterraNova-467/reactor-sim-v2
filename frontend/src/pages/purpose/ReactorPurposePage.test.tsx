@@ -36,6 +36,15 @@ describe("Step 2 Reactor Purpose", () => {
     expect(screen.getByTestId("purpose-page")).toBeTruthy();
   });
 
+  it("shows the locked breadcrumb and hides workspace tabs", () => {
+    render(<App autoProbe={false} initialPath="/purpose" />);
+    expect(screen.getByTestId("setup-breadcrumb").textContent).toContain(
+      "Start / New Design / Reactor Purpose"
+    );
+    expect(screen.getByRole("button", { name: "< Back to Start" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Assembly" })).toBeNull();
+  });
+
   it("lets Power Plant, Transmutation, and Multi-purpose proceed", async () => {
     render(<App autoProbe={false} initialPath="/purpose" />);
     await userEvent.click(screen.getByTestId("purpose-card-power_plant"));

@@ -50,7 +50,10 @@ export const SpaceMissionModal: React.FC<SpaceMissionModalProps> = ({
         aria-labelledby="space-mission-title"
       >
         <header className="rs-modal-header">
-          <h2 id="space-mission-title">Space-based — Select Mission Type</h2>
+          <div className="rs-modal-title">
+            <PurposeIcon svg={spaceIcon} title="Space-based" />
+            <h2 id="space-mission-title">Space-based — Select Mission Type</h2>
+          </div>
           <button
             type="button"
             className="rs-modal-close"
@@ -96,9 +99,9 @@ export const SpaceMissionModal: React.FC<SpaceMissionModalProps> = ({
           Selecting multiple roles opens Primary / Secondary priority next.
         </p>
         <footer className="rs-modal-footer">
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={onCancel}>× Cancel</Button>
           <Button gated gatedReason={confirmReason}>
-            Confirm
+            Confirm →
           </Button>
         </footer>
       </div>

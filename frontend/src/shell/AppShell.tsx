@@ -69,7 +69,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           />
         ) : active?.id === "start" ? (
           <div className="rs-setup-host rs-start-host">
-            <SetupRouteView route={active} />
+            <SetupRouteView route={active} versionLabel={versionLabel} />
           </div>
         ) : (
           <div className="rs-setup-host">

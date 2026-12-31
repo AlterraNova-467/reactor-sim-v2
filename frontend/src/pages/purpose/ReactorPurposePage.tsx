@@ -53,9 +53,16 @@ export const ReactorPurposePage: React.FC = () => {
               {future ? (
                 <span className="rs-purpose-future-tag">Post-v2.0</span>
               ) : null}
-              <PurposeIcon svg={purpose.iconSvg} title={purpose.label} />
-              <span className="rs-purpose-tile-label">{purpose.label}</span>
-              <span className="rs-purpose-tile-desc">{purpose.description}</span>
+              <span className="rs-purpose-tile-body">
+                <PurposeIcon svg={purpose.iconSvg} title={purpose.label} />
+                <span className="rs-purpose-tile-label">{purpose.label}</span>
+              </span>
+              {purpose.description ? (
+                <span className="rs-purpose-tile-caption">
+                  <span className="rs-purpose-tile-label">{purpose.label}</span>
+                  <span className="rs-purpose-tile-desc">{purpose.description}</span>
+                </span>
+              ) : null}
             </button>
           );
         })}

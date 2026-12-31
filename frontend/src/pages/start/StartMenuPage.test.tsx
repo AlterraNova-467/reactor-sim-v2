@@ -51,4 +51,18 @@ describe("Step 1 Start Menu", () => {
       "/library"
     );
   });
+
+  it("shows the locked Start Menu chrome and the real app version", () => {
+    render(<App autoProbe={false} initialPath="/start" />);
+    expect(screen.getByTestId("new-design").textContent).toContain("New Design...");
+    expect(screen.getByTestId("open-library").textContent).toContain("Open Library...");
+    expect(screen.getByTestId("start-disclaimer").textContent).toContain(
+      "Educational nuclear simulator: not official or licensed software."
+    );
+    expect(screen.getByTestId("start-version").textContent).toBe("v0.1.0");
+    expect(screen.queryByRole("button", { name: "Assembly" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "< Back" })).toBeNull();
+    expect(screen.getByTestId("settings-button")).toBeTruthy();
+    expect(screen.getByTestId("info-button")).toBeTruthy();
+  });
 });
