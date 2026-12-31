@@ -14,7 +14,7 @@ const HX = HX_STAGES.map((item) => item.id);
 const HEAT = HEAT_REJECTION.map((item) => item.id);
 
 describe("Step 3B preview layout", () => {
-  it("labels every loop boundary and keeps labels off other labels and symbols", () => {
+  it("labels every loop boundary and keeps labels off other labels, symbols, and boundary lines", () => {
     const failures: string[] = [];
     for (const cycle of CYCLES) {
       for (const hx of HX) {

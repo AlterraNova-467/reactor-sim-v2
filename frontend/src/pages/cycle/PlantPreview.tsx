@@ -331,7 +331,21 @@ function Legend(): React.ReactElement {
       <rect x={24} y={457} width={272} height={26} fill="#FBFCFD" stroke="#CBD3DC" />
       {items.map((item, index) => {
         const x = 34 + index * 64;
-        return <rect key={item.label} x={x} y={469} width={18} height={2} fill={item.color} />;
+        return (
+          <g key={item.label}>
+            <rect x={x} y={469} width={18} height={2} fill={item.color} />
+            <text
+              x={x + 24}
+              y={473}
+              fill={SHELL}
+              fontFamily="Source Sans 3, sans-serif"
+              fontSize={10}
+              fontWeight={500}
+            >
+              {item.label}
+            </text>
+          </g>
+        );
       })}
     </g>
   );
@@ -385,13 +399,14 @@ export const PlantPreview: React.FC<PlantPreviewProps> = ({
             fill="none"
             stroke={pipe.color}
             strokeWidth={1.5}
+            data-testid={pipe.id ? "pipe-" + pipe.id : undefined}
           />
         ))}
         {layout.arrows.map((arrow, index) => (
           <Arrow key={"arrow-" + String(index)} {...arrow} />
         ))}
         {layout.labels
-          .filter((label) => !label.id.startsWith("loop-"))
+          .filter((label) => !label.id.startsWith("loop-") && !label.id.startsWith("legend-"))
           .map((label) => (
             <PreviewText key={label.id} label={label} />
           ))}

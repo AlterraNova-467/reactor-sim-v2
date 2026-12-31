@@ -133,6 +133,23 @@ describe("Step 3B Thermodynamic Cycle + HX Count", () => {
     expect(preview.textContent).toContain("Compressor");
     expect(preview.textContent).toContain("COOLING LOOP");
     expect(preview.getAttribute("data-preview-kind")).toBe("preliminary");
+    expect(screen.getByTestId("pipe-hrsg-exhaust")).toBeTruthy();
+  });
+
+  it("renders the four legend labels", async () => {
+    render(<App autoProbe={false} initialPath="/cycle" />);
+    const legend = screen.getByTestId("preview-legend");
+    expect(legend.textContent).toContain("Hot");
+    expect(legend.textContent).toContain("Warm");
+    expect(legend.textContent).toContain("Cooled");
+    expect(legend.textContent).toContain("Cold");
+    await userEvent.click(screen.getByTestId("cycle-combined"));
+    await userEvent.click(screen.getByTestId("hx-3"));
+    const combinedLegend = screen.getByTestId("preview-legend");
+    expect(combinedLegend.textContent).toContain("Hot");
+    expect(combinedLegend.textContent).toContain("Warm");
+    expect(combinedLegend.textContent).toContain("Cooled");
+    expect(combinedLegend.textContent).toContain("Cold");
   });
 
   it("continues to the next registered route and shows no engineering numbers", async () => {

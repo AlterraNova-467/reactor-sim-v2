@@ -58,6 +58,7 @@ export interface PreviewSymbol extends Box {
 export interface PreviewPipe {
   d: string;
   color: string;
+  id?: string;
 }
 
 export interface PreviewLayout {
@@ -199,7 +200,7 @@ function referenceLayout(heat: HeatRejectionId): PreviewLayout {
     labelBox("condenser", "Condenser", 623, 236, "middle", "#1C2530", 600),
     labelBox("pump-primary", "Primary Pump", 177, 306, "middle", "#46515E", 500),
     labelBox("pump-feed", "Feed Pump", 415, 306, "middle", "#46515E", 500),
-    labelBox("pump-cooling", "Cooling Pump", 511, 330, "middle", "#46515E", 500),
+    labelBox("pump-cooling", "Cooling Pump", 530, 386, "middle", "#46515E", 500),
     labelBox("heat-sink", "Heat Sink", 623, heat === "cooling_tower" ? 444 : 436, "middle", "#1C2530", 600),
     ...legendLabels(),
   ];
@@ -375,14 +376,23 @@ function preliminaryLayout(
     }
     pipes.push({ d: `M${hrsgX + 56} 100 H${gasX}`, color: "var(--rs-flow-steam)" });
     pipes.push({ d: `M${hrsgX + 56} 150 H${steamX}`, color: "var(--rs-flow-steam)" });
-    pipes.push({ d: `M${gasX + 40} 118 V148`, color: "var(--rs-flow-exhaust)" });
     pipes.push({ d: `M${steamX + 40} 216 V236`, color: "var(--rs-flow-exhaust)" });
     pipes.push({ d: `M${gasX - 20} 268 H${gasX - 46} V268`, color: "var(--rs-flow-condensate)" });
     pipes.push({
       d: n > 0 ? `M${gasX - 96} 268 H${hrsgX} V206` : `M${gasX - 96} 268 H124 V216`,
       color: "var(--rs-flow-condensate)",
     });
-    pipes.push({ d: `M${gasX + 40} 118 V248 H${hrsgX + 32}`, color: "var(--rs-flow-exhaust)" });
+    pipes.push({
+      id: "hrsg-exhaust",
+      d: `M${gasX + 40} 118 V132 H${hrsgX + 56}`,
+      color: "var(--rs-flow-exhaust)",
+    });
+    arrows.push({
+      x: hrsgX + 64,
+      y: 132,
+      dir: "left",
+      color: "var(--rs-flow-exhaust)",
+    });
     pipes.push({ d: `M${hrsgX} 264 H180 V216 H124`, color: "var(--rs-flow-warm)" });
   } else {
     const turbineLabel = "Turbine";
@@ -483,7 +493,7 @@ function preliminaryLayout(
     w: 32,
     h: 32,
   });
-  labels.push(labelBox("pump-cooling", "Cooling Pump", 446, 360, "middle", "#46515E", 500));
+  labels.push(labelBox("pump-cooling", "Cooling Pump", 446, 416, "middle", "#46515E", 500));
   symbols.push(heatSinkBox(560, 362, heat));
   labels.push(
     labelBox("heat-sink", "Heat Sink", 604, heat === "cooling_tower" ? 454 : 446, "middle", "#1C2530", 600)
@@ -505,15 +515,66 @@ function preliminaryLayout(
   };
 }
 
+const BOUNDARY_CLEAR = 4;
+
+function withLabelOrigin(label: PreviewLabel, x: number, y: number): PreviewLabel {
+  const textX = label.anchor === "middle" ? x + label.w / 2 : x;
+  return {
+    ...label,
+    x,
+    y,
+    textX,
+    baseline: y + 10,
+  };
+}
+
+function clearLabelsFromBoundaries(layout: PreviewLayout): PreviewLayout {
+  const labels = layout.labels.map((label) => {
+    if (label.id.startsWith("loop-") || label.id === "generator-g") {
+      return label;
+    }
+    let next = label;
+    for (let pass = 0; pass < 4; pass += 1) {
+      let moved = false;
+      for (const loop of layout.loops) {
+        for (const segment of loopSegments(loop)) {
+          if (!segmentHitsBox(segment, next, BOUNDARY_PAD)) {
+            continue;
+          }
+          const vertical = segment.x1 === segment.x2;
+          if (vertical) {
+            const lineX = segment.x1;
+            const leftX = lineX - BOUNDARY_CLEAR - next.w;
+            const rightX = lineX + BOUNDARY_CLEAR;
+            const useLeft = Math.abs(next.x - leftX) <= Math.abs(next.x - rightX);
+            next = withLabelOrigin(next, useLeft ? leftX : rightX, next.y);
+          } else {
+            const lineY = segment.y1;
+            const aboveY = lineY - BOUNDARY_CLEAR - next.h;
+            const belowY = lineY + BOUNDARY_CLEAR;
+            const useAbove = Math.abs(next.y - aboveY) <= Math.abs(next.y - belowY);
+            next = withLabelOrigin(next, next.x, useAbove ? aboveY : belowY);
+          }
+          moved = true;
+        }
+      }
+      if (!moved) {
+        break;
+      }
+    }
+    return next;
+  });
+  return { ...layout, labels };
+}
+
 export function computePreviewLayout(
   cycle: PowerCycleId,
   hx: HxStageId,
   heat: HeatRejectionId
 ): PreviewLayout {
-  if (cycle === "rankine" && hx === 1) {
-    return referenceLayout(heat);
-  }
-  return preliminaryLayout(cycle, hx, heat);
+  const layout =
+    cycle === "rankine" && hx === 1 ? referenceLayout(heat) : preliminaryLayout(cycle, hx, heat);
+  return clearLabelsFromBoundaries(layout);
 }
 
 export function previewKind(
@@ -522,6 +583,91 @@ export function previewKind(
   heat: HeatRejectionId
 ): "reference" | "preliminary" {
   return isReferencePreview(cycle, hx, heat) ? "reference" : "preliminary";
+}
+
+const BOUNDARY_PAD = 1.4;
+
+interface Segment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+function loopSegments(loop: PreviewLoop): Segment[] {
+  if (!loop.path) {
+    return [
+      { x1: loop.x, y1: loop.y, x2: loop.x + loop.w, y2: loop.y },
+      { x1: loop.x + loop.w, y1: loop.y, x2: loop.x + loop.w, y2: loop.y + loop.h },
+      { x1: loop.x + loop.w, y1: loop.y + loop.h, x2: loop.x, y2: loop.y + loop.h },
+      { x1: loop.x, y1: loop.y + loop.h, x2: loop.x, y2: loop.y },
+    ];
+  }
+  const tokens = loop.path.match(/[MHVZ]|-?\d+(?:\.\d+)?/g) ?? [];
+  const segments: Segment[] = [];
+  let i = 0;
+  let x = 0;
+  let y = 0;
+  let startX = 0;
+  let startY = 0;
+  while (i < tokens.length) {
+    const cmd = tokens[i];
+    i += 1;
+    if (cmd === "M") {
+      x = Number(tokens[i]);
+      y = Number(tokens[i + 1]);
+      startX = x;
+      startY = y;
+      i += 2;
+    } else if (cmd === "H") {
+      const nextX = Number(tokens[i]);
+      segments.push({ x1: x, y1: y, x2: nextX, y2: y });
+      x = nextX;
+      i += 1;
+    } else if (cmd === "V") {
+      const nextY = Number(tokens[i]);
+      segments.push({ x1: x, y1: y, x2: x, y2: nextY });
+      y = nextY;
+      i += 1;
+    } else if (cmd === "Z") {
+      segments.push({ x1: x, y1: y, x2: startX, y2: startY });
+      x = startX;
+      y = startY;
+    }
+  }
+  return segments;
+}
+
+function segmentHitsBox(segment: Segment, box: Box, pad: number): boolean {
+  const left = box.x - pad;
+  const right = box.x + box.w + pad;
+  const top = box.y - pad;
+  const bottom = box.y + box.h + pad;
+  const dx = segment.x2 - segment.x1;
+  const dy = segment.y2 - segment.y1;
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) {
+      return q >= 0;
+    }
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  return (
+    clip(-dx, segment.x1 - left) &&
+    clip(dx, right - segment.x1) &&
+    clip(-dy, segment.y1 - top) &&
+    clip(dy, bottom - segment.y1) &&
+    t0 <= t1
+  );
 }
 
 export function findLabelOverlaps(layout: PreviewLayout): string[] {
@@ -538,6 +684,17 @@ export function findLabelOverlaps(layout: PreviewLayout): string[] {
     for (const symbol of layout.symbols) {
       if (boxesIntersect(layout.labels[i], symbol)) {
         problems.push(layout.labels[i].id + " overlaps symbol " + symbol.id);
+      }
+    }
+    if (layout.labels[i].id.startsWith("loop-")) {
+      continue;
+    }
+    for (const loop of layout.loops) {
+      for (const segment of loopSegments(loop)) {
+        if (segmentHitsBox(segment, layout.labels[i], BOUNDARY_PAD)) {
+          problems.push(layout.labels[i].id + " intersects boundary " + loop.id);
+          break;
+        }
       }
     }
   }
