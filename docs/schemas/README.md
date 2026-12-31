@@ -89,3 +89,11 @@ Applied on branch `ticket/M1-T08-schema-fixes` after the read-only review of the
 - **W3 (Substring placeholder detection):** `data/schema_validator.py` rejects placeholder tokens (`TBD`, `TODO`, `FIXME`, `N/A`, `placeholder`, `pending_nuclear_engineer_review`) even when embedded as substrings (e.g. `"Solver TBD"`).
 - **W4 (Deferred depletion unit note):** `burnup_steps[].power_w` in `design.schema.json` and `result_summary.schema.json` is currently expressed in watts (W), whereas Spec Section 2.1 uses MWt for reactor thermal power. Depletion is deferred to Later; align this unit when depletion execution ships.
 - **Job folder listing builder:** `build_job_folder_listing(job_dir)` in `data/schema_validator.py` constructs the `job_folder.schema.json` manifest and returns any unexpected extra files or directories.
+
+## M5-T16 Containment and internals sub-part records
+
+- Optional `hierarchy.plant_subparts` holds user-created containment and vessel-internals records. The slot is outside the core lattice and outside `hierarchy.radial_layers` and `radial_stack`.
+- Plant records use generic `kind` values plus a required `plant_role` label. Core `hierarchy.sub_parts` kinds are unchanged.
+- New plant shapes are `sphere`, `dome`, `lightbulb`, `torus`, and `box`. Existing circular, annular, square, plate, and hexagonal shapes remain available on plant records.
+- Every present plant dimension is a cited object with a source. The literal `source to be identified` is accepted, and the numeric value then stays absent. Bare numbers are rejected. Missing keys stay absent. No default dimensions exist.
+- Design `schema_version` stays `1.0.0` because the new slot is optional. `additionalProperties` remains false. See `docs/M5_T16_Containment_Subpart_Schema.md`.

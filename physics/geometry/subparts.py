@@ -2,6 +2,11 @@
 
 Every sub-part is created by the user in their design file. Zero built-in,
 pre-defined, or template sub-parts exist anywhere in this module.
+
+Containment and vessel-internals records are not stored in hierarchy.sub_parts.
+They live in hierarchy.plant_subparts and are loaded by
+physics.geometry.plant_subparts. SubPartLibrary continues to read only
+hierarchy.sub_parts, so core OpenMC geometry export is unchanged.
 """
 
 from __future__ import annotations

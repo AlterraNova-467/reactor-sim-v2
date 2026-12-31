@@ -341,6 +341,43 @@ def test_schemas_design_accepts_m5_t29_reconciled_builder_fields() -> None:
     assert_valid("design.schema.json", doc)
 
 
+def test_schemas_design_accepts_m5_t16_optional_plant_subparts() -> None:
+    doc = design_fixture()
+    doc["hierarchy"]["plant_subparts"] = [
+        {
+            "component_id": "user-containment-shell",
+            "name": "Schema-test structural fixture plant sub-part",
+            "kind": "containment_shell",
+            "plant_role": "drywell",
+            "shape": "sphere",
+            "geometry": {
+                "radius_cm": {
+                    "value": 2.0,
+                    "source": {
+                        "document": "schema-test structural fixture (no plant claim)",
+                        "identifier": "schema-test-structural-fixture",
+                        "table_or_figure": "schema-test structural fixture",
+                        "page": "schema-test structural fixture",
+                    },
+                }
+            },
+            "origin": "user_defined",
+        }
+    ]
+    assert_valid("design.schema.json", doc)
+    unknown = copy.deepcopy(doc)
+    unknown["hierarchy"]["plant_subparts"][0]["template_id"] = "starter"
+    assert_invalid("design.schema.json", unknown)
+    bare = copy.deepcopy(doc)
+    bare["hierarchy"]["plant_subparts"][0]["geometry"]["radius_cm"] = 2.0
+    assert_invalid("design.schema.json", bare)
+    unidentified = copy.deepcopy(doc)
+    unidentified["hierarchy"]["plant_subparts"][0]["geometry"]["radius_cm"] = {
+        "source": "source to be identified"
+    }
+    assert_valid("design.schema.json", unidentified)
+
+
 def test_schemas_design_future_slots_accept_real_values_only() -> None:
     doc = design_fixture()
     doc["depletion"] = {"enabled": False}

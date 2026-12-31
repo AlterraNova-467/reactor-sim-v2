@@ -290,6 +290,13 @@
             }
           },
           "additionalProperties": false
+        },
+        "plant_subparts": {
+          "type": "array",
+          "description": "Optional user-created containment and vessel-internals records (M5-T16). Stored outside the core lattice and outside hierarchy.radial_layers and radial_stack. Absent on existing designs. No templates or default dimensions.",
+          "items": {
+            "$ref": "#/$defs/plant_subpart"
+          }
         }
       },
       "additionalProperties": false
@@ -1729,6 +1736,314 @@
         "pattern": "^\\s*([Tt][Bb][Dd]|[Pp][Ll][Aa][Cc][Ee][Hh][Oo][Ll][Dd][Ee][Rr]|[Tt][Oo][Dd][Oo]|[Ff][Ii][Xx][Mm][Ee]|[Nn]/[Aa]|[Pp][Ee][Nn][Dd][Ii][Nn][Gg]_[Nn][Uu][Cc][Ll][Ee][Aa][Rr]_[Ee][Nn][Gg][Ii][Nn][Ee][Ee][Rr]_[Rr][Ee][Vv][Ii][Ee][Ww])\\s*$"
       },
       "description": "Rejects placeholder tokens (TBD, placeholder, TODO, FIXME, N/A, pending_nuclear_engineer_review), ignoring case and surrounding whitespace (Section 0.2)."
+    },
+    "source_to_be_identified": {
+      "const": "source to be identified",
+      "description": "Literal used when a dimension source has not been identified. The numeric value must stay absent."
+    },
+    "dimension_source_object": {
+      "type": "object",
+      "description": "Per-value source for a plant-subpart dimension. document and identifier are required when the source is identified. table_or_figure and page are recorded when the opened source supplies them.",
+      "required": [
+        "document",
+        "identifier"
+      ],
+      "properties": {
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ADAMS accession or other public identifier."
+        },
+        "table_or_figure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "dimension_source": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/source_to_be_identified"
+        },
+        {
+          "$ref": "#/$defs/dimension_source_object"
+        }
+      ]
+    },
+    "cited_dimension": {
+      "type": "object",
+      "description": "A plant-subpart length in cm. A bare number is rejected. When source is an object, value is required. When source is the literal source to be identified, value must be absent.",
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "source": {
+          "$ref": "#/$defs/dimension_source"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "const": "source to be identified"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "object"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    "cited_signed_dimension": {
+      "type": "object",
+      "description": "A plant-subpart placement coordinate or angle. Zero and negative values are allowed. Source rules match cited_dimension.",
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "source": {
+          "$ref": "#/$defs/dimension_source"
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "const": "source to be identified"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "object"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    "plant_geometry": {
+      "type": "object",
+      "description": "Cited plant-subpart dimensions in cm. Every present field is a cited dimension object. Missing keys stay absent. No default dimensions.",
+      "properties": {
+        "radius_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "outer_radius_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "inner_radius_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "sphere_radius_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "cap_height_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "cylinder_radius_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "cylinder_height_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "major_radius_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "minor_radius_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "length_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "width_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "height_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "thickness_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "flat_to_flat_cm": {
+          "$ref": "#/$defs/cited_dimension"
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "plant_placement": {
+      "type": "object",
+      "description": "Optional placement of a plant sub-part in plant coordinates (cm, degrees). Not a core-lattice or radial-stack coordinate.",
+      "properties": {
+        "x_cm": {
+          "$ref": "#/$defs/cited_signed_dimension"
+        },
+        "y_cm": {
+          "$ref": "#/$defs/cited_signed_dimension"
+        },
+        "z_cm": {
+          "$ref": "#/$defs/cited_signed_dimension"
+        },
+        "rotation_deg": {
+          "$ref": "#/$defs/cited_signed_dimension"
+        }
+      },
+      "additionalProperties": false
+    },
+    "plant_subpart": {
+      "type": "object",
+      "description": "A user-created containment or vessel-internals record. Generic kind plus plant_role label. Not a template and not a core sub-part.",
+      "required": [
+        "component_id",
+        "name",
+        "kind",
+        "plant_role",
+        "shape"
+      ],
+      "properties": {
+        "component_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "containment_shell",
+            "suppression_pool",
+            "pool",
+            "building",
+            "jet_pump",
+            "steam_separator",
+            "steam_dryer",
+            "circulation_loop",
+            "circulation_pump",
+            "steam_generator_internals",
+            "distribution_header"
+          ]
+        },
+        "plant_role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "User-entered plant-specific role label, for example drywell, irwst, or rbmk_pressure_suppression_pool. Not a template identifier."
+        },
+        "shape": {
+          "type": "string",
+          "enum": [
+            "circular",
+            "annular",
+            "square",
+            "plate",
+            "hexagonal",
+            "sphere",
+            "dome",
+            "lightbulb",
+            "torus",
+            "box"
+          ]
+        },
+        "geometry": {
+          "$ref": "#/$defs/plant_geometry"
+        },
+        "placement": {
+          "$ref": "#/$defs/plant_placement"
+        },
+        "material_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          }
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Provenance marker that the record was created by the user (Section 0.9)."
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

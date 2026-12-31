@@ -28,6 +28,7 @@ from physics.geometry import (
     shape_from_dict,
     validate_positive_geometry_params,
 )
+from physics.geometry.shapes import BoxShape, DomeShape, LightbulbShape, SphereShape, TorusShape
 
 
 def test_subpart_library_starts_empty_no_templates() -> None:
@@ -134,3 +135,41 @@ def test_subpart_hierarchy_roundtrip_and_cycle_detection() -> None:
     b = SubPart("b", "B", SubPartKind.PIN, shape_from_dict("circular", {"outer_radius_cm": 0.5}), children=("a",))
     cycle_errs = SubPartLibrary([a, b]).validate_hierarchy()
     assert any("Circular" in e for e in cycle_errs)
+
+
+def test_m5_t16_containment_shapes_volume_and_area_closed_form() -> None:
+    sphere = SphereShape(radius_cm=2.0)
+    assert sphere.volume_cm3() == pytest.approx((4.0 / 3.0) * math.pi * 8.0)
+    assert sphere.surface_area_cm2() == pytest.approx(16.0 * math.pi)
+    assert isinstance(sphere.build_openmc_region(), openmc.Region)
+
+    dome = DomeShape(sphere_radius_cm=3.0, cap_height_cm=1.0)
+    assert dome.volume_cm3() == pytest.approx((1.0 / 3.0) * math.pi * 1.0 * (9.0 - 1.0))
+    assert dome.surface_area_cm2() == pytest.approx(2.0 * math.pi * 3.0 * 1.0)
+    assert isinstance(dome.build_openmc_region(), openmc.Region)
+
+    lightbulb = LightbulbShape(
+        sphere_radius_cm=4.0,
+        cylinder_radius_cm=2.0,
+        cylinder_height_cm=5.0,
+    )
+    join = math.sqrt(16.0 - 4.0)
+    cap_height = 4.0 - join
+    expected_volume = (
+        (4.0 / 3.0) * math.pi * 64.0
+        + math.pi * 4.0 * 5.0
+        - (1.0 / 3.0) * math.pi * cap_height**2 * (12.0 - cap_height)
+    )
+    assert lightbulb.volume_cm3() == pytest.approx(expected_volume)
+    assert isinstance(lightbulb.build_openmc_region(), openmc.Region)
+
+    torus = TorusShape(major_radius_cm=5.0, minor_radius_cm=1.0)
+    assert torus.volume_cm3() == pytest.approx(2.0 * math.pi**2 * 5.0)
+    assert torus.surface_area_cm2() == pytest.approx(4.0 * math.pi**2 * 5.0)
+    assert isinstance(torus.build_openmc_region(), openmc.Region)
+
+    box = BoxShape(length_cm=2.0, width_cm=3.0, height_cm=4.0)
+    assert box.volume_cm3() == pytest.approx(24.0)
+    assert box.surface_area_cm2() == pytest.approx(2.0 * (6.0 + 8.0 + 12.0))
+    assert isinstance(box.build_openmc_region(), openmc.Region)
+    assert shape_from_dict("sphere", {"radius_cm": 2.0}).shape_kind == "sphere"
