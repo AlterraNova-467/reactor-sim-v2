@@ -60,6 +60,8 @@ function startVite() {
       cwd: frontendRoot,
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
+      // Windows cannot spawn .cmd shims (vite.cmd / npm / npx) without a shell.
+      shell: process.platform === "win32",
     },
   );
   child.stdout.on("data", (chunk) => process.stdout.write(chunk));

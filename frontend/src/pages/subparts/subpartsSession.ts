@@ -49,6 +49,19 @@ export function getSubpartsSession(): SubpartsSessionState {
   return state;
 }
 
+/** Read-only copy of the Step 8 sub-parts for later workspace pages. */
+export function listSubparts(): SubpartRecord[] {
+  return state.parts.map((part) => ({
+    ...part,
+    geometry: { ...part.geometry },
+  }));
+}
+
+/** Read-only design name from the Step 8 session. Empty string if unset. */
+export function readDesignName(): string {
+  return state.designName;
+}
+
 export function subscribeSubpartsSession(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
