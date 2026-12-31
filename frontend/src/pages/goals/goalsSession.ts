@@ -26,10 +26,6 @@ export interface GoalsSessionState {
   goals: GoalDraft[];
 }
 
-const EMPTY_STATE: GoalsSessionState = {
-  goals: [],
-};
-
 let state: GoalsSessionState = { goals: [] };
 const listeners = new Set<() => void>();
 

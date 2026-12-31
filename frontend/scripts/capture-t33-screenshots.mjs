@@ -61,6 +61,7 @@ const states = [
       '[data-testid="goals-picker-net_electric_output"]',
       '[data-testid="goals-picker-vessel_outer_diameter"]',
       '[data-testid="goals-picker-core_active_height"]',
+      '[data-testid="goals-add"]',
     ],
   },
 ];

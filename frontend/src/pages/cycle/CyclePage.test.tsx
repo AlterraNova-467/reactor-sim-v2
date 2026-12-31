@@ -160,8 +160,11 @@ describe("Step 3B Thermodynamic Cycle + HX Count", () => {
       "Working fluid, pressures, and sizing are configured in Plant PFD."
     );
     await userEvent.click(screen.getByTestId("cycle-continue"));
-    expect(screen.getByTestId("route-placeholder").getAttribute("data-route-path")).toBe(
-      "/goals"
+    expect(screen.getByTestId("goals-page").getAttribute("data-route-id")).toBe(
+      "goals"
+    );
+    expect(screen.getByTestId("goals-page").getAttribute("data-built")).toBe(
+      "true"
     );
   });
 });

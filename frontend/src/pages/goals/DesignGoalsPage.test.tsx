@@ -108,7 +108,7 @@ describe("Step 5 Design Goals", () => {
     expect(breeding.getAttribute("data-locked")).toBe("true");
     expect(waste.getAttribute("data-locked")).toBe("true");
     expect(breeding.textContent).toContain("Breeding / Conversion Ratio");
-    expect(screen.getByText("Post-v2.0")).toBeTruthy();
+    expect(screen.getAllByText("Post-v2.0").length).toBeGreaterThan(0);
     await userEvent.click(breeding);
     await userEvent.click(waste);
     expect(getGoalsSession().goals).toEqual([]);
@@ -220,7 +220,6 @@ describe("Step 5 Design Goals", () => {
     );
     expect(evaluateGoalWithoutRun("minimum_dnbr").value).toBeNull();
 
-    await userEvent.click(screen.getByTestId("goals-add"));
     expect(
       screen.getByTestId("goals-picker-minimum_dnbr").getAttribute("data-added")
     ).toBe("true");
