@@ -243,7 +243,7 @@ pub fn detect_cancelled(run: &LocatedRun, events: &[WorkerEvent]) -> bool {
     })
 }
 
-fn cancelled_error(run_id: &str, what: &str) -> FeedbackError {
+pub(crate) fn cancelled_error(run_id: &str, what: &str) -> FeedbackError {
     FeedbackError::Cancelled(format!(
         "run {} was cancelled; partial {} were discarded and are not returned",
         run_id, what
@@ -303,13 +303,13 @@ pub struct RunProgress {
     pub last_event_ts_utc: Option<String>,
 }
 
-fn status_label(status: Option<RunLifecycleState>) -> Option<String> {
+pub(crate) fn status_label(status: Option<RunLifecycleState>) -> Option<String> {
     status
         .and_then(|s| serde_json::to_value(s).ok())
         .and_then(|v| v.as_str().map(|s| s.to_string()))
 }
 
-fn infer_status_from_events(events: &[WorkerEvent], cancelled: bool) -> String {
+pub(crate) fn infer_status_from_events(events: &[WorkerEvent], cancelled: bool) -> String {
     if cancelled {
         return "cancelled".to_string();
     }

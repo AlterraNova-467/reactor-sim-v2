@@ -233,6 +233,34 @@ pub async fn get_run_plot_data(
 }
 
 // ---------------------------------------------------------------------------
+// M5-T41: 3D result field list and field data (same payloads as the localhost
+// API). Cancelled runs return the same JSON error string as result/plot IPC.
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub async fn get_run_fields(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+) -> Result<serde_json::Value, String> {
+    require_valid_run_id(&run_id)?;
+    crate::api::run_field_list_payload(&state, &run_id)
+        .await
+        .map_err(|e| e.to_ipc_string(&run_id))
+}
+
+#[tauri::command]
+pub async fn get_run_field(
+    state: tauri::State<'_, AppState>,
+    run_id: String,
+    field_id: String,
+) -> Result<serde_json::Value, String> {
+    require_valid_run_id(&run_id)?;
+    crate::api::run_field_data_payload(&state, &run_id, &field_id)
+        .await
+        .map_err(|e| e.to_ipc_string(&run_id))
+}
+
+// ---------------------------------------------------------------------------
 // M5-T02: Design Library, content hash, dirty-state, and pre-run disk space.
 // ---------------------------------------------------------------------------
 
