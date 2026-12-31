@@ -37,11 +37,12 @@ describe("shell router", () => {
     expect(matchRoute("/library")?.title).toBe("Design Library");
   });
 
-  it("renders a marked placeholder for the start route", () => {
+  it("renders the built Start Menu and keeps the shared status bar rule", () => {
     render(<App autoProbe={false} initialPath="/start" />);
-    const placeholder = screen.getByTestId("route-placeholder");
-    expect(placeholder.getAttribute("data-built")).toBe("false");
-    expect(placeholder.textContent).toContain("This screen is not yet built.");
+    const start = screen.getByTestId("start-page");
+    expect(start.getAttribute("data-built")).toBe("true");
+    expect(screen.getByTestId("new-design")).toBeTruthy();
+    expect(screen.getByTestId("open-library")).toBeTruthy();
     expect(screen.getByTestId("status-bar").textContent).toBe(
       "Runs on this device"
     );

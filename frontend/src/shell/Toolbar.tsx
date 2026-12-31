@@ -15,6 +15,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
   const { prefs, setMuted, setVolume } = useAudioPreferences();
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const searchButtonRef = useRef<HTMLButtonElement | null>(null);
   const back = previousRoute(path);
@@ -47,7 +49,23 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
     >
       <div className="rs-toolbar-group">
         <Button
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => {
+            setMenuOpen(false);
+            setInfoOpen(false);
+            setSettingsOpen((open) => !open);
+          }}
+          aria-expanded={settingsOpen}
+          aria-haspopup="true"
+          data-testid="settings-button"
+        >
+          Settings
+        </Button>
+        <Button
+          onClick={() => {
+            setSettingsOpen(false);
+            setInfoOpen(false);
+            setMenuOpen((open) => !open);
+          }}
           aria-expanded={menuOpen}
           aria-haspopup="true"
         >
@@ -172,10 +190,63 @@ export const Toolbar: React.FC<ToolbarProps> = ({ layout }) => {
         ) : null}
       </div>
 
+      <Button
+        onClick={() => {
+          setSettingsOpen(false);
+          setMenuOpen(false);
+          setInfoOpen((open) => !open);
+        }}
+        aria-expanded={infoOpen}
+        aria-haspopup="true"
+        data-testid="info-button"
+      >
+        Info
+      </Button>
+
+      {settingsOpen ? (
+        <div
+          className="rs-menu-popover rs-settings-popover"
+          data-testid="settings-popover"
+          role="dialog"
+          aria-label="Settings"
+        >
+          <label className="rs-audio-label">
+            <input
+              type="checkbox"
+              checked={prefs.muted}
+              onChange={(event) => setMuted(event.target.checked)}
+              data-testid="settings-mute"
+            />
+            Mute UI audio
+          </label>
+          <label className="rs-audio-label">
+            Volume
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={prefs.volume}
+              onChange={(event) => setVolume(Number(event.target.value))}
+              data-testid="settings-volume"
+              aria-label="UI audio volume"
+            />
+          </label>
+        </div>
+      ) : null}
+
       {menuOpen ? (
         <div className="rs-menu-popover" data-testid="menu-popover" role="menu">
           <p>Shared shell commands. Screen menus are not yet built.</p>
         </div>
+      ) : null}
+
+      {infoOpen ? (
+        <div
+          className="rs-menu-popover rs-info-popover"
+          data-testid="info-popover"
+          role="menu"
+        />
       ) : null}
     </div>
   );

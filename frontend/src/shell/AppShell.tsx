@@ -4,10 +4,9 @@ import type { StartupProgress } from "../backendClient";
 import { TitleBar } from "./TitleBar";
 import { Toolbar } from "./Toolbar";
 import { StatusBar } from "./StatusBar";
-import { PlaceholderRoute } from "./PlaceholderRoute";
 import { WorkspaceFrame } from "./WorkspaceFrame";
 import { layoutForWidth } from "./responsive";
-import { useRouter } from "./router";
+import { SetupRouteView, useRouter } from "./router";
 import { useViewportWidth } from "./useViewportWidth";
 import { matchRoute } from "./routes";
 
@@ -68,10 +67,14 @@ export const AppShell: React.FC<AppShellProps> = ({
             layout={layout}
             viewportReady={workspaceVisible}
           />
+        ) : active?.id === "start" ? (
+          <div className="rs-setup-host rs-start-host">
+            <SetupRouteView route={active} />
+          </div>
         ) : (
           <div className="rs-setup-host">
             <div className="rs-setup-slab rs-p4">
-              {active ? <PlaceholderRoute route={active} /> : null}
+              {active ? <SetupRouteView route={active} /> : null}
             </div>
           </div>
         )}

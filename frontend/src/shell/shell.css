@@ -139,6 +139,19 @@
   box-shadow: 6px 6px 0 0 var(--rs-underplate);
 }
 
+.rs-settings-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rs-info-popover {
+  left: auto;
+  right: 8px;
+  min-width: 160px;
+  min-height: 28px;
+}
+
 .rs-shell-main {
   flex: 1;
   min-width: 0;

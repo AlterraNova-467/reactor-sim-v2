@@ -1,0 +1,213 @@
+.rs-setup-slab:has(.rs-purpose-page),
+.rs-setup-slab:has(.rs-multipurpose-page) {
+  min-height: calc(100vh - 28px - 34px - 22px - 54px);
+  display: flex;
+  flex-direction: column;
+}
+
+.rs-purpose-page,
+.rs-multipurpose-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 420px;
+  padding: 10px;
+  gap: 8px;
+}
+
+.rs-purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  gap: 8px;
+  flex: 1;
+}
+
+.rs-purpose-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 168px;
+  padding: 12px;
+  border: 1px solid #9da5b0;
+  background: linear-gradient(180deg, #f4f6f9 0%, #dce1e7 100%);
+  color: #14181d;
+  box-shadow: inset 1px 1px 0 #fcfdff, 4px 4px 0 0 #7a899b;
+  cursor: pointer;
+  font-family: var(--rs-font-ui);
+  font-size: var(--rs-font-size);
+  transition: transform var(--rs-motion), box-shadow var(--rs-motion),
+    background var(--rs-motion), border-color var(--rs-motion),
+    color var(--rs-motion);
+}
+
+.rs-purpose-tile:not(.is-future):hover {
+  background: linear-gradient(180deg, #23588e 0%, #163c63 100%);
+  border-color: #102e4e;
+  color: #ffffff;
+  transform: translate(-3px, -3px);
+  box-shadow:
+    7.7px 9px 6px rgba(14, 28, 46, 0.65),
+    inset 0 1px 0 #528ac2,
+    inset 1px 0 0 #4076ae;
+}
+
+.rs-purpose-tile:not(.is-future):active {
+  background: linear-gradient(155deg, #0e2640 0%, #133252 100%);
+  border-color: #0b1e32;
+  color: #e6f0fa;
+  transform: translate(1.5px, 2px) scale(0.986);
+}
+
+.rs-purpose-tile:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+
+.rs-purpose-tile.is-future {
+  background: linear-gradient(180deg, #e6eaef, #e6eaef);
+  color: var(--rs-future);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.rs-purpose-tile-label {
+  font-weight: 600;
+}
+
+.rs-purpose-tile-desc {
+  display: none;
+  font-size: var(--rs-font-size-tight);
+  color: inherit;
+}
+
+.rs-purpose-tile:not(.is-future):hover .rs-purpose-tile-desc,
+.rs-purpose-tile:not(.is-future):focus-visible .rs-purpose-tile-desc {
+  display: block;
+}
+
+.rs-purpose-future-tag {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: var(--rs-font-size-tight);
+  color: var(--rs-future);
+}
+
+.rs-purpose-icon {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  color: currentColor;
+}
+
+.rs-purpose-icon svg {
+  width: 48px;
+  height: 48px;
+  display: block;
+  color: inherit;
+}
+
+.rs-purpose-tile.is-future .rs-purpose-icon {
+  opacity: 0.7;
+}
+
+.rs-modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--rs-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 24, 29, 0.35);
+}
+
+.rs-modal {
+  width: min(520px, calc(100% - 48px));
+  padding: 0;
+}
+
+.rs-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--rs-titlebar);
+  color: #ffffff;
+}
+
+.rs-modal-header h2 {
+  margin: 0;
+  font-size: var(--rs-font-size);
+  font-weight: 600;
+}
+
+.rs-modal-close {
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.rs-modal-lead,
+.rs-modal-note {
+  margin: 8px;
+  font-size: var(--rs-font-size);
+}
+
+.rs-modal-note {
+  color: var(--rs-text-muted);
+  font-size: var(--rs-font-size-tight);
+}
+
+.rs-modal-well {
+  margin: 0 8px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rs-mission-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #9da5b0;
+  background: linear-gradient(180deg, #f4f6f9 0%, #dce1e7 100%);
+  cursor: pointer;
+}
+
+.rs-mission-row.is-disabled {
+  color: var(--rs-future);
+  cursor: not-allowed;
+}
+
+.rs-mission-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.rs-mission-label {
+  font-weight: 600;
+  font-size: var(--rs-font-size);
+}
+
+.rs-mission-desc {
+  font-size: var(--rs-font-size-tight);
+  color: var(--rs-text-muted);
+}
+
+.rs-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px;
+}

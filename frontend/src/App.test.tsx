@@ -8,7 +8,8 @@ describe("Reactor Sim v2 frontend shell", () => {
     const html = renderToStaticMarkup(<App autoProbe={false} />);
     expect(html).toContain("startup-overlay");
     expect(html).toContain("Reactor Sim v2");
-    expect(html).toContain("No reactor design loaded");
+    expect(html).toContain("New Design");
+    expect(html).toContain("Open Library");
   });
 
   it("hides startup overlay and displays ready status once backend health succeeds", () => {
