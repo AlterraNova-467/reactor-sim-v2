@@ -4,7 +4,7 @@ import type { ArchetypeId } from "./archetypeCatalog";
 const STROKE = "#3d4a58";
 const STROKE_SOFT = "#6a7684";
 const FILL = "#f8fafc";
-const HATCH = "#8b97a4";
+const HATCH = "#5f6d7b";
 const GRID = "#e4e9ef";
 
 function DraftingFrame({
@@ -45,16 +45,25 @@ function DraftingFrame({
   );
 }
 
-function HatchPattern({ id }: { id: string }): React.ReactElement {
+function HatchPattern({
+  id,
+  cross,
+}: {
+  id: string;
+  cross?: boolean;
+}): React.ReactElement {
   return (
     <pattern
       id={id}
       patternUnits="userSpaceOnUse"
-      width="5"
-      height="5"
+      width="3.4"
+      height="3.4"
       patternTransform="rotate(38)"
     >
-      <line x1="0" y1="0" x2="0" y2="5" stroke={HATCH} strokeWidth="0.7" />
+      <line x1="0" y1="0" x2="0" y2="3.4" stroke={HATCH} strokeWidth="0.85" />
+      {cross ? (
+        <line x1="0" y1="0" x2="3.4" y2="0" stroke={HATCH} strokeWidth="0.85" />
+      ) : null}
     </pattern>
   );
 }
@@ -98,7 +107,7 @@ function Pin({
 function SquarePinLatticeArt(): React.ReactElement {
   const cols = 10;
   const rows = 10;
-  const pitch = 16.2;
+  const pitch = 16.6;
   const originX = 206 - ((cols - 1) * pitch) / 2;
   const originY = 109.5 - ((rows - 1) * pitch) / 2;
   const guide = new Set(["3,6", "6,3"]);
@@ -136,10 +145,10 @@ function SquarePinLatticeArt(): React.ReactElement {
             key={key}
             cx={cx}
             cy={cy}
-            r={11.4}
+            r={12.2}
             fill={FILL}
             stroke={STROKE}
-            strokeWidth="1.6"
+            strokeWidth="1.7"
           />
         );
         continue;
@@ -149,7 +158,7 @@ function SquarePinLatticeArt(): React.ReactElement {
           key={key}
           cx={cx}
           cy={cy}
-          r={5.3}
+          r={5.5}
           instrument={instrument.has(key)}
         />
       );
@@ -158,21 +167,21 @@ function SquarePinLatticeArt(): React.ReactElement {
   return (
     <DraftingFrame>
       <rect
-        x="118"
-        y="18"
-        width="176"
-        height="183"
-        rx="10"
+        x="112"
+        y="14"
+        width="188"
+        height="191"
+        rx="12"
         fill={FILL}
         stroke={STROKE}
         strokeWidth="1.6"
       />
       <rect
-        x="124"
-        y="24"
-        width="164"
-        height="171"
-        rx="7"
+        x="118"
+        y="20"
+        width="176"
+        height="179"
+        rx="8"
         fill="none"
         stroke={STROKE}
         strokeWidth="1.1"
@@ -215,9 +224,9 @@ function insidePointyHex(
 function HexagonalPinLatticeArt(): React.ReactElement {
   const clipId = "rs-arch-clip-hex-pin";
   const pins: React.ReactElement[] = [];
-  const pitch = 12.2;
+  const pitch = 11.4;
   const rowPitch = pitch * Math.sqrt(3) * 0.5;
-  const rows = 13;
+  const rows = 15;
   const instrument = new Set([
     "0,0",
     "2,1",
@@ -233,19 +242,23 @@ function HexagonalPinLatticeArt(): React.ReactElement {
     "10,1",
     "10,-1",
     "12,0",
+    "14,0",
     "3,0",
     "9,0",
+    "11,0",
     "6,1",
     "6,-1",
+    "7,2",
+    "7,-2",
   ]);
   for (let row = 0; row < rows; row += 1) {
-    const q = row - 6;
-    const cols = 13 - Math.abs(q);
+    const q = row - 7;
+    const cols = 15 - Math.abs(q);
     for (let col = 0; col < cols; col += 1) {
       const r = col - (cols - 1) / 2;
       const cx = 206 + r * pitch;
       const cy = 109.5 + q * rowPitch;
-      if (!insidePointyHex(cx, cy, 206, 109.5, 78)) {
+      if (!insidePointyHex(cx, cy, 206, 109.5, 86)) {
         continue;
       }
       pins.push(
@@ -253,7 +266,7 @@ function HexagonalPinLatticeArt(): React.ReactElement {
           key={row + "-" + col}
           cx={cx}
           cy={cy}
-          r={3.9}
+          r={3.7}
           instrument={instrument.has(row + "," + Math.round(r))}
         />
       );
@@ -263,17 +276,17 @@ function HexagonalPinLatticeArt(): React.ReactElement {
     <DraftingFrame>
       <defs>
         <clipPath id={clipId}>
-          <polygon points={hexPoints(206, 109.5, 80, true)} />
+          <polygon points={hexPoints(206, 109.5, 88, true)} />
         </clipPath>
       </defs>
       <polygon
-        points={hexPoints(206, 109.5, 92, true)}
+        points={hexPoints(206, 109.5, 100, true)}
         fill={FILL}
         stroke={STROKE}
         strokeWidth="1.6"
       />
       <polygon
-        points={hexPoints(206, 109.5, 86, true)}
+        points={hexPoints(206, 109.5, 94, true)}
         fill="none"
         stroke={STROKE}
         strokeWidth="1.1"
@@ -319,7 +332,7 @@ function packedChannelCircles(
 
 function SquarePrismaticBlockArt(): React.ReactElement {
   const hatchId = "rs-arch-hatch-square-prismatic";
-  const size = 168;
+  const size = 186;
   const originX = (412 - size) / 2;
   const originY = (219 - size) / 2;
   const cell = size / 3;
@@ -347,7 +360,7 @@ function SquarePrismaticBlockArt(): React.ReactElement {
               <circle
                 cx={cx}
                 cy={cy}
-                r={16}
+                r={18}
                 fill={FILL}
                 stroke={STROKE}
                 strokeWidth="1.2"
@@ -355,7 +368,7 @@ function SquarePrismaticBlockArt(): React.ReactElement {
               <circle
                 cx={cx}
                 cy={cy}
-                r={11}
+                r={12.5}
                 fill="none"
                 stroke={STROKE}
                 strokeWidth="1"
@@ -363,24 +376,24 @@ function SquarePrismaticBlockArt(): React.ReactElement {
               <circle
                 cx={cx}
                 cy={cy}
-                r={5}
+                r={5.5}
                 fill="none"
                 stroke={STROKE}
                 strokeWidth="1"
               />
               <line
-                x1={cx - 5}
+                x1={cx - 5.5}
                 y1={cy}
-                x2={cx + 5}
+                x2={cx + 5.5}
                 y2={cy}
                 stroke={STROKE}
                 strokeWidth="0.9"
               />
               <line
                 x1={cx}
-                y1={cy - 5}
+                y1={cy - 5.5}
                 x2={cx}
-                y2={cy + 5}
+                y2={cy + 5.5}
                 stroke={STROKE}
                 strokeWidth="0.9"
               />
@@ -390,7 +403,7 @@ function SquarePrismaticBlockArt(): React.ReactElement {
               <circle
                 cx={cx}
                 cy={cy}
-                r={18}
+                r={20}
                 fill={FILL}
                 stroke={STROKE}
                 strokeWidth="1.2"
@@ -398,12 +411,12 @@ function SquarePrismaticBlockArt(): React.ReactElement {
               <circle
                 cx={cx}
                 cy={cy}
-                r={15}
+                r={16.5}
                 fill={FILL}
                 stroke={STROKE}
                 strokeWidth="0.8"
               />
-              {packedChannelCircles(cx, cy, 15)}
+              {packedChannelCircles(cx, cy, 16.5)}
             </g>
           )}
         </g>
@@ -429,20 +442,34 @@ function SquarePrismaticBlockArt(): React.ReactElement {
   );
 }
 
+function insideFlatHex(
+  x: number,
+  y: number,
+  cx: number,
+  cy: number,
+  radius: number
+): boolean {
+  const dx = Math.abs(x - cx);
+  const dy = Math.abs(y - cy);
+  const halfHeight = (radius * Math.sqrt(3)) / 2;
+  if (dx > radius || dy > halfHeight) {
+    return false;
+  }
+  return dx <= radius - dy / Math.sqrt(3);
+}
+
 function HexagonalPrismaticBlockArt(): React.ReactElement {
   const hatchId = "rs-arch-hatch-hex-prismatic";
   const clipId = "rs-arch-clip-hex-prismatic";
   const bores: React.ReactElement[] = [];
-  const pitchX = 22;
-  const pitchY = 19;
+  const pitch = 16.4;
+  const rowPitch = pitch * Math.sqrt(3) * 0.5;
   let index = 0;
-  for (let row = -4; row <= 4; row += 1) {
-    for (let col = -5; col <= 5; col += 1) {
-      const cx = 206 + col * pitchX + (row % 2 === 0 ? 0 : pitchX / 2);
-      const cy = 109.5 + row * pitchY;
-      const dx = Math.abs(cx - 206);
-      const dy = Math.abs(cy - 109.5);
-      if (dx / 78 + dy / 90 > 0.92) {
+  for (let row = -6; row <= 6; row += 1) {
+    for (let col = -7; col <= 7; col += 1) {
+      const cx = 206 + col * pitch + (row % 2 === 0 ? 0 : pitch / 2);
+      const cy = 109.5 + row * rowPitch;
+      if (!insideFlatHex(cx, cy, 206, 109.5, 86)) {
         continue;
       }
       const large = (row + col) % 2 === 0;
@@ -452,18 +479,26 @@ function HexagonalPrismaticBlockArt(): React.ReactElement {
             <circle
               cx={cx}
               cy={cy}
-              r={9}
+              r={8.4}
               fill={FILL}
               stroke={STROKE}
-              strokeWidth="1.1"
+              strokeWidth="1.15"
             />
             <circle
               cx={cx}
               cy={cy}
-              r={5}
+              r={5.2}
               fill="none"
               stroke={STROKE}
-              strokeWidth="0.9"
+              strokeWidth="0.95"
+            />
+            <circle
+              cx={cx}
+              cy={cy}
+              r={2.2}
+              fill="none"
+              stroke={STROKE}
+              strokeWidth="0.85"
             />
           </g>
         );
@@ -474,10 +509,10 @@ function HexagonalPrismaticBlockArt(): React.ReactElement {
           key={index}
           cx={cx}
           cy={cy}
-          r={large ? 5.2 : 2.6}
+          r={large ? 5.1 : 2.5}
           fill={FILL}
           stroke={STROKE}
-          strokeWidth="0.9"
+          strokeWidth="0.95"
         />
       );
       index += 1;
@@ -488,11 +523,11 @@ function HexagonalPrismaticBlockArt(): React.ReactElement {
       <defs>
         <HatchPattern id={hatchId} />
         <clipPath id={clipId}>
-          <polygon points={hexPoints(206, 109.5, 92, false)} />
+          <polygon points={hexPoints(206, 109.5, 96, false)} />
         </clipPath>
       </defs>
       <polygon
-        points={hexPoints(206, 109.5, 92, false)}
+        points={hexPoints(206, 109.5, 100, false)}
         fill={"url(#" + hatchId + ")"}
         stroke={STROKE}
         strokeWidth="1.6"
@@ -503,54 +538,56 @@ function HexagonalPrismaticBlockArt(): React.ReactElement {
 }
 
 const PEBBLES: Array<{ x: number; y: number; r: number; hatch: boolean }> = [
-  { x: 176, y: 52, r: 10, hatch: true },
-  { x: 198, y: 48, r: 11, hatch: true },
-  { x: 222, y: 50, r: 10, hatch: true },
-  { x: 244, y: 58, r: 9, hatch: false },
-  { x: 160, y: 68, r: 10, hatch: true },
-  { x: 182, y: 70, r: 12, hatch: true },
-  { x: 206, y: 68, r: 11, hatch: true },
-  { x: 230, y: 70, r: 12, hatch: true },
-  { x: 252, y: 74, r: 10, hatch: true },
-  { x: 148, y: 86, r: 9, hatch: true },
-  { x: 168, y: 90, r: 11, hatch: true },
-  { x: 192, y: 90, r: 12, hatch: true },
-  { x: 216, y: 90, r: 11, hatch: true },
-  { x: 240, y: 90, r: 12, hatch: true },
-  { x: 262, y: 92, r: 9, hatch: true },
-  { x: 142, y: 108, r: 9, hatch: false },
-  { x: 162, y: 110, r: 11, hatch: true },
-  { x: 186, y: 110, r: 12, hatch: true },
-  { x: 210, y: 110, r: 11, hatch: true },
-  { x: 234, y: 110, r: 12, hatch: true },
-  { x: 258, y: 110, r: 10, hatch: true },
-  { x: 150, y: 130, r: 10, hatch: true },
-  { x: 172, y: 130, r: 12, hatch: true },
-  { x: 196, y: 130, r: 11, hatch: true },
-  { x: 220, y: 130, r: 12, hatch: true },
-  { x: 244, y: 130, r: 11, hatch: true },
-  { x: 264, y: 128, r: 8, hatch: true },
-  { x: 160, y: 150, r: 10, hatch: true },
-  { x: 182, y: 150, r: 12, hatch: true },
-  { x: 206, y: 150, r: 11, hatch: true },
-  { x: 230, y: 150, r: 12, hatch: true },
-  { x: 252, y: 148, r: 9, hatch: false },
-  { x: 174, y: 168, r: 10, hatch: true },
-  { x: 198, y: 170, r: 11, hatch: true },
-  { x: 222, y: 168, r: 10, hatch: true },
-  { x: 244, y: 164, r: 8, hatch: true },
-  { x: 190, y: 186, r: 8, hatch: true },
-  { x: 212, y: 186, r: 9, hatch: true },
-  { x: 136, y: 98, r: 6, hatch: false },
-  { x: 274, y: 100, r: 6, hatch: false },
-  { x: 138, y: 122, r: 6, hatch: true },
-  { x: 272, y: 120, r: 6, hatch: true },
-  { x: 206, y: 88, r: 7, hatch: true },
-  { x: 206, y: 128, r: 7, hatch: false },
-  { x: 188, y: 108, r: 6, hatch: true },
-  { x: 226, y: 108, r: 6, hatch: true },
-  { x: 154, y: 78, r: 6, hatch: false },
-  { x: 258, y: 80, r: 6, hatch: true },
+  { x: 168, y: 46, r: 11, hatch: true },
+  { x: 192, y: 42, r: 12, hatch: true },
+  { x: 218, y: 44, r: 11, hatch: true },
+  { x: 242, y: 50, r: 10, hatch: true },
+  { x: 154, y: 64, r: 11, hatch: true },
+  { x: 178, y: 66, r: 13, hatch: true },
+  { x: 204, y: 64, r: 12, hatch: true },
+  { x: 230, y: 66, r: 13, hatch: true },
+  { x: 254, y: 70, r: 11, hatch: false },
+  { x: 142, y: 84, r: 10, hatch: true },
+  { x: 164, y: 88, r: 12, hatch: true },
+  { x: 190, y: 88, r: 13, hatch: true },
+  { x: 216, y: 88, r: 12, hatch: true },
+  { x: 242, y: 88, r: 13, hatch: true },
+  { x: 266, y: 90, r: 10, hatch: true },
+  { x: 136, y: 106, r: 10, hatch: false },
+  { x: 158, y: 110, r: 12, hatch: true },
+  { x: 184, y: 110, r: 13, hatch: true },
+  { x: 210, y: 110, r: 12, hatch: true },
+  { x: 236, y: 110, r: 13, hatch: true },
+  { x: 262, y: 110, r: 11, hatch: true },
+  { x: 142, y: 130, r: 11, hatch: true },
+  { x: 166, y: 132, r: 13, hatch: true },
+  { x: 192, y: 132, r: 12, hatch: true },
+  { x: 218, y: 132, r: 13, hatch: true },
+  { x: 244, y: 132, r: 12, hatch: true },
+  { x: 268, y: 128, r: 9, hatch: true },
+  { x: 154, y: 152, r: 11, hatch: true },
+  { x: 178, y: 154, r: 13, hatch: true },
+  { x: 204, y: 154, r: 12, hatch: true },
+  { x: 230, y: 154, r: 13, hatch: true },
+  { x: 254, y: 150, r: 10, hatch: false },
+  { x: 168, y: 172, r: 11, hatch: true },
+  { x: 194, y: 174, r: 12, hatch: true },
+  { x: 220, y: 172, r: 11, hatch: true },
+  { x: 244, y: 168, r: 9, hatch: true },
+  { x: 186, y: 190, r: 9, hatch: true },
+  { x: 210, y: 190, r: 10, hatch: true },
+  { x: 132, y: 96, r: 7, hatch: false },
+  { x: 278, y: 98, r: 7, hatch: false },
+  { x: 134, y: 120, r: 7, hatch: true },
+  { x: 276, y: 118, r: 7, hatch: true },
+  { x: 206, y: 86, r: 8, hatch: true },
+  { x: 206, y: 132, r: 8, hatch: false },
+  { x: 186, y: 108, r: 7, hatch: true },
+  { x: 228, y: 108, r: 7, hatch: true },
+  { x: 148, y: 74, r: 7, hatch: false },
+  { x: 262, y: 76, r: 7, hatch: true },
+  { x: 148, y: 144, r: 7, hatch: true },
+  { x: 262, y: 142, r: 7, hatch: true },
 ];
 
 function PebbleBedArt(): React.ReactElement {
@@ -558,15 +595,15 @@ function PebbleBedArt(): React.ReactElement {
   return (
     <DraftingFrame>
       <defs>
-        <HatchPattern id={hatchId} />
+        <HatchPattern id={hatchId} cross />
         <clipPath id="rs-arch-clip-pebble-vessel">
-          <circle cx="206" cy="109.5" r="78" />
+          <circle cx="206" cy="109.5" r="86" />
         </clipPath>
       </defs>
       <circle
         cx="206"
         cy="109.5"
-        r="86"
+        r="94"
         fill={FILL}
         stroke={STROKE}
         strokeWidth="1.6"
@@ -574,7 +611,7 @@ function PebbleBedArt(): React.ReactElement {
       <circle
         cx="206"
         cy="109.5"
-        r="80"
+        r="88"
         fill={FILL}
         stroke={STROKE}
         strokeWidth="1.1"
@@ -599,12 +636,12 @@ function PebbleBedArt(): React.ReactElement {
 function ConcentricRingsArt(): React.ReactElement {
   const hatchId = "rs-arch-hatch-rings";
   const rings: React.ReactElement[] = [];
-  for (let i = 0; i < 9; i += 1) {
-    const inset = 58 + i * 8.2;
-    const size = 219 - inset * 0.92;
+  for (let i = 0; i < 13; i += 1) {
+    const inset = 18 + i * 6.4;
+    const size = 196 - inset;
     const x = (412 - size) / 2;
     const y = (219 - size) / 2;
-    const radius = Math.max(4, 16 - i * 1.2);
+    const radius = Math.max(5, 18 - i * 0.9);
     rings.push(
       <rect
         key={i}
@@ -615,7 +652,7 @@ function ConcentricRingsArt(): React.ReactElement {
         rx={radius}
         fill="none"
         stroke={STROKE}
-        strokeWidth={i === 0 ? 1.6 : 1.15}
+        strokeWidth={i === 0 ? 1.6 : 1.1}
       />
     );
   }
@@ -626,10 +663,10 @@ function ConcentricRingsArt(): React.ReactElement {
       </defs>
       {rings}
       <rect
-        x="168"
-        y="72"
-        width="76"
-        height="76"
+        x="162"
+        y="66"
+        width="88"
+        height="88"
         fill={"url(#" + hatchId + ")"}
         stroke={STROKE}
         strokeWidth="1.2"
@@ -637,7 +674,7 @@ function ConcentricRingsArt(): React.ReactElement {
       <circle
         cx="206"
         cy="110"
-        r="28"
+        r="32"
         fill={FILL}
         stroke={STROKE}
         strokeWidth="1.4"
