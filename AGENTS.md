@@ -300,3 +300,4 @@ deleted, only appended or amended.
 
 - (none yet)
 - Generated diagrams and previews: every boundary is labeled, and no label overlaps another label or symbol in any selectable combination; test all combinations, not just the default. Dev and screenshot scripts live outside frontend/src.
+- v2.0 UI targets one viewport, 1536x900 (Astra's 1920x1200 display at 125%, maximized); layout and screenshot checks run at that size only, other sizes must not break outright, and multi-breakpoint responsive work is Post-v2.0.
