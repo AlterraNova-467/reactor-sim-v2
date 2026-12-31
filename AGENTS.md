@@ -299,3 +299,4 @@ Each PR review correction appends a new dated rule line here. Existing content i
 deleted, only appended or amended.
 
 - (none yet)
+- Generated diagrams and previews: every boundary is labeled, and no label overlaps another label or symbol in any selectable combination; test all combinations, not just the default. Dev and screenshot scripts live outside frontend/src.
