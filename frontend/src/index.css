@@ -1,18 +1,35 @@
 @import "tailwindcss";
+@import "./design-system/fonts.css";
+@import "./design-system/tokens.css";
+@import "./design-system/buttons.css";
+@import "./shell/shell.css";
 
 :root {
-  color-scheme: dark;
-  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+  font-family: var(--rs-font-ui);
+  font-size: var(--rs-font-size);
 }
 
 html,
 body,
-#root {
+#root,
+.rs-app-root {
   width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-color: #020617;
-  color: #f1f5f9;
+  background: var(--rs-backdrop);
+  color: var(--rs-text);
+  color-scheme: light;
+}
+
+.rs-app-root {
+  display: flex;
+  flex-direction: column;
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0;
 }

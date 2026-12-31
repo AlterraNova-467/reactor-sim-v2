@@ -1,0 +1,186 @@
+import React, { useEffect, useState } from "react";
+import { Button } from "../design-system/Button";
+import { ViewportHost } from "../components/ViewportHost";
+import type { LayoutState } from "./responsive";
+import type { AppRoute } from "./routes";
+import { PlaceholderRoute } from "./PlaceholderRoute";
+
+export interface WorkspaceFrameProps {
+  route: AppRoute;
+  layout: LayoutState;
+  viewportReady: boolean;
+}
+
+export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
+  route,
+  layout,
+  viewportReady,
+}) => {
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
+
+  useEffect(() => {
+    if (!layout.rail) {
+      setLeftOpen(false);
+    }
+    if (!layout.collapseHeadlineDrawer && !layout.rail) {
+      setRightOpen(false);
+    }
+  }, [layout.rail, layout.collapseHeadlineDrawer]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLeftOpen(false);
+        setRightOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const showRightDock = !layout.collapseHeadlineDrawer && !layout.rail;
+  const showLeftDock = !layout.rail;
+  const leftTreeLabel =
+    route.id === "pfd"
+      ? "Plant Tree"
+      : route.id === "subparts"
+        ? "Sub-parts Tree"
+        : "Assembly Tree";
+
+  return (
+    <div
+      className="rs-workspace"
+      data-testid="workspace-frame"
+      data-rail={layout.rail ? "true" : "false"}
+      data-compact={layout.compact ? "true" : "false"}
+      data-right-drawer={layout.collapseHeadlineDrawer ? "true" : "false"}
+      style={{
+        padding: layout.panelPaddingPx,
+        gap: layout.panelGapPx,
+      }}
+    >
+      {layout.rail ? (
+        <nav
+          className="rs-rail"
+          data-testid="left-rail"
+          aria-label="Collapsed docks"
+        >
+          <button
+            type="button"
+            className="rs-rail-button"
+            aria-expanded={leftOpen}
+            onClick={() => {
+              setRightOpen(false);
+              setLeftOpen((open) => !open);
+            }}
+          >
+            Tree
+          </button>
+          <button
+            type="button"
+            className="rs-rail-button"
+            aria-expanded={leftOpen}
+            onClick={() => {
+              setRightOpen(false);
+              setLeftOpen((open) => !open);
+            }}
+          >
+            Toolbox
+          </button>
+        </nav>
+      ) : null}
+
+      {showLeftDock ? (
+        <aside
+          className="rs-dock rs-dock-left rs-p4"
+          data-testid="left-dock"
+          style={{ width: layout.leftDockPx }}
+        >
+          <h2 className="rs-dock-title">{leftTreeLabel}</h2>
+          <p className="rs-dock-empty">No reactor design loaded.</p>
+        </aside>
+      ) : null}
+
+      {layout.rail && leftOpen ? (
+        <aside
+          className="rs-slideover rs-slideover-left rs-p4"
+          data-testid="left-slideover"
+          style={{ width: layout.leftSlideOverPx }}
+        >
+          <div className="rs-drawer-header">
+            <h2 className="rs-dock-title">{leftTreeLabel}</h2>
+            <Button onClick={() => setLeftOpen(false)}>Close</Button>
+          </div>
+          <p className="rs-dock-empty">No reactor design loaded.</p>
+        </aside>
+      ) : null}
+
+      <section className="rs-workspace-center">
+        <PlaceholderRoute route={route} />
+        {route.id === "assembly" || route.id === "results-3d" ? (
+          <div className="rs-viewport-slot" data-testid="viewport-slot">
+            <ViewportHost ready={viewportReady} />
+          </div>
+        ) : null}
+        {layout.splitToggle ? (
+          <div className="rs-view-toggle" data-testid="view-toggle">
+            <span>3D</span>
+            <span>2D</span>
+            <span>Split</span>
+          </div>
+        ) : null}
+      </section>
+
+      {showRightDock ? (
+        <aside
+          className="rs-dock rs-dock-right rs-p4"
+          data-testid="right-inspector"
+          style={{ width: layout.rightInspectorPx }}
+        >
+          <h2 className="rs-dock-title">Inspector</h2>
+          <p className="rs-dock-empty">No selection.</p>
+        </aside>
+      ) : (
+        <div className="rs-right-drawer-host">
+          <Button
+            latched={rightOpen}
+            onClick={() => {
+              setLeftOpen(false);
+              setRightOpen((open) => !open);
+            }}
+            data-testid="inspector-toggle"
+          >
+            Inspector
+          </Button>
+        </div>
+      )}
+
+      {(layout.collapseHeadlineDrawer || layout.rail) && rightOpen ? (
+        <aside
+          className="rs-slideover rs-slideover-right rs-p4"
+          data-testid="right-drawer"
+          style={{ width: layout.rightDrawerPx }}
+        >
+          <div className="rs-drawer-header">
+            <h2 className="rs-dock-title">Inspector</h2>
+            <Button onClick={() => setRightOpen(false)}>Close</Button>
+          </div>
+          <p className="rs-dock-empty">No selection.</p>
+        </aside>
+      ) : null}
+
+      {(leftOpen || rightOpen) && (layout.rail || layout.collapseHeadlineDrawer) ? (
+        <button
+          type="button"
+          className="rs-drawer-scrim"
+          aria-label="Close overlay"
+          onClick={() => {
+            setLeftOpen(false);
+            setRightOpen(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+};
