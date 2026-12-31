@@ -13,6 +13,7 @@ import { MultiPurposePage } from "../pages/multipurpose/MultiPurposePage";
 import { ReactorPurposePage } from "../pages/purpose/ReactorPurposePage";
 import { StartMenuPage } from "../pages/start/StartMenuPage";
 import { AssemblyPage } from "../pages/assembly/AssemblyPage";
+import { RunSetupPage } from "../pages/simulate/RunSetupPage";
 import { SubpartsPage } from "../pages/subparts/SubpartsPage";
 import { PlaceholderRoute } from "./PlaceholderRoute";
 import {
@@ -175,6 +176,9 @@ export function WorkspaceRouteView({
   }
   if (route.id === "assembly") {
     return <AssemblyPage />;
+  }
+  if (route.id === "simulate-setup") {
+    return <RunSetupPage />;
   }
   return <PlaceholderRoute route={route} />;
 }

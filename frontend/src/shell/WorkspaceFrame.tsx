@@ -42,7 +42,8 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
 
   const subpartsHost = route.id === "subparts";
   const assemblyHost = route.id === "assembly";
-  const pageHost = subpartsHost || assemblyHost;
+  const simulateHost = route.id === "simulate-setup";
+  const pageHost = subpartsHost || assemblyHost || simulateHost;
   const showRightDock = !pageHost && !layout.collapseHeadlineDrawer && !layout.rail;
   const showLeftDock = !pageHost && !layout.rail;
   const leftTreeLabel =
@@ -61,6 +62,7 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
       data-right-drawer={layout.collapseHeadlineDrawer ? "true" : "false"}
       data-subparts-host={subpartsHost ? "true" : "false"}
       data-assembly-host={assemblyHost ? "true" : "false"}
+      data-simulate-host={simulateHost ? "true" : "false"}
       style={{
         padding: pageHost ? 0 : layout.panelPaddingPx,
         gap: pageHost ? 0 : layout.panelGapPx,
