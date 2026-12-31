@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { CoreArchetypePage } from "../pages/archetype/CoreArchetypePage";
 import { CyclePage } from "../pages/cycle/CyclePage";
 import { MultiPurposePage } from "../pages/multipurpose/MultiPurposePage";
 import { ReactorPurposePage } from "../pages/purpose/ReactorPurposePage";
@@ -151,6 +152,9 @@ export function SetupRouteView({
   }
   if (route.id === "cycle") {
     return <CyclePage />;
+  }
+  if (route.id === "archetype") {
+    return <CoreArchetypePage />;
   }
   return <PlaceholderRoute route={route} />;
 }
