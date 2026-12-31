@@ -1,0 +1,434 @@
+/* Step 9 Assembly. Target viewport 1536x900. Other sizes must not break outright. */
+
+.rs-workspace[data-assembly-host="true"] .rs-workspace-center {
+  border: none;
+}
+
+.rs-workspace[data-assembly-host="true"] .rs-workspace-center > .rs-assembly-page {
+  flex: 1;
+  min-height: 0;
+}
+
+.rs-assembly-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #ebeef2;
+  color: #14181d;
+  font-size: 10px;
+}
+
+.rs-assembly-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 0 12px;
+  background: #e4e8ed;
+  border-bottom: 1px solid #b3bcc7;
+}
+
+.rs-assembly-lead span {
+  color: #4b5866;
+}
+
+.rs-assembly-design {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.rs-assembly-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rs-assembly-left {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex-shrink: 0;
+  min-height: 0;
+  background: #ebeef2;
+  border-right: 1px solid #8c97a4;
+}
+
+.rs-assembly-center,
+.rs-assembly-right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rs-assembly-center {
+  flex: 1.05;
+  border-right: 1px solid #8995a3;
+}
+
+.rs-assembly-right {
+  flex: 1;
+}
+
+.rs-assembly-panel-header,
+.rs-assembly-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  padding: 0 10px;
+  background: linear-gradient(180deg, #f3f5f8, #e1e6ec);
+  border-bottom: 1px solid #a9b3bf;
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.rs-assembly-view-header span:last-child {
+  font-family: "Source Sans 3", sans-serif;
+  font-weight: 400;
+  color: #46515d;
+  letter-spacing: 0;
+}
+
+.rs-assembly-toolbox,
+.rs-assembly-tree,
+.rs-assembly-checks {
+  overflow: auto;
+}
+
+.rs-assembly-toolbox {
+  max-height: 180px;
+  padding: 6px;
+}
+
+.rs-assembly-tree {
+  max-height: 160px;
+  padding: 6px 8px;
+}
+
+.rs-assembly-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border: 1px solid #8c97a4;
+  background: linear-gradient(180deg, #f5f7f9, #e2e6ec);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rs-assembly-tool.is-selected {
+  outline: 1px solid #1b4875;
+}
+
+.rs-assembly-tool span,
+.rs-assembly-muted {
+  color: #4b5866;
+}
+
+.rs-assembly-muted,
+.rs-assembly-offline {
+  margin: 8px;
+}
+
+.rs-assembly-offline {
+  color: #a43d36;
+  font-weight: 600;
+}
+
+.rs-assembly-tree-row {
+  padding: 3px 4px;
+}
+
+.rs-assembly-tree-row.is-selected {
+  background: #e3ebf3;
+  color: #163c63;
+  font-weight: 600;
+}
+
+.rs-assembly-lattice-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 6px;
+  border-top: 1px solid #b7c0cb;
+  border-bottom: 1px solid #8c97a4;
+}
+
+.rs-assembly-lattice-fields label {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.rs-assembly-lattice-fields input,
+.rs-assembly-view-tools select {
+  height: 22px;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #8c97a4;
+  background: #fcfdff;
+  font: inherit;
+}
+
+.rs-assembly-checks {
+  flex: 1;
+  min-height: 0;
+}
+
+.rs-assembly-check-list {
+  margin: 0;
+  padding: 6px 8px 8px;
+  list-style: none;
+}
+
+.rs-assembly-check-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.rs-assembly-locate {
+  flex-shrink: 0;
+  height: 20px;
+  border: 1px solid #8c97a4;
+  background: #f5f7f9;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rs-assembly-view-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: #e8ebef;
+  border-bottom: 1px solid #b0b9c4;
+}
+
+.rs-assembly-view-tools .rs-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.rs-assembly-view-tools .rs-subparts-gated {
+  margin: 0;
+  gap: 6px;
+}
+
+.rs-assembly-view-tools .rs-subparts-gated-padlock {
+  position: static;
+  left: auto;
+  top: auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  transform: none;
+  flex-shrink: 0;
+  color: #14181d;
+}
+
+.rs-assembly-view-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rs-assembly-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #d5dbe3;
+}
+
+.rs-assembly-viewer-host {
+  width: 100%;
+  height: 100%;
+}
+
+.rs-assembly-viewer-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rs-assembly-core-plan {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  width: 138px;
+  background: #e9edf1;
+  border: 1px solid #8190a0;
+}
+
+.rs-assembly-core-plan header {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 7px;
+  background: #dce2e9;
+  border-bottom: 1px solid #aab3bf;
+}
+
+.rs-assembly-triad {
+  position: absolute;
+  left: 14px;
+  bottom: 30px;
+  z-index: 2;
+  width: 56px;
+  height: 52px;
+  pointer-events: none;
+}
+
+.rs-assembly-triad-axis {
+  position: absolute;
+  background: currentColor;
+}
+
+.rs-assembly-triad-x-axis {
+  left: 10px;
+  bottom: 16px;
+  width: 22px;
+  height: 1.5px;
+  color: #a43d36;
+}
+
+.rs-assembly-triad-y-axis {
+  left: 10px;
+  bottom: 16px;
+  width: 16px;
+  height: 1.5px;
+  transform: rotate(-58deg);
+  transform-origin: left center;
+  color: #34734a;
+}
+
+.rs-assembly-triad-z-axis {
+  left: 10px;
+  bottom: 16px;
+  width: 1.5px;
+  height: 22px;
+  color: #1b4875;
+}
+
+.rs-assembly-triad-x,
+.rs-assembly-triad-y,
+.rs-assembly-triad-z {
+  position: absolute;
+  font-weight: 600;
+  font-size: 9px;
+}
+
+.rs-assembly-triad-x {
+  left: 34px;
+  bottom: 10px;
+  color: #a43d36;
+}
+
+.rs-assembly-triad-y {
+  left: 26px;
+  top: 4px;
+  color: #34734a;
+}
+
+.rs-assembly-triad-z {
+  left: 4px;
+  top: 0;
+  color: #1b4875;
+}
+
+.rs-assembly-view-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  min-height: 22px;
+  padding: 4px 10px;
+  background: #e5e9ee;
+  border-top: 1px solid #aab3bf;
+  color: #46515d;
+}
+
+.rs-assembly-lattice-banner {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #e4eaf0;
+  border-bottom: 1px solid #b0bbc7;
+  color: #1b4875;
+}
+
+.rs-assembly-map-host,
+.rs-assembly-map-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+}
+
+.rs-assembly-map-svg,
+.rs-assembly-unit-svg {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+.rs-assembly-map-label {
+  fill: #1d2732;
+  font-size: 9px;
+  font-family: "Source Sans 3", sans-serif;
+}
+
+.rs-assembly-legend {
+  display: flex;
+  gap: 16px;
+  padding: 6px 12px;
+}
+
+.rs-assembly-unit {
+  display: flex;
+  gap: 12px;
+  padding: 8px 12px 10px;
+}
+
+.rs-assembly-unit-svg {
+  width: 127px;
+  height: 127px;
+  flex-shrink: 0;
+}
+
+.rs-assembly-unit-meta {
+  flex: 1;
+  margin: 0;
+}
+
+.rs-assembly-unit-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #d1d7de;
+}
+
+.rs-assembly-unit-meta dt {
+  color: #46515d;
+}
+
+.rs-assembly-unit-meta dd {
+  margin: 0;
+}

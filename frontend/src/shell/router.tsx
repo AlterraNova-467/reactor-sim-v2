@@ -12,6 +12,7 @@ import { DesignGoalsPage } from "../pages/goals/DesignGoalsPage";
 import { MultiPurposePage } from "../pages/multipurpose/MultiPurposePage";
 import { ReactorPurposePage } from "../pages/purpose/ReactorPurposePage";
 import { StartMenuPage } from "../pages/start/StartMenuPage";
+import { AssemblyPage } from "../pages/assembly/AssemblyPage";
 import { SubpartsPage } from "../pages/subparts/SubpartsPage";
 import { PlaceholderRoute } from "./PlaceholderRoute";
 import {
@@ -171,6 +172,9 @@ export function WorkspaceRouteView({
 }): React.ReactElement {
   if (route.id === "subparts") {
     return <SubpartsPage />;
+  }
+  if (route.id === "assembly") {
+    return <AssemblyPage />;
   }
   return <PlaceholderRoute route={route} />;
 }

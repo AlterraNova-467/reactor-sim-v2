@@ -50,13 +50,13 @@ describe("shell router", () => {
   });
 
   it("keeps a navigation button latched until the destination route loads", async () => {
-    render(<App autoProbe={false} initialPath="/assembly" forcedWidth={1440} />);
+    render(<App autoProbe={false} initialPath="/assembly" forcedWidth={1536} />);
     const assembly = screen.getByRole("button", { name: "Assembly" });
     await userEvent.click(assembly);
     expect(assembly.className).toContain("is-latched");
     await waitFor(() => {
-      expect(screen.getByTestId("route-placeholder").getAttribute("data-route-path")).toBe(
-        "/assembly"
+      expect(screen.getByTestId("assembly-page").getAttribute("data-route-id")).toBe(
+        "assembly"
       );
     });
     await waitFor(() => {
