@@ -190,3 +190,38 @@ CoolProp 8.1.0 Helmholtz EOS backends. Citation keys are the exact runtime strin
 - Pinch-point temperature difference and economizer approach are required cited user inputs. No default pinch or approach was taken from a handbook. `data/power_conversion/efficiency_sources.json` is unchanged.
 - HRSG handbook method citation: `verify upstream`.
 - Combined Cycle results are pending Nuclear engineer milestone review.
+
+## M5-T17 Containment and vessel-internals dimension sources
+
+Confirmed only after the PDF was opened and the cited section, table, or figure was read. Quoted dimensions and the confirmation record are in `docs/M5_T17_Containment_Dimension_Sources.md`. Existing M2-T20 source lines above are unchanged.
+
+- NRC BWR/4 Technology Manual, Part 2 of 4 (R-104B), NRC ADAMS ML022830833: Table 4.1-1 Mark I containment typical specifications; Section 4.1.2 drywell gap, vent pipes, vent header, and downcomers.
+- Browns Ferry UFSAR Amendment 27, Section 5.2, NRC ADAMS ML18022A236: drywell, torus, vent, and downcomer dimensions.
+- Browns Ferry UFSAR Amendment 27, Table 5.2-1, NRC ADAMS ML18022A237: drywell free volume, suppression-chamber free volume, pool water volume, and vent submergence.
+- Browns Ferry UFSAR Amendment 27, Table 3.3-1, NRC ADAMS ML18022A155: jet-pump throat diameter and steam-separator dimensions. Steam-dryer weight is listed; dryer geometric dimensions were not found.
+- Browns Ferry UFSAR Amendment 27, Table 4.3-1a, NRC ADAMS ML18022A205: recirculation-loop pipe sizes and jet-pump dimensions.
+- Browns Ferry UFSAR Amendment 28, Chapter 4, NRC ADAMS ML19298B510: Table 4.2-2 and Table 4.3-1 recirculation and jet-pump dimensions.
+- Browns Ferry UFSAR Amendment 29, Table 14.12-1, NRC ADAMS ML21286A570: drywell free volume, downcomer submergence, pool volume, and wetwell air volume.
+- Rev 2 Design Data Base for Application of Revised DBA Source Term to TVA Browns Ferry, NRC ADAMS ML20129D737: Items 3.1 through 3.4 and Item 7.5, read from page images.
+- Peach Bottom UFSAR Revision 28, Chapter 5, NRC ADAMS ML21109A107: Section 5.2.3.2, Section 5.2.3.3, and Table 5.2.1.
+- Peach Bottom UFSAR Revision 28, Appendix M, NRC ADAMS ML23062A428: Table M.3.1 drywell and suppression-chamber design data.
+- GE BWR/4 Advanced Technology Chapter 6.2, NRC ADAMS ML14140A181: Table 6.2-1 Mark I column labeled BFNP.
+- AP1000 DCD Rev. 19 Tier 2 Section 3.8, NRC ADAMS ML11171A431: containment-vessel diameter, height, wall thickness, and equipment-hatch inside diameter.
+- AP1000 DCD Rev. 18 Tier 2 Section 3.8, NRC ADAMS ML103480517: containment-vessel diameter, height, and wall thickness.
+- AP1000 DCD Rev. 19 Appendix 3H, NRC ADAMS ML11171A441: cylindrical shield-wall outside radius and thickness.
+- AP1000 DCD Rev. 19 Section 6.2, NRC ADAMS ML11171A458: Table 6.2.1.1-2 net free volume.
+- AP1000 DCD Rev. 19 Section 6.3, NRC ADAMS ML11171A459: Table 6.3-2 IRWST minimum water volume.
+- AP1000 DCD Rev. 19 Section 5.1, NRC ADAMS ML11171A450: reactor-coolant-pump count and loop piping inside diameters.
+- AP1000 DCD Rev. 19 Section 5.4, NRC ADAMS ML11171A454: Table 5.4-1 reactor-coolant-pump dimensions and Table 5.4-7 loop-piping dimensions.
+- AP1000 DCD Rev. 19 Section 5.3, NRC ADAMS ML11171A453: Table 5.3-5 reactor-vessel dimensions.
+- AP1000 DCD Rev. 19 Section 4.1, NRC ADAMS ML11171A443: Table 4.1-1 core barrel ID/OD.
+- WCAP-16652-NP Rev. 0, NRC ADAMS ML063060046: Table 4.1-1 core barrel ID/OD. The opened PDF title is the WCAP technical report. No containment dimension was confirmed in this accession.
+- VEGP 3 and 4 UFSAR Revision 6 Chapter 4, NRC ADAMS ML17172A268: Table 4.1-1 core barrel ID/OD. No containment dimension was confirmed in this accession.
+- AP1000 training figures, NRC ADAMS ML11221A079: Figure 2-2 reactor vessel dimensions, read from the figure image.
+- NUREG-1793 Chapter 3, NRC ADAMS ML033290034: containment height and free volume, shield-building height, IRWST minimum water height and volume, reactor-coolant-pump height, steam-generator dimensions, and reactor-vessel height.
+- NUREG-1793 Chapter 6, NRC ADAMS ML033290054: containment diameter, wall thickness, and net free volume.
+- NUREG-1250, NRC ADAMS ML071690245: reactor cavity, reactor-building overall dimensions, steam-collector dimensions, and main-pump header and pipe dimensions, read from page images.
+- Soviet Report on the Chernobyl Accident, NRC ADAMS ML15365A567: steam-separator dimensions, circulation-loop pipe sizes, and accident-localization pool water volume, air volume, and water-layer thickness, read from page images.
+- Design Features of Soviet RBMK-1000/Chernobyl-4 Reactor, NRC ADAMS ML20202G309: reactor-pit cross-section and depth, and inlet and outlet pigtail dimensions, read from page images.
+- IAEA Safety Series No. 75-INSAG-7, opened IAEA PDF: Annex II FIG. II-2 building-section labels and Table II-II equipment counts and nominal bores, read from page images. Allowed for RBMK-1000 by the 30 December 2026 scope decision.
+- The Accident at the Chernobyl Nuclear Power Plant and Its Consequences, Part II, Annexes 2 and 7, August 1986 draft working document for the IAEA Experts Meeting: opened public PDF copy. Section 2.1.4 shroud and shield dimensions, Section 2.2 loop dimensions, printed page -52- separator dimensions, and Section 2.10.2.4 pool dimensions, read from page images. The official INIS PDF URL returned HTTP 404. Allowed for RBMK-1000 by the 30 December 2026 scope decision.
