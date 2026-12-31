@@ -1,0 +1,67 @@
+/** @vitest-environment jsdom */
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "../App";
+import { APP_ROUTES, matchRoute, normalizePath } from "./routes";
+
+afterEach(() => {
+  cleanup();
+  window.location.hash = "";
+});
+
+describe("shell router", () => {
+  it("registers steps 1-12 in the proposed order and has no Example Designs route", () => {
+    expect(APP_ROUTES.map((route) => route.path)).toEqual([
+      "/start",
+      "/purpose",
+      "/purpose/multi",
+      "/cycle",
+      "/library",
+      "/goals",
+      "/pfd",
+      "/archetype",
+      "/subparts",
+      "/assembly",
+      "/bop",
+      "/simulate/setup",
+      "/simulate/results",
+      "/simulate/trade",
+      "/results-3d",
+    ]);
+    expect(APP_ROUTES.some((route) => /example|preset|template/i.test(route.title))).toBe(
+      false
+    );
+    expect(normalizePath("/")).toBe("/start");
+    expect(normalizePath("/simulate")).toBe("/simulate/setup");
+    expect(matchRoute("/library")?.title).toBe("Design Library");
+  });
+
+  it("renders a marked placeholder for the start route", () => {
+    render(<App autoProbe={false} initialPath="/start" />);
+    const placeholder = screen.getByTestId("route-placeholder");
+    expect(placeholder.getAttribute("data-built")).toBe("false");
+    expect(placeholder.textContent).toContain("This screen is not yet built.");
+    expect(screen.getByTestId("status-bar").textContent).toBe(
+      "Runs on this device"
+    );
+    expect(screen.getByTestId("status-bar").textContent).not.toContain("Ready");
+  });
+
+  it("keeps a navigation button latched until the destination route loads", async () => {
+    render(<App autoProbe={false} initialPath="/start" forcedWidth={1440} />);
+    const assembly = screen.getByRole("button", { name: "Assembly" });
+    await userEvent.click(assembly);
+    expect(assembly.className).toContain("is-latched");
+    await waitFor(() => {
+      expect(screen.getByTestId("route-placeholder").getAttribute("data-route-path")).toBe(
+        "/assembly"
+      );
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Assembly" }).getAttribute("data-latched")
+      ).toBe("true");
+    });
+  });
+});

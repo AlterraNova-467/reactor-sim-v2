@@ -1,0 +1,114 @@
+.rs-button {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid #9da5b0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #f4f6f9 0%, #dce1e7 100%);
+  color: #14181d;
+  font-family: var(--rs-font-ui);
+  font-size: var(--rs-font-size);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 1px 1px 0 #fcfdff;
+  transform: none;
+  transition: transform var(--rs-motion), box-shadow var(--rs-motion),
+    background var(--rs-motion), border-color var(--rs-motion),
+    color var(--rs-motion);
+}
+
+.rs-button::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(155deg, #0e2640 0%, #133252 100%);
+  border: 1px solid #0b1e32;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--rs-motion);
+  z-index: 0;
+}
+
+.rs-button > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rs-button:not(.is-gated):not(:disabled):hover {
+  background: linear-gradient(180deg, #23588e 0%, #163c63 100%);
+  border-color: #102e4e;
+  color: #ffffff;
+  transform: translate(-3px, -3px);
+  box-shadow:
+    7.7px 9px 6px rgba(14, 28, 46, 0.65),
+    inset 0 1px 0 #528ac2,
+    inset 1px 0 0 #4076ae;
+}
+
+.rs-button:not(.is-gated):not(:disabled):active,
+.rs-button.is-latched {
+  background: linear-gradient(155deg, #0e2640 0%, #133252 100%);
+  border-color: #0b1e32;
+  color: #e6f0fa;
+  transform: translate(1.5px, 2px) scale(0.986);
+  box-shadow:
+    -1px -1px 0 rgba(96, 108, 122, 0.9),
+    1px 1px 0 rgba(255, 255, 255, 0.95),
+    inset 4px 4px 7px rgba(4, 12, 24, 0.82),
+    inset 1.5px 1.5px 0 rgba(4, 12, 22, 0.92),
+    inset -1px -1px 0 rgba(120, 170, 220, 0.3);
+}
+
+.rs-button:not(.is-gated):not(:disabled):active::before,
+.rs-button.is-latched::before {
+  opacity: 1;
+}
+
+.rs-button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+
+.rs-button.is-gated,
+.rs-button[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--rs-text-muted);
+  transform: none;
+}
+
+.rs-button.is-gated .rs-button-label,
+.rs-button[aria-disabled="true"] .rs-button-label {
+  opacity: 0.45;
+}
+
+.rs-button-padlock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+  color: #14181d;
+}
+
+.rs-button-icon {
+  display: inline-flex;
+  width: 12px;
+  height: 12px;
+  color: #1b4875;
+}
+
+.rs-button:not(.is-gated):not(:disabled):hover .rs-button-icon,
+.rs-button.is-latched .rs-button-icon {
+  color: #ffffff;
+}

@@ -1,0 +1,83 @@
+/* Style 3C Light Drafting CAD tokens. Values from UI design system spec Section 1. */
+
+:root {
+  --rs-titlebar: #203d5b;
+  --rs-accent: #1b4875;
+  --rs-backdrop: linear-gradient(135deg, #e7eaee 0%, #cfd4dc 100%);
+  --rs-p4: #ebeef2;
+  --rs-p4-border: #8c97a4;
+  --rs-underplate: #7a899b;
+  --rs-well: #dde2e8;
+  --rs-well-border: #9da7b4;
+  --rs-well-shadow: inset 3px 3px 5px rgba(14, 28, 46, 0.18),
+    inset 1px 1px 1px rgba(14, 28, 46, 0.16),
+    inset -1px -1px 0px #f5f7fa;
+  --rs-text: #14181d;
+  --rs-text-muted: #465363;
+  --rs-warn: #b4690e;
+  --rs-warn-bg: #fdf4e6;
+  --rs-warn-border: #d49a3a;
+  --rs-draft: #9e590a;
+  --rs-flow-hot: #b54538;
+  --rs-flow-warm: #c67a34;
+  --rs-flow-cooled: #5c8aa6;
+  --rs-flow-cold: #2d6c9c;
+  --rs-flow-steam: #c45e33;
+  --rs-flow-exhaust: #b88a4b;
+  --rs-flow-condensate: #3a6f96;
+  --rs-error: #a52c27;
+  --rs-error-bg: #fbecea;
+  --rs-error-border: #c96a64;
+  --rs-future: #5a6573;
+  --rs-radius: 0px;
+  --rs-motion: 200ms ease-out;
+  --rs-hairline: 1px;
+  --rs-font-ui: "Source Sans 3", "Segoe UI", sans-serif;
+  --rs-font-mono: "IBM Plex Mono", monospace;
+  --rs-font-size: 10px;
+  --rs-font-size-tight: 9px;
+  --rs-titlebar-height: 28px;
+  --rs-toolbar-height: 34px;
+  --rs-status-height: 22px;
+  --rs-z-base: 0;
+  --rs-z-hud: 10;
+  --rs-z-annotation: 20;
+  --rs-z-drawer: 40;
+  --rs-z-popover: 50;
+  --rs-z-modal: 100;
+  --rs-z-tooltip: 110;
+  --rs-heatmap-1: #204cb5;
+  --rs-heatmap-2: #168fce;
+  --rs-heatmap-3: #21c4c8;
+  --rs-heatmap-4: #f2dc4d;
+  --rs-heatmap-5: #f29a32;
+  --rs-heatmap-6: #d9362b;
+  color-scheme: light;
+}
+
+.rs-p4 {
+  background: linear-gradient(180deg, #ebeef2, #ebeef2);
+  border: 1px solid var(--rs-p4-border);
+  box-shadow: 6px 6px 0 0 var(--rs-underplate);
+  border-radius: var(--rs-radius);
+}
+
+.rs-well {
+  background: linear-gradient(180deg, #dde2e8, #dde2e8);
+  border: 1px solid var(--rs-well-border);
+  box-shadow: var(--rs-well-shadow);
+  border-radius: var(--rs-radius);
+}
+
+.rs-setup-slab {
+  box-sizing: border-box;
+  width: calc(100% - 48px);
+  max-width: 1372px;
+  margin: 0 24px;
+}
+
+@media (min-width: 1421px) {
+  .rs-setup-slab {
+    margin-inline: auto;
+  }
+}
