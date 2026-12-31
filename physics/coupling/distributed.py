@@ -64,10 +64,12 @@ def _structure_material_ids(design: Mapping[str, Any], catalog: Mapping[str, Any
     roles = material_ids_by_role(design)
     clad = set(roles["clad"])
     found: set[str] = set()
-    radial = design.get("radial_stack")
-    if isinstance(radial, dict):
-        for layer in radial.get("layers") or []:
-            mid = layer.get("material_id")
+    from physics.geometry.radial.resolve import resolve_radial_stack
+
+    radial = resolve_radial_stack(dict(design))
+    if radial is not None:
+        for layer in radial.layers:
+            mid = layer.material_id
             if isinstance(mid, str) and mid.strip():
                 found.add(mid)
     th = design.get("thermal_hydraulics")

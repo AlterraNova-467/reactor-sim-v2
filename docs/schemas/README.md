@@ -36,6 +36,15 @@ Formal JSON Schema files, Draft 2020-12, for the design file, the immutable per-
 9. `th_summary` contents are fixed in M4-T13: accuracy tier, temperature fields, margins, usability flags and provenance. Provenance records the normalized gravity direction and channel inclination from vertical. M4-T18 records the per-run `cfd_ignore_toggle` in `th_summary` and provenance. `power_conversion` remains an object that rejects nulls until its M4 ticket. Nulls stay forbidden.
 10. `coupling_summary` contents are fixed in M4-T14: convergence flag, approved iteration cap, iteration history, Picard criteria and temperature-treatment provenance (`wmp_active`, `temperature_method`, nuclear data library). After TH feedback is applied, provenance records `feedback_spatial_resolution` for the OpenMC distributed-cell temperature and density lists.
 
+## M5-T29 schema and builder reconciliation
+
+1. Canonical radial storage is `hierarchy.radial_layers`. Runtime consumers resolve layers through `physics.geometry.radial.resolve_radial_stack`. A legacy top-level `radial_stack` remains accepted so the hidden feasibility fixtures keep working. If both declarations are present and disagree, resolution fails closed.
+2. Hierarchy radial layers do not store `core_outer_radius_cm`. That runtime value is derived with `resolve_core_outer_radius_cm` from the declared archetype geometry. Derivation failure blocks the run. No fallback radius is invented.
+3. `archetype_config` is now a schema property. Its keys are the union of parameters consumed by the six MVP archetypes and the OpenMC model builder. Unknown keys are rejected.
+4. Sub-part `origin` and `enrichment_wt_pct` are accepted. `origin` is a Section 0.9 user-created marker used by hidden fixtures. `enrichment_wt_pct` is the wt% enrichment already read by the model builder.
+5. Design schema version remains `1.0.0`. The new fields are optional additions. Existing `1.0.0` files stay valid, so `src-tauri/src/library.rs` is not bumped and no migration is added.
+6. Missing radial radii or a missing radial `material_id` still pass a draft schema save, and pre-run fails closed instead of skipping the hierarchy declaration.
+
 ## Validation
 
 Run from the repository root inside the `reactor_sim_v2` environment:

@@ -189,3 +189,13 @@ The topping loop solved in this ticket is the existing closed Brayton set with t
 HRSG pressure drops are required cited inputs. No new loss coefficient is introduced.
 
 Combined Cycle results are pending Nuclear engineer milestone review and are not usable for final margins.
+
+## 12. M5-T29 design schema and radial-layer reconciliation
+
+Canonical radial layers live at `hierarchy.radial_layers`. Hidden feasibility fixtures may still declare a legacy top-level `radial_stack`. Consumers call `physics.geometry.radial.resolve_radial_stack`. Dual declarations that disagree fail closed.
+
+Hierarchy-only designs do not store `core_outer_radius_cm`. The runtime stack derives that radius with `resolve_core_outer_radius_cm` from declared archetype geometry, including a cylindrical clip when one is declared. If the radius cannot be derived, the run is blocked. No default radius is supplied.
+
+A radial layer missing `inner_radius_cm`, `outer_radius_cm`, or `material_id` is blocked at pre-run. Schema drafts may still omit those fields so an incomplete design can be saved.
+
+`archetype_config`, sub-part `origin`, and sub-part `enrichment_wt_pct` are schema fields matching the builder. Design `schema_version` stays `1.0.0` because the additions are optional and existing files remain valid.

@@ -22,7 +22,8 @@ from physics.geometry.checks.overlap_rules import (
     check_lattice_coolant_clearance,
     check_missing_materials,
 )
-from physics.geometry.radial import RadialLayer, RadialLayerRole, RadialLayerStack
+from physics.geometry.radial import RadialLayerStack
+from physics.geometry.radial.resolve import RadialStackResolveError, resolve_radial_stack
 from physics.geometry.registry import DEFAULT_REGISTRY
 from physics.geometry.shapes import AnnularShape
 from physics.geometry.subparts import SubPartLibrary
@@ -61,6 +62,7 @@ class PreRunCheckContext:
     library_name: str
     axial_stack: AxialStack | None = None
     radial_stack: RadialLayerStack | None = None
+    radial_resolve_error: RadialStackResolveError | None = None
 
 
 class PreRunRule(Protocol):
@@ -225,6 +227,22 @@ class GeometryOverlapAndRegionsRule:
 
         if ctx.axial_stack is not None:
             issues.extend(ctx.axial_stack.validate())
+        if ctx.radial_resolve_error is not None:
+            err = ctx.radial_resolve_error
+            issues.append(
+                GeometryIssue(
+                    err.code.upper(),
+                    "error",
+                    err.message,
+                    str(err.details.get("location", "radial_layers")),
+                    suggested_fix=(
+                        "Declare complete radial layers in hierarchy.radial_layers "
+                        "(canonical) or a matching legacy radial_stack; do not leave "
+                        "radii, materials, or conflicting dual declarations unresolved"
+                    ),
+                    source_basis="Section 2.3: geometry is checked before every run; invalid geometry blocks the run",
+                )
+            )
         if ctx.radial_stack is not None:
             issues.extend(ctx.radial_stack.validate())
             issues.extend(
@@ -381,24 +399,13 @@ def _parse_axial(snapshot: dict[str, Any]) -> AxialStack | None:
     return AxialStack(layers=layers)
 
 
-def _parse_radial(snapshot: dict[str, Any]) -> RadialLayerStack | None:
-    spec = snapshot.get("radial_stack")
-    if not isinstance(spec, dict):
-        return None
-    layers = tuple(
-        RadialLayer(
-            layer_id=item["layer_id"],
-            role=RadialLayerRole(item["role"]),
-            inner_radius_cm=float(item["inner_radius_cm"]),
-            outer_radius_cm=float(item["outer_radius_cm"]),
-            material_id=item.get("material_id"),
-        )
-        for item in spec.get("layers", [])
-    )
-    return RadialLayerStack(
-        core_outer_radius_cm=float(spec["core_outer_radius_cm"]),
-        layers=layers,
-    )
+def _parse_radial(
+    snapshot: dict[str, Any],
+) -> tuple[RadialLayerStack | None, RadialStackResolveError | None]:
+    try:
+        return resolve_radial_stack(snapshot), None
+    except RadialStackResolveError as exc:
+        return None, exc
 
 
 def build_prerun_context(
@@ -417,6 +424,7 @@ def build_prerun_context(
         else design_snapshot.get("sub_parts", [])
     )
     subparts = SubPartLibrary.from_design_dict({"hierarchy": {"sub_parts": raw_parts}})
+    radial_stack, radial_resolve_error = _parse_radial(design_snapshot)
     return PreRunCheckContext(
         design_snapshot=design_snapshot,
         subparts=subparts,
@@ -427,7 +435,8 @@ def build_prerun_context(
         available_sab_tables=selection.available_sab_tables,
         library_name=selection.name,
         axial_stack=_parse_axial(design_snapshot),
-        radial_stack=_parse_radial(design_snapshot),
+        radial_stack=radial_stack,
+        radial_resolve_error=radial_resolve_error,
     )
 
 

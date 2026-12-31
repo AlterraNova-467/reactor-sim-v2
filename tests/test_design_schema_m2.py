@@ -42,9 +42,17 @@ def test_design_schema_accepts_user_defined_subparts() -> None:
         "units": "nuclear-si",
         "archetype": "square_pin_lattice",
         "hierarchy": {
-            "sub_parts": [pellet.to_design_dict(), triso.to_design_dict()],
+            "sub_parts": [
+                {**pellet.to_design_dict(), "origin": "user_defined", "enrichment_wt_pct": 4.5},
+                {**triso.to_design_dict(), "origin": "user_defined"},
+            ],
             "pellets": ["pellet_1"],
             "channels": ["triso_compact_1"],
+        },
+        "archetype_config": {
+            "pitch_cm": 1.26,
+            "height_cm": 20.0,
+            "map": [["pellet_1"]],
         },
         "materials": {"references": []},
         "thermal_hydraulics": {},

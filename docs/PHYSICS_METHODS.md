@@ -291,3 +291,7 @@ M5-T15 adds `combined_cycle`: Brayton topping, counterflow HRSG, Rankine bottomi
 - `docs/M3_Milestone_Report.md`
 - `docs/M4_Milestone_Report.md`
 - `docs/ENVIRONMENT_LOCK.md`
+
+## 6. M5-T29 radial-layer resolution
+
+Radial layers used by pre-run, the OpenMC model builder, shielding, reactivity coefficients, coupling, and optimizers are resolved by `physics/geometry/radial/resolve.py`. `hierarchy.radial_layers` is canonical. A legacy `radial_stack` is accepted when hierarchy layers are absent. Hierarchy-only stacks take `core_outer_radius_cm` from `resolve_core_outer_radius_cm`. This ticket changes plumbing only; no physics correlation, material value, or nuclear-data setting is changed.

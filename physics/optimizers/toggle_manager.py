@@ -67,10 +67,19 @@ def _strip(design: dict[str, Any], ref: ParameterRef) -> dict[str, Any]:
             if k in cfg:
                 cfg[k] = None
     elif s == "reflector_thickness_cm":
-        stack = d.get("radial_stack") or {}
-        for layer in stack.get("layers", []) or []:
-            if layer.get("role") == "reflector":
-                layer["outer_radius_cm"] = None
+        from physics.geometry.radial.resolve import (
+            RadialStackResolveError,
+            mutable_radial_layer_lists,
+        )
+
+        try:
+            layer_lists = mutable_radial_layer_lists(d)
+        except RadialStackResolveError:
+            layer_lists = []
+        for layers in layer_lists:
+            for layer in layers:
+                if isinstance(layer, dict) and layer.get("role") == "reflector":
+                    layer["outer_radius_cm"] = None
     elif s == "enrichment_wt_pct":
         for p in parts:
             if "enrichment_wt_pct" in p:
