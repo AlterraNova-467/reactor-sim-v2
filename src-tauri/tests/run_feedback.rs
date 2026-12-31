@@ -56,6 +56,8 @@ async fn register(state: &AppState, run_id: &str, status: RunState, job_dir: &Pa
         input_design_sha256: String::new(),
         exit_code: None,
         error: None,
+        quality: None,
+        run_config: None,
     };
     state.runs.write().await.insert(run_id.to_string(), record);
 }

@@ -2,7 +2,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -44,6 +44,22 @@ pub struct RunRecord {
     pub input_design_sha256: String,
     pub exit_code: Option<i32>,
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_config: Option<RunConfigRequest>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct RunConfigRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub particles: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inactive: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batches: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -54,10 +70,126 @@ pub struct CreateRunRequest {
     pub run_id: Option<String>,
     #[serde(default)]
     pub input_design: Option<Value>,
+    #[serde(default)]
+    pub quality: Option<String>,
+    #[serde(default)]
+    pub run_config: Option<RunConfigRequest>,
 }
 
 fn default_run_mode() -> String {
     "probe".to_string()
+}
+
+const ALLOWED_RUN_MODES: [&str; 3] = ["probe", "checkpoint_loop", "eigenvalue"];
+const ALLOWED_QUALITIES: [&str; 4] = ["quick", "standard", "high", "custom"];
+
+pub fn validate_create_run_request(req: &CreateRunRequest) -> Result<(), String> {
+    if !ALLOWED_RUN_MODES.contains(&req.mode.as_str()) {
+        return Err(format!(
+            "unsupported run mode '{}'; expected probe, checkpoint_loop, or eigenvalue",
+            req.mode
+        ));
+    }
+    if req.mode != "eigenvalue" {
+        return Ok(());
+    }
+    if req.input_design.is_none() {
+        return Err("eigenvalue mode requires input_design".to_string());
+    }
+    let quality = req
+        .quality
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "eigenvalue mode requires quality".to_string())?;
+    if !ALLOWED_QUALITIES.contains(&quality) {
+        return Err(format!(
+            "unsupported quality '{}'; expected quick, standard, high, or custom",
+            quality
+        ));
+    }
+    if quality == "custom" {
+        let cfg = req
+            .run_config
+            .as_ref()
+            .ok_or_else(|| "custom quality requires run_config".to_string())?;
+        let particles = cfg
+            .particles
+            .ok_or_else(|| "custom run_config.particles is required".to_string())?;
+        let inactive = cfg
+            .inactive
+            .ok_or_else(|| "custom run_config.inactive is required".to_string())?;
+        let batches = cfg
+            .batches
+            .ok_or_else(|| "custom run_config.batches is required".to_string())?;
+        if particles < 1 {
+            return Err("custom run_config.particles must be >= 1".to_string());
+        }
+        if batches <= inactive {
+            return Err("custom run_config.batches must be greater than inactive".to_string());
+        }
+        if batches < 1 {
+            return Err("custom run_config.batches must be >= 1".to_string());
+        }
+    }
+    Ok(())
+}
+
+pub fn build_worker_args(
+    mode: &str,
+    run_id: &str,
+    job_dir: &str,
+    resume_checkpoint: Option<&str>,
+    quality: Option<&str>,
+    run_config: Option<&RunConfigRequest>,
+) -> Vec<String> {
+    let mut args = vec![
+        "--mode".to_string(),
+        mode.to_string(),
+        "--run-id".to_string(),
+        run_id.to_string(),
+        "--job-dir".to_string(),
+        job_dir.to_string(),
+    ];
+    if mode == "eigenvalue" {
+        if let Some(q) = quality {
+            args.push("--quality".to_string());
+            args.push(q.to_string());
+        }
+        if let Some(cfg) = run_config {
+            if let Some(v) = cfg.particles {
+                args.push("--particles".to_string());
+                args.push(v.to_string());
+            }
+            if let Some(v) = cfg.inactive {
+                args.push("--inactive".to_string());
+                args.push(v.to_string());
+            }
+            if let Some(v) = cfg.batches {
+                args.push("--batches".to_string());
+                args.push(v.to_string());
+            }
+            if let Some(v) = cfg.seed {
+                args.push("--seed".to_string());
+                args.push(v.to_string());
+            }
+        }
+    }
+    if let Some(ckpt_path) = resume_checkpoint {
+        args.push("--resume-checkpoint".to_string());
+        args.push(ckpt_path.to_string());
+    }
+    args
+}
+
+fn read_result_summary_status(job_dir: &Path) -> Option<String> {
+    let path = job_dir.join("result_summary.json");
+    let raw = std::fs::read_to_string(path).ok()?;
+    let value: Value = serde_json::from_str(&raw).ok()?;
+    value
+        .get("status")
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -195,6 +327,7 @@ impl AppState {
     }
 
     pub async fn create_and_launch_run(&self, req: CreateRunRequest) -> Result<RunRecord, String> {
+        validate_create_run_request(&req)?;
         let run_id = req
             .run_id
             .filter(|s| !s.trim().is_empty())
@@ -250,6 +383,8 @@ impl AppState {
             input_design_sha256: job.input_design_sha256.clone(),
             exit_code: None,
             error: None,
+            quality: req.quality.clone(),
+            run_config: req.run_config.clone(),
         };
 
         {
@@ -258,7 +393,14 @@ impl AppState {
         }
 
         if let Err(err) = self
-            .spawn_run_task(run_id.clone(), job.root, req.mode, None)
+            .spawn_run_task(
+                run_id.clone(),
+                job.root,
+                req.mode,
+                req.quality,
+                req.run_config,
+                None,
+            )
             .await
         {
             self.mark_run_failed(&run_id, &err).await;
@@ -284,6 +426,8 @@ impl AppState {
         run_id: String,
         job_dir: PathBuf,
         mode: String,
+        quality: Option<String>,
+        run_config: Option<RunConfigRequest>,
         resume_checkpoint: Option<PathBuf>,
     ) -> Result<(), String> {
         let runner_arc = spawn_worker_process(
@@ -291,8 +435,12 @@ impl AppState {
             &self.resource_policy,
             &job_dir,
             &run_id,
-            &mode,
-            resume_checkpoint.clone(),
+            WorkerLaunchArgs {
+                mode: &mode,
+                quality: quality.as_deref(),
+                run_config: run_config.as_ref(),
+                resume_checkpoint: resume_checkpoint.clone(),
+            },
         )
         .await?;
 
@@ -317,6 +465,8 @@ impl AppState {
         let events_path = job_dir.join("events.jsonl");
         let repo_root = self.repo_root.clone();
         let resource_policy = Arc::clone(&self.resource_policy);
+        let quality_spawn = quality.clone();
+        let run_config_spawn = run_config.clone();
 
         tokio::spawn(async move {
             let _wake_guard = wakelock.acquire(&run_id).ok();
@@ -338,10 +488,23 @@ impl AppState {
                         let mut active = active_map.write().await;
                         active.remove(&run_id);
                         drop(active);
+                        let summary_status = read_result_summary_status(&job_dir);
                         let mut guard = runs_map.write().await;
                         if let Some(entry) = guard.get_mut(&run_id) {
                             if entry.status.is_active() {
-                                entry.status = RunState::Completed;
+                                if summary_status.as_deref() == Some("paused") {
+                                    entry.status = RunState::Paused;
+                                    entry.interrupted = false;
+                                    entry.failure_reason = None;
+                                    entry.error = None;
+                                } else if summary_status.as_deref() == Some("failed") {
+                                    entry.status = RunState::Failed;
+                                    entry.interrupted = false;
+                                    entry.failure_reason =
+                                        Some("eigenvalue worker reported failed".to_string());
+                                } else {
+                                    entry.status = RunState::Completed;
+                                }
                                 entry.exit_code = Some(0);
                                 entry.updated_at_utc = Utc::now().to_rfc3339();
                             }
@@ -349,6 +512,49 @@ impl AppState {
                         return;
                     }
                     other => {
+                        if let Some(status) = read_result_summary_status(&job_dir) {
+                            if status == "failed" || status == "paused" {
+                                let mut active = active_map.write().await;
+                                active.remove(&run_id);
+                                drop(active);
+                                let mut guard = runs_map.write().await;
+                                if let Some(entry) = guard.get_mut(&run_id) {
+                                    if entry.status.is_active() {
+                                        if status == "paused" {
+                                            entry.status = RunState::Paused;
+                                            entry.interrupted = false;
+                                            entry.failure_reason = None;
+                                            entry.error = None;
+                                        } else {
+                                            entry.status = RunState::Failed;
+                                            entry.interrupted = false;
+                                            let reason = std::fs::read_to_string(
+                                                job_dir.join("result_summary.json"),
+                                            )
+                                            .ok()
+                                            .and_then(|raw| {
+                                                serde_json::from_str::<Value>(&raw).ok()
+                                            })
+                                            .and_then(|v| {
+                                                v.get("failure_reason")
+                                                    .and_then(|r| r.as_str())
+                                                    .map(|s| s.to_string())
+                                            })
+                                            .unwrap_or_else(|| {
+                                                "eigenvalue worker reported failed".to_string()
+                                            });
+                                            entry.failure_reason = Some(reason.clone());
+                                            entry.error = Some(reason);
+                                        }
+                                        if let Ok(code) = other {
+                                            entry.exit_code = Some(code);
+                                        }
+                                        entry.updated_at_utc = Utc::now().to_rfc3339();
+                                    }
+                                }
+                                return;
+                            }
+                        }
                         let (reason, detail, exit_code) = match other {
                             Ok(code) => (
                                 format!("worker interrupted unexpectedly (exit code {})", code),
@@ -364,8 +570,12 @@ impl AppState {
                                     &resource_policy,
                                     &job_dir,
                                     &run_id,
-                                    &mode,
-                                    resume_checkpoint.clone(),
+                                    WorkerLaunchArgs {
+                                        mode: &mode,
+                                        quality: quality_spawn.as_deref(),
+                                        run_config: run_config_spawn.as_ref(),
+                                        resume_checkpoint: resume_checkpoint.clone(),
+                                    },
                                 )
                                 .await
                                 {
@@ -451,20 +661,22 @@ impl AppState {
     }
 
     pub async fn pause_run(&self, run_id: &str) -> Result<RunRecord, String> {
-        let (job_dir, events_path) = {
+        let (job_dir, events_path, mode) = {
             let guard = self.runs.read().await;
             let rec = guard
                 .get(run_id)
                 .ok_or_else(|| format!("run not found: {}", run_id))?;
             let mut sm = RunLifecycleStateMachine::new(rec.status);
             sm.apply(LifecycleEvent::PauseRequested)?;
-            (PathBuf::from(&rec.job_dir), PathBuf::from(&rec.events_path))
+            (
+                PathBuf::from(&rec.job_dir),
+                PathBuf::from(&rec.events_path),
+                rec.mode.clone(),
+            )
         };
 
-        // Request cooperative pause via signal file and flag.
-        let pause_signal = job_dir.join(".pause_request");
-        let _ = std::fs::write(&pause_signal, Utc::now().to_rfc3339());
-
+        // Set the pause flag before the signal file so the monitor task does not
+        // treat a cooperative eigenvalue exit as an unexpected completion.
         let handle = {
             let mut active = self.active_runners.write().await;
             if let Some(h) = active.get(run_id) {
@@ -472,24 +684,45 @@ impl AppState {
             }
             active.remove(run_id)
         };
+        let pause_signal = job_dir.join(".pause_request");
+        let _ = std::fs::write(&pause_signal, Utc::now().to_rfc3339());
 
         if let Some(h) = handle {
-            // Allow cooperative worker up to 1.5s to flush checkpoint and exit cleanly.
+            // checkpoint_loop workers finish a step quickly. Eigenvalue workers pause
+            // after the current OpenMC batch, so wait until that cooperative exit.
             let mut exited_cleanly = false;
-            for _ in 0..30 {
-                let status = h
-                    .runner
-                    .lock()
-                    .map_err(|_| "runner lock poisoned".to_string())?
-                    .status()?;
-                if matches!(
-                    status,
-                    ProcessStatus::Exited { .. } | ProcessStatus::Terminated
-                ) {
-                    exited_cleanly = true;
-                    break;
+            if mode == "eigenvalue" {
+                loop {
+                    let status = h
+                        .runner
+                        .lock()
+                        .map_err(|_| "runner lock poisoned".to_string())?
+                        .status()?;
+                    if matches!(
+                        status,
+                        ProcessStatus::Exited { .. } | ProcessStatus::Terminated
+                    ) {
+                        exited_cleanly = true;
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(50)).await;
                 }
-                tokio::time::sleep(Duration::from_millis(50)).await;
+            } else {
+                for _ in 0..30 {
+                    let status = h
+                        .runner
+                        .lock()
+                        .map_err(|_| "runner lock poisoned".to_string())?
+                        .status()?;
+                    if matches!(
+                        status,
+                        ProcessStatus::Exited { .. } | ProcessStatus::Terminated
+                    ) {
+                        exited_cleanly = true;
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
             }
             if !exited_cleanly {
                 h.runner
@@ -499,8 +732,48 @@ impl AppState {
             }
         }
 
-        // Ensure checkpoints/checkpoint.json exists on disk so Resume can restore deterministically.
-        if !checkpoint_file_path(&job_dir).exists() {
+        let summary_status = read_result_summary_status(&job_dir);
+        if mode == "eigenvalue" {
+            if summary_status.as_deref() == Some("failed") {
+                let reason = std::fs::read_to_string(job_dir.join("result_summary.json"))
+                    .ok()
+                    .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+                    .and_then(|v| {
+                        v.get("failure_reason")
+                            .and_then(|r| r.as_str())
+                            .map(|s| s.to_string())
+                    })
+                    .unwrap_or_else(|| "eigenvalue worker reported failed".to_string());
+                let mut guard = self.runs.write().await;
+                let rec = guard
+                    .get_mut(run_id)
+                    .ok_or_else(|| format!("run not found: {}", run_id))?;
+                rec.status = RunState::Failed;
+                rec.interrupted = false;
+                rec.failure_reason = Some(reason.clone());
+                rec.error = Some(reason.clone());
+                rec.updated_at_utc = Utc::now().to_rfc3339();
+                return Err(reason);
+            }
+            if summary_status.as_deref() == Some("completed") {
+                let mut guard = self.runs.write().await;
+                let rec = guard
+                    .get_mut(run_id)
+                    .ok_or_else(|| format!("run not found: {}", run_id))?;
+                rec.status = RunState::Completed;
+                rec.interrupted = false;
+                rec.failure_reason = None;
+                rec.error = None;
+                rec.updated_at_utc = Utc::now().to_rfc3339();
+                return Ok(rec.clone());
+            }
+            if !checkpoint_file_path(&job_dir).exists() {
+                return Err(
+                    "eigenvalue pause finished without checkpoints/checkpoint.json".to_string(),
+                );
+            }
+        } else if !checkpoint_file_path(&job_dir).exists() {
+            // Ensure checkpoints/checkpoint.json exists on disk so Resume can restore deterministically.
             let record = CheckpointRecord {
                 schema_version: "1.0.0".to_string(),
                 run_id: run_id.to_string(),
@@ -532,6 +805,9 @@ impl AppState {
         let rec = guard
             .get_mut(run_id)
             .ok_or_else(|| format!("run not found: {}", run_id))?;
+        if rec.status == RunState::Paused {
+            return Ok(rec.clone());
+        }
         if rec.status != RunState::Running {
             return Err(format!(
                 "invalid run lifecycle transition from {:?} on PauseRequested",
@@ -547,14 +823,19 @@ impl AppState {
     }
 
     pub async fn resume_run(&self, run_id: &str) -> Result<RunRecord, String> {
-        let (job_dir, mode) = {
+        let (job_dir, mode, quality, run_config) = {
             let guard = self.runs.read().await;
             let rec = guard
                 .get(run_id)
                 .ok_or_else(|| format!("run not found: {}", run_id))?;
             let mut sm = RunLifecycleStateMachine::new(rec.status);
             sm.apply(LifecycleEvent::UserResumeRequested)?;
-            (PathBuf::from(&rec.job_dir), rec.mode.clone())
+            (
+                PathBuf::from(&rec.job_dir),
+                rec.mode.clone(),
+                rec.quality.clone(),
+                rec.run_config.clone(),
+            )
         };
 
         // Verify checkpoint exists and is readable before resuming.
@@ -577,7 +858,14 @@ impl AppState {
         };
 
         if let Err(err) = self
-            .spawn_run_task(run_id.to_string(), job_dir, mode, Some(ckpt_path))
+            .spawn_run_task(
+                run_id.to_string(),
+                job_dir,
+                mode,
+                quality,
+                run_config,
+                Some(ckpt_path),
+            )
             .await
         {
             let mut guard = self.runs.write().await;
@@ -602,6 +890,9 @@ impl AppState {
             sm.apply(LifecycleEvent::CancelRequested)?;
             PathBuf::from(&rec.job_dir)
         };
+
+        let cancel_signal = job_dir.join(".cancel_request");
+        let _ = std::fs::write(&cancel_signal, Utc::now().to_rfc3339());
 
         let handle = {
             let mut active = self.active_runners.write().await;
@@ -768,32 +1059,37 @@ fn watchdog_action_kind(action: &WatchdogAction) -> u8 {
     }
 }
 
+struct WorkerLaunchArgs<'a> {
+    mode: &'a str,
+    quality: Option<&'a str>,
+    run_config: Option<&'a RunConfigRequest>,
+    resume_checkpoint: Option<PathBuf>,
+}
+
 async fn spawn_worker_process(
     repo_root: &std::path::Path,
     resource_policy: &Arc<RwLock<ResourcePolicy>>,
     job_dir: &std::path::Path,
     run_id: &str,
-    mode: &str,
-    resume_checkpoint: Option<PathBuf>,
+    launch: WorkerLaunchArgs<'_>,
 ) -> Result<Arc<Mutex<Box<dyn SolverRunner>>>, String> {
     let cpu_policy = resource_policy.read().await.cpu.clone();
     let worker_script = repo_root.join("physics").join("worker").join("main.py");
     let mut runner = default_runner();
     let translated_job_dir = runner.translate_path(job_dir)?;
-
-    let mut args = vec![
-        "--mode".to_string(),
-        mode.to_string(),
-        "--run-id".to_string(),
-        run_id.to_string(),
-        "--job-dir".to_string(),
-        translated_job_dir,
-    ];
-    if let Some(ckpt_path) = resume_checkpoint {
-        let translated_ckpt = runner.translate_path(&ckpt_path)?;
-        args.push("--resume-checkpoint".to_string());
-        args.push(translated_ckpt);
-    }
+    let translated_ckpt = if let Some(ckpt_path) = launch.resume_checkpoint.as_ref() {
+        Some(runner.translate_path(ckpt_path)?)
+    } else {
+        None
+    };
+    let args = build_worker_args(
+        launch.mode,
+        run_id,
+        &translated_job_dir,
+        translated_ckpt.as_deref(),
+        launch.quality,
+        launch.run_config,
+    );
 
     let spec =
         WorkerSpec::new(worker_script, job_dir.to_path_buf(), args).with_cpu_policy(&cpu_policy);

@@ -21,7 +21,12 @@ export interface RunSetupSessionState {
   executionMode: ExecutionMode;
   quickEditEnrichmentText: string;
   quickEditInsertionText: string;
+  customParticlesText: string;
+  customInactiveText: string;
+  customBatchesText: string;
+  customSeedText: string;
   activeRunId: string | null;
+  activeRunMode: string | null;
 }
 
 const EMPTY: RunSetupSessionState = {
@@ -33,7 +38,12 @@ const EMPTY: RunSetupSessionState = {
   executionMode: "local",
   quickEditEnrichmentText: "",
   quickEditInsertionText: "",
+  customParticlesText: "",
+  customInactiveText: "",
+  customBatchesText: "",
+  customSeedText: "",
   activeRunId: null,
+  activeRunMode: null,
 };
 
 let state: RunSetupSessionState = { ...EMPTY };
@@ -97,8 +107,61 @@ export function setQuickEditInsertionText(quickEditInsertionText: string): void 
   setState({ ...state, quickEditInsertionText });
 }
 
+export function setCustomParticlesText(customParticlesText: string): void {
+  setState({ ...state, customParticlesText });
+}
+
+export function setCustomInactiveText(customInactiveText: string): void {
+  setState({ ...state, customInactiveText });
+}
+
+export function setCustomBatchesText(customBatchesText: string): void {
+  setState({ ...state, customBatchesText });
+}
+
+export function setCustomSeedText(customSeedText: string): void {
+  setState({ ...state, customSeedText });
+}
+
 export function setActiveRunId(activeRunId: string | null): void {
-  setState({ ...state, activeRunId });
+  setState({
+    ...state,
+    activeRunId,
+    activeRunMode: activeRunId === null ? null : state.activeRunMode,
+  });
+}
+
+export function setActiveRun(activeRunId: string | null, activeRunMode: string | null): void {
+  setState({ ...state, activeRunId, activeRunMode });
+}
+
+export function parseCustomRunConfig(session: RunSetupSessionState): {
+  particles: number;
+  inactive: number;
+  batches: number;
+  seed?: number;
+} | null {
+  const particles = Number(session.customParticlesText);
+  const inactive = Number(session.customInactiveText);
+  const batches = Number(session.customBatchesText);
+  if (
+    !Number.isInteger(particles) ||
+    !Number.isInteger(inactive) ||
+    !Number.isInteger(batches) ||
+    particles < 1 ||
+    inactive < 0 ||
+    batches <= inactive
+  ) {
+    return null;
+  }
+  if (session.customSeedText.trim() === "") {
+    return { particles, inactive, batches };
+  }
+  const seed = Number(session.customSeedText);
+  if (!Number.isInteger(seed) || seed < 0) {
+    return null;
+  }
+  return { particles, inactive, batches, seed };
 }
 
 export function useRunSetupSession(): RunSetupSessionState {

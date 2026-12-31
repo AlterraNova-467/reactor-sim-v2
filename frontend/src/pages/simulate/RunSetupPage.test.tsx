@@ -143,9 +143,7 @@ describe("Step 11 Simulate Run Setup", () => {
     const run = screen.getByTestId("run-button");
     expect(run.getAttribute("aria-disabled")).toBe("true");
     expect(run.getAttribute("data-gated")).toBe("true");
-    expect(run.getAttribute("title")).toBe(
-      "Full-core OpenMC run is not wired in this build (backend ticket pending)."
-    );
+    expect(run.getAttribute("title")).toBe("Run is blocked until the pre-run gate passes.");
   });
 
   it("routes Quick-Fix for a blank cell to Assembly with Locate", async () => {
@@ -195,13 +193,9 @@ describe("Step 11 Simulate Run Setup", () => {
     expect(pause.getAttribute("aria-disabled")).toBe("true");
     expect(pause.getAttribute("title")).toBeTruthy();
     const run = screen.getByTestId("run-button");
-    expect(run.getAttribute("aria-disabled")).toBe("true");
-    expect(run.getAttribute("title")).toBe(
-      "Full-core OpenMC run is not wired in this build (backend ticket pending)."
-    );
-    const runPadlock = run.querySelector("[data-testid='gated-padlock']");
-    expect(runPadlock).not.toBeNull();
-    expect(run.firstElementChild).toBe(runPadlock);
+    expect(run.getAttribute("data-gated")).not.toBe("true");
+    expect(run.getAttribute("aria-disabled")).not.toBe("true");
+    expect(run.textContent).toContain("Run");
     const apply = screen.getByTestId("apply-rerun");
     expect(apply.getAttribute("aria-disabled")).toBe("true");
     expect(apply.getAttribute("title")).toMatch(/unavailable/i);
@@ -228,14 +222,53 @@ describe("Step 11 Simulate Run Setup", () => {
     expect(screen.getByTestId("simulate-subtab-simulate-setup")).toBeTruthy();
   });
 
-  it("keeps Run gated and never calls the runs client", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  it("starts Run as an eigenvalue job with the selected Run Quality", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes("/api/v1/prerun/validate")) {
         return jsonResponse(200, PASS_REPORT);
       }
       if (url.includes("/api/v1/disk-space")) {
         return jsonResponse(200, DISK_OK);
+      }
+      if (url.endsWith("/api/v1/runs") && init?.method === "POST") {
+        return jsonResponse(201, {
+          run_id: "eig-1",
+          mode: "eigenvalue",
+          status: "running",
+        });
+      }
+      if (url.includes("/api/v1/runs/eig-1/progress")) {
+        return jsonResponse(200, {
+          run_id: "eig-1",
+          status: "running",
+          source: "events.jsonl",
+          event_count: 2,
+          cancelled: false,
+          results_discarded: false,
+          current_stage: "eigenvalue",
+          current_batch: 3,
+          total_batches: 10,
+          progress_pct: 30,
+          elapsed_s: 12,
+          current_k_eff: { value: 1.0123, std_dev: 0.004, kind: "cumulative_mean", batch: 3 },
+          warnings: [],
+          errors: [],
+        });
+      }
+      if (url.includes("/api/v1/runs/eig-1/result")) {
+        return jsonResponse(409, { error: "result_not_ready" });
+      }
+      if (url.includes("/api/v1/runs/eig-1/plots")) {
+        return jsonResponse(200, {
+          run_id: "eig-1",
+          plots: {
+            keff_by_batch: {
+              available: true,
+              points: [{ batch: 3, keff_mean: 1.0123, k_generation: 1.01 }],
+            },
+          },
+        });
       }
       throw new Error("unexpected request " + url);
     });
@@ -245,14 +278,24 @@ describe("Step 11 Simulate Run Setup", () => {
     await waitFor(() => {
       expect(screen.getByTestId("gate-table")).toBeTruthy();
     });
-    const run = screen.getByTestId("run-button");
-    expect(run.getAttribute("aria-disabled")).toBe("true");
-    expect(run.getAttribute("data-gated")).toBe("true");
-    await userEvent.click(run);
-    const runCalls = fetchMock.mock.calls.filter(([input]) =>
-      String(input).includes("/api/v1/runs")
+    await userEvent.click(screen.getByTestId("run-button"));
+    await waitFor(() => {
+      expect(screen.getByTestId("telemetry-keff").textContent).toContain("1.0123");
+    });
+    const startCall = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        String(input).endsWith("/api/v1/runs") && init?.method === "POST"
     );
-    expect(runCalls).toHaveLength(0);
+    expect(startCall).toBeTruthy();
+    const body = JSON.parse(String(startCall?.[1]?.body));
+    expect(body.mode).toBe("eigenvalue");
+    expect(body.quality).toBe("standard");
+    expect(body.input_design).toBeTruthy();
+    expect(screen.getByTestId("headline-keff").textContent).toContain("1.0123");
+    expect(screen.getByTestId("headline-mwt").textContent).toBe("--");
+    expect(screen.getByTestId("headline-mwe").textContent).toBe("--");
+    expect(screen.getByTestId("headline-margin").textContent).toBe("--");
+    expect(screen.getByTestId("pause-button").getAttribute("aria-disabled")).toBeNull();
   });
 
   it("starts Check Environment with mode probe and shows only stage and status", async () => {

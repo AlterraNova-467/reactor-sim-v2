@@ -7,6 +7,7 @@ The Rust backend in `src-tauri/` exposes both Tauri IPC commands for the desktop
 - `health_check`: Returns `{ status, service, version, api_bind }`.
 - `backend_info`: Returns `{ service, version, api_bind, jobs_root, repo_root, worker_mode, platform }`.
 - `start_worker_probe(run_id?)`: Creates a per-run job folder under `jobs/<run_id>/` and launches the Python physics worker in `probe` mode.
+- `start_run(mode?, run_id?, input_design?, quality?, run_config?)`: Creates a job folder and launches the Python worker. `mode` defaults to `probe`. `mode: "eigenvalue"` requires `input_design` and `quality` (`quick`, `standard`, `high`, or `custom`). Custom quality also requires `run_config` `{ particles, inactive, batches, seed? }`, where `batches` is the total batch count.
 - `get_run_status(run_id)`: Returns the current `RunRecord` for `run_id`.
 - `pause_run(run_id)`: Requests cooperative pause, writes `checkpoints/checkpoint.json`, frees CPU/RAM, and transitions the run to `paused`.
 - `resume_run(run_id)`: Resumes a `paused` run from `checkpoints/checkpoint.json` on explicit user action.
@@ -16,7 +17,7 @@ The Rust backend in `src-tauri/` exposes both Tauri IPC commands for the desktop
 
 - `GET /api/v1/health`: Health readiness check.
 - `GET /api/v1/info`: Backend runtime metadata.
-- `POST /api/v1/runs`: Body `{ "mode": "probe", "run_id"?: "..." }`. Creates the job folder and starts the Python physics worker; returns `201 Created` with `RunRecord`.
+- `POST /api/v1/runs`: Body `{ "mode"?: "probe" | "checkpoint_loop" | "eigenvalue", "run_id"?: "...", "input_design"?: {}, "quality"?: "quick" | "standard" | "high" | "custom", "run_config"?: { "particles"?: n, "inactive"?: n, "batches"?: n, "seed"?: n } }`. `mode` defaults to `probe` for backward compatibility. Eigenvalue mode writes `input_design` to `jobs/<run_id>/input_design.json` and launches `physics/worker/main.py --mode eigenvalue` with the selected Run Quality. Quick, Standard, and High map to the calibrated preset registry; they do not take invented particle counts. Custom quality requires user-entered `particles`, `inactive`, and total `batches`. Creates the job folder and starts the Python physics worker; returns `201 Created` with `RunRecord`. Invalid mode, missing eigenvalue design/quality, or invalid custom counts return `400`.
 - `GET /api/v1/runs/:run_id`: Returns `200 OK` with `RunRecord` or `404 Not Found`.
 - `POST /api/v1/runs/:run_id/pause`: Pauses a running job, writes `checkpoints/checkpoint.json`, and returns `200 OK` with updated `RunRecord`.
 - `POST /api/v1/runs/:run_id/resume`: Explicitly resumes a paused job from its checkpoint and returns `200 OK` with updated `RunRecord`.

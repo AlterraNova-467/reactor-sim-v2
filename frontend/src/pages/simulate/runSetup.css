@@ -242,6 +242,24 @@
   border-right: 0;
 }
 
+.rs-simulate-custom-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+.rs-simulate-custom-counts label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rs-simulate-custom-counts input {
+  width: 100%;
+  min-width: 0;
+}
+
 .rs-simulate-quality-btn.is-selected {
   background: #f8fafc;
   color: #163c63;

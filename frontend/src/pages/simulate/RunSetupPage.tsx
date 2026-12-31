@@ -39,13 +39,20 @@ import {
   pauseRun,
   readRunPlots,
   readRunProgress,
+  readRunRecord,
   readRunResult,
   resumeRun,
+  startEigenvalueRun,
   startProbe,
   type RunControlClientOptions,
 } from "./runControlClient";
 import {
-  setActiveRunId,
+  parseCustomRunConfig,
+  setActiveRun,
+  setCustomBatchesText,
+  setCustomInactiveText,
+  setCustomParticlesText,
+  setCustomSeedText,
   setExecutionMode,
   setNominalDisplayEnabled,
   setNominalDisplayMwtText,
@@ -69,15 +76,16 @@ const RUN_QUALITIES: { id: RunQualityId; label: string }[] = [
 const EMPTY_READOUT = "--";
 
 const PARTICLES_UNAVAILABLE =
-  "Particle and batch counts are not exposed by the current run backend.";
-const CUSTOM_COUNTS_UNAVAILABLE =
-  "Custom particle and batch entry is unavailable because the run backend does not accept those fields.";
+  "Particle and batch counts appear after a run starts and the worker records the resolved quality budget.";
+const CUSTOM_COUNTS_REQUIRED =
+  "Custom quality requires integer particles, inactive batches, and total batches greater than inactive.";
 const EXPORT_UNAVAILABLE =
   "Package export from Run Setup is unavailable until a completed run exists. Publish is a separate backend path.";
 const APPLY_RERUN_UNAVAILABLE =
   "Apply and re-run is unavailable: quick-edit drafts stay in app memory and the current start path cannot apply them to a full-core run.";
-const RUN_UNAVAILABLE =
-  "Full-core OpenMC run is not wired in this build (backend ticket pending).";
+const RUN_BLOCKED = "Run is blocked until the pre-run gate passes.";
+const RUN_NEEDS_DESIGN = "Enter a Step 9 lattice before starting a full-core run.";
+const RUN_IN_PROGRESS = "An eigenvalue run is already active.";
 const PROBE_OFFLINE = "Environment probe is unavailable because the backend is offline.";
 const NO_ACTIVE_RUN = "No active run is available to control.";
 const TELEMETRY_UNAVAILABLE = "No live run telemetry is available.";
@@ -236,9 +244,23 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
   useEffect(() => {
     let cancelled = false;
     void listActiveRunIds(runOptions ?? {})
-      .then((ids) => {
-        if (!cancelled && ids.length > 0 && !setup.activeRunId) {
-          setActiveRunId(ids[0] ?? null);
+      .then(async (ids) => {
+        if (cancelled || ids.length === 0 || setup.activeRunId) {
+          return;
+        }
+        const runId = ids[0];
+        if (!runId) {
+          return;
+        }
+        try {
+          const record = await readRunRecord(runId, runOptions ?? {});
+          if (!cancelled) {
+            setActiveRun(record.run_id, record.mode);
+          }
+        } catch {
+          if (!cancelled) {
+            setActiveRun(runId, null);
+          }
         }
       })
       .catch(() => {
@@ -337,13 +359,23 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
     gate.status === "ready" ? runBlockedByGate(gate.report, gate.disk) : true;
   const backendOffline = gate.status === "offline";
 
+  const eigenvalueActive = setup.activeRunMode === "eigenvalue" && Boolean(setup.activeRunId);
   const running = progress?.status === "running";
   const paused = progress?.status === "paused";
-  const canPause = Boolean(setup.activeRunId) && running;
-  const canResume = Boolean(setup.activeRunId) && paused;
+  const canPause = eigenvalueActive && running;
+  const canResume = eigenvalueActive && paused;
   const canCancel =
-    Boolean(setup.activeRunId) &&
+    eigenvalueActive &&
     (progress?.status === "running" || progress?.status === "paused" || progress?.status === "queued");
+  const customConfig = setup.runQuality === "custom" ? parseCustomRunConfig(setup) : null;
+  const customReady = setup.runQuality !== "custom" || customConfig !== null;
+  const canRun =
+    !backendOffline &&
+    gate.status === "ready" &&
+    !blocked &&
+    payload !== null &&
+    customReady &&
+    !eigenvalueActive;
 
   const cpu = cpuPercent(progress);
   const ram = ramGb(progress);
@@ -379,6 +411,37 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
       highlightCell(target.locateCell);
     }
     navigate(target.path);
+  };
+
+  const onRun = () => {
+    if (!canRun || payload === null) {
+      return;
+    }
+    setRunError(null);
+    const runConfig =
+      setup.runQuality === "custom" && customConfig
+        ? {
+            particles: customConfig.particles,
+            inactive: customConfig.inactive,
+            batches: customConfig.batches,
+            ...(customConfig.seed !== undefined ? { seed: customConfig.seed } : {}),
+          }
+        : undefined;
+    void startEigenvalueRun(
+      {
+        quality: setup.runQuality,
+        input_design: payload,
+        run_config: runConfig,
+      },
+      runOptions ?? {}
+    )
+      .then((record) => {
+        setActiveRun(record.run_id, record.mode || "eigenvalue");
+      })
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : "Eigenvalue run failed to start.";
+        setRunError(message);
+      });
   };
 
   const onCheckEnvironment = () => {
@@ -422,7 +485,7 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
     }
     void cancelRun(setup.activeRunId, runOptions ?? {})
       .then(() => {
-        setActiveRunId(null);
+        setActiveRun(null, null);
       })
       .catch((err: unknown) => {
         setRunError(err instanceof Error ? err.message : "Cancel failed.");
@@ -469,11 +532,27 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               ))}
             </select>
           </label>
-          <GatedActionButton
-            label="Run"
-            title={RUN_UNAVAILABLE}
-            testId="run-button"
-          />
+          {canRun ? (
+            <Button onClick={onRun} data-testid="run-button">
+              Run
+            </Button>
+          ) : (
+            <GatedActionButton
+              label="Run"
+              title={
+                backendOffline
+                  ? "Checks unavailable (backend offline)"
+                  : payload === null
+                    ? RUN_NEEDS_DESIGN
+                    : eigenvalueActive
+                      ? RUN_IN_PROGRESS
+                      : !customReady
+                        ? CUSTOM_COUNTS_REQUIRED
+                        : RUN_BLOCKED
+              }
+              testId="run-button"
+            />
+          )}
           {backendOffline ? (
             <GatedActionButton
               label="Check Environment"
@@ -589,9 +668,48 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               </span>
             </div>
             {setup.runQuality === "custom" ? (
-              <p className="rs-simulate-muted" title={CUSTOM_COUNTS_UNAVAILABLE}>
-                Custom counts: {EMPTY_READOUT}
-              </p>
+              <div className="rs-simulate-custom-counts" data-testid="custom-run-config">
+                <label>
+                  Particles / batch
+                  <input
+                    value={setup.customParticlesText}
+                    onChange={(event) => setCustomParticlesText(event.target.value)}
+                    data-testid="custom-particles"
+                    inputMode="numeric"
+                    placeholder={EMPTY_READOUT}
+                  />
+                </label>
+                <label>
+                  Inactive batches
+                  <input
+                    value={setup.customInactiveText}
+                    onChange={(event) => setCustomInactiveText(event.target.value)}
+                    data-testid="custom-inactive"
+                    inputMode="numeric"
+                    placeholder={EMPTY_READOUT}
+                  />
+                </label>
+                <label>
+                  Total batches
+                  <input
+                    value={setup.customBatchesText}
+                    onChange={(event) => setCustomBatchesText(event.target.value)}
+                    data-testid="custom-batches"
+                    inputMode="numeric"
+                    placeholder={EMPTY_READOUT}
+                  />
+                </label>
+                <label>
+                  Seed
+                  <input
+                    value={setup.customSeedText}
+                    onChange={(event) => setCustomSeedText(event.target.value)}
+                    data-testid="custom-seed"
+                    inputMode="numeric"
+                    placeholder={EMPTY_READOUT}
+                  />
+                </label>
+              </div>
             ) : null}
 
             <h3 className="rs-simulate-section">POWER LIMIT MODE</h3>
