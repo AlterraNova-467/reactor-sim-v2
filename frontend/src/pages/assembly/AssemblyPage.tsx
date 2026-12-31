@@ -8,8 +8,10 @@ import { Button } from "../../design-system/Button";
 import { AssemblyViewer } from "../../viewer/AssemblyViewer";
 import { ARCHETYPE_CATALOG } from "../archetype/archetypeCatalog";
 import { useArchetypeSession } from "../archetype/archetypeSession";
+import { GatedActionButton } from "../subparts/GatedActionButton";
 import { DESIGN_NAME_FALLBACK, kindDef } from "../subparts/subpartTypes";
 import { readDesignName, useSubpartsSession } from "../subparts/subpartsSession";
+import "../subparts/subparts.css";
 import {
   highlightCell,
   latticeSize,
@@ -246,13 +248,11 @@ export const AssemblyPage: React.FC<AssemblyPageProps> = ({ gateOptions }) => {
             <Button onClick={() => requestFit()} data-testid="viewer-fit">
               Fit
             </Button>
-            <Button
-              gated
-              gatedReason="Sector Symmetry is Post-v2.0."
-              data-testid="sector-symmetry-slot"
-            >
-              Sector Symmetry Post-v2.0
-            </Button>
+            <GatedActionButton
+              label="Sector Symmetry (1/N) Post-v2.0"
+              title="Sector Symmetry is Post-v2.0."
+              testId="sector-symmetry-slot"
+            />
           </div>
           <div className="rs-assembly-viewport">
             <div className="rs-assembly-core-plan">

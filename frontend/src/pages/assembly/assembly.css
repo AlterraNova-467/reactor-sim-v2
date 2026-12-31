@@ -223,6 +223,23 @@
   white-space: nowrap;
 }
 
+.rs-assembly-view-tools .rs-subparts-gated {
+  margin: 0;
+  gap: 6px;
+}
+
+.rs-assembly-view-tools .rs-subparts-gated-padlock {
+  position: static;
+  left: auto;
+  top: auto;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  transform: none;
+  flex-shrink: 0;
+  color: #14181d;
+}
+
 .rs-assembly-view-label {
   display: flex;
   align-items: center;

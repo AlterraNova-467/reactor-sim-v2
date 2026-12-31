@@ -226,8 +226,14 @@ describe("Step 9 Assembly and 3D viewport", () => {
     expect(screen.getAllByRole("button", { name: "Simulate" })).toHaveLength(1);
     expect(screen.queryByTestId("workspace-ribbon")).toBeNull();
     expect(screen.getByTestId("assembly-design-name").textContent).toBe("New design");
-    expect(screen.getByTestId("sector-symmetry-slot").getAttribute("aria-disabled")).toBe(
-      "true"
+    const sector = screen.getByTestId("sector-symmetry-slot");
+    expect(sector.getAttribute("aria-disabled")).toBe("true");
+    expect(sector.querySelector(".rs-button-label")?.textContent).toBe(
+      "Sector Symmetry (1/N) Post-v2.0"
     );
+    expect(sector.textContent).toContain("Sector Symmetry (1/N) Post-v2.0");
+    const padlock = sector.querySelector("[data-testid='gated-padlock']");
+    expect(padlock).not.toBeNull();
+    expect(sector.firstElementChild).toBe(padlock);
   });
 });
