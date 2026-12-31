@@ -687,15 +687,22 @@ def _nominal_temp_K(
 
 
 def _void_radial_reflector_layers(design_snapshot: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """Deep-copy design_snapshot and set material_id=None on any radial_stack layer with role=='reflector'."""
+    """Deep-copy design_snapshot and void reflector layers at the canonical radial location."""
+    from physics.geometry.radial.resolve import mutable_radial_layer_lists
+
     cloned = copy.deepcopy(design_snapshot)
     voided_layer_ids: list[str] = []
-    rstack = cloned.get("radial_stack")
-    if isinstance(rstack, dict):
-        for layer in rstack.get("layers", []):
-            if isinstance(layer, dict) and layer.get("role") == "reflector" and layer.get("material_id") is not None:
+    seen: set[str] = set()
+    for layers in mutable_radial_layer_lists(cloned):
+        for layer in layers:
+            if not isinstance(layer, dict):
+                continue
+            if layer.get("role") == "reflector" and layer.get("material_id") is not None:
                 layer["material_id"] = None
-                voided_layer_ids.append(str(layer.get("layer_id", "")))
+                layer_id = str(layer.get("layer_id", ""))
+                if layer_id not in seen:
+                    seen.add(layer_id)
+                    voided_layer_ids.append(layer_id)
     return cloned, voided_layer_ids
 
 

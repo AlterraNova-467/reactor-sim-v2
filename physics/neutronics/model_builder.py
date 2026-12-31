@@ -29,7 +29,8 @@ from physics.geometry.extent import (
     resolve_core_bounding_box,
     resolve_core_height_cm,
 )
-from physics.geometry.radial import RadialLayer, RadialLayerRole, RadialLayerStack
+from physics.geometry.radial import RadialLayerStack
+from physics.geometry.radial.resolve import resolve_radial_stack
 from physics.geometry.registry import DEFAULT_REGISTRY
 from physics.geometry.shapes import TrisoChannelShape
 from physics.geometry.subparts import SubPartLibrary
@@ -76,23 +77,7 @@ def _extract_subparts_list(design_snapshot: dict[str, Any]) -> list[dict[str, An
 
 
 def _extract_radial_stack(design_snapshot: dict[str, Any]) -> RadialLayerStack | None:
-    spec = design_snapshot.get("radial_stack")
-    if not isinstance(spec, dict):
-        return None
-    layers = tuple(
-        RadialLayer(
-            layer_id=item["layer_id"],
-            role=RadialLayerRole(item["role"]),
-            inner_radius_cm=float(item["inner_radius_cm"]),
-            outer_radius_cm=float(item["outer_radius_cm"]),
-            material_id=item.get("material_id"),
-        )
-        for item in spec.get("layers", [])
-    )
-    return RadialLayerStack(
-        core_outer_radius_cm=float(spec["core_outer_radius_cm"]),
-        layers=layers,
-    )
+    return resolve_radial_stack(design_snapshot)
 
 
 def collect_referenced_material_ids(

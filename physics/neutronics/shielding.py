@@ -47,7 +47,7 @@ import jsonschema
 import numpy as np
 import openmc
 
-from physics.geometry.radial import RadialLayer, RadialLayerRole, RadialLayerStack
+from physics.geometry.radial import RadialLayerRole, RadialLayerStack
 from physics.materials.catalog import MATERIALS_DIR
 from physics.neutronics.library import DEFAULT_MANIFEST_PATH, select_nuclear_data_library
 from physics.neutronics.library_sensitivity import verify_two_libraries
@@ -326,23 +326,18 @@ class RadialCellInfo:
 
 
 def _radial_stack_from_design(design_snapshot: dict[str, Any]) -> RadialLayerStack:
-    spec = design_snapshot.get("radial_stack")
-    if not isinstance(spec, dict) or not spec.get("layers"):
+    from physics.geometry.radial.resolve import RadialStackResolveError, resolve_radial_stack
+
+    try:
+        stack = resolve_radial_stack(design_snapshot)
+    except RadialStackResolveError as exc:
+        raise ShieldingError(exc.code, exc.message, exc.details) from exc
+    if stack is None or not stack.layers:
         raise ShieldingError(
             "radial_stack_missing",
-            "Shielding dose run requires design radial_stack layers out to the external building (M2-T07)",
+            "Shielding dose run requires design radial layers out to the external building (M2-T07)",
         )
-    layers = tuple(
-        RadialLayer(
-            layer_id=item["layer_id"],
-            role=RadialLayerRole(item["role"]),
-            inner_radius_cm=float(item["inner_radius_cm"]),
-            outer_radius_cm=float(item["outer_radius_cm"]),
-            material_id=item.get("material_id"),
-        )
-        for item in spec["layers"]
-    )
-    return RadialLayerStack(core_outer_radius_cm=float(spec["core_outer_radius_cm"]), layers=layers)
+    return stack
 
 
 def inspect_radial_cells(geometry_xml: Path, materials_xml: Path) -> list[RadialCellInfo]:

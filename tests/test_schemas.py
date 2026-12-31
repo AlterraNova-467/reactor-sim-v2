@@ -319,6 +319,28 @@ def test_schemas_design_material_reference_requires_provenance() -> None:
     assert_invalid("design.schema.json", doc)
 
 
+def test_schemas_design_accepts_m5_t29_reconciled_builder_fields() -> None:
+    doc = design_fixture()
+    doc["archetype_config"] = {
+        "pitch_cm": 1.26,
+        "height_cm": 20.0,
+        "map": [["fixture-sub-part-a"]],
+        "coolant_material_id": "schema-test-structural-fixture-material-ref",
+    }
+    doc["hierarchy"]["sub_parts"][0]["origin"] = "user_defined"
+    doc["hierarchy"]["sub_parts"][0]["enrichment_wt_pct"] = 4.5
+    doc["hierarchy"]["radial_layers"] = [
+        {
+            "layer_id": "fixture-reflector",
+            "role": "reflector",
+            "inner_radius_cm": 1.0,
+            "outer_radius_cm": 2.0,
+            "material_id": "schema-test-structural-fixture-material-ref",
+        }
+    ]
+    assert_valid("design.schema.json", doc)
+
+
 def test_schemas_design_future_slots_accept_real_values_only() -> None:
     doc = design_fixture()
     doc["depletion"] = {"enabled": False}

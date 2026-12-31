@@ -52,6 +52,14 @@
       ],
       "description": "The six v2.0 MVP core archetypes (Section 2.3). Homogeneous cores are never allowed."
     },
+    "archetype_config": {
+      "$ref": "#/$defs/archetype_config",
+      "description": "Archetype runtime parameters consumed by the geometry registry and OpenMC model builder. Required for a runnable design; omitted only on incomplete saved drafts."
+    },
+    "radial_stack": {
+      "$ref": "#/$defs/radial_stack",
+      "description": "Legacy top-level radial stack accepted for hidden verification fixtures and older snapshots. Canonical storage is hierarchy.radial_layers. If both are present they must agree."
+    },
     "hierarchy": {
       "type": "object",
       "description": "Bottom-up modular hierarchy of user-defined sub-parts: pellet, pin, channel, block/rod, lattice, axial/radial layers, control, reflector, vessel, shielding (Sections 1.4 and 2.3).",
@@ -198,46 +206,9 @@
         },
         "radial_layers": {
           "type": "array",
-          "description": "Radial layers out to the external building structure (Section 2.3).",
+          "description": "Canonical radial layers out to the external building structure (Section 2.3). Runtime core_outer_radius_cm is derived from archetype geometry; it is not stored here. Pre-run blocks a layer that is missing inner_radius_cm, outer_radius_cm, or material_id.",
           "items": {
-            "type": "object",
-            "required": [
-              "layer_id",
-              "role"
-            ],
-            "properties": {
-              "layer_id": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
-              },
-              "role": {
-                "type": "string",
-                "enum": [
-                  "reflector",
-                  "core_barrel",
-                  "downcomer",
-                  "pressure_vessel",
-                  "thermal_shield",
-                  "biological_shield",
-                  "building_structure",
-                  "user_defined"
-                ]
-              },
-              "inner_radius_cm": {
-                "type": "number",
-                "minimum": 0
-              },
-              "outer_radius_cm": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "material_id": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "additionalProperties": false
+            "$ref": "#/$defs/radial_layer"
           }
         },
         "control": {
@@ -1264,6 +1235,17 @@
           "minLength": 1,
           "description": "Optional explicit material_id filling the inner bore of an annular channel sub-part (G2). Absent means no bore fill is declared and no material is inferred."
         },
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Provenance marker that the sub-part was created by the user (Section 0.9). Hidden fixtures use user_defined. The geometry builder does not branch on this field."
+        },
+        "enrichment_wt_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Fuel enrichment in wt% only (Section 2.1). Read by the OpenMC model builder from the design snapshot."
+        },
         "children": {
           "type": "array",
           "items": {
@@ -1314,6 +1296,278 @@
             },
             "additionalProperties": false
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "radial_layer": {
+      "type": "object",
+      "required": [
+        "layer_id",
+        "role"
+      ],
+      "properties": {
+        "layer_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "reflector",
+            "core_barrel",
+            "downcomer",
+            "pressure_vessel",
+            "thermal_shield",
+            "biological_shield",
+            "building_structure",
+            "user_defined"
+          ]
+        },
+        "inner_radius_cm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "outer_radius_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "material_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "radial_stack": {
+      "type": "object",
+      "required": [
+        "core_outer_radius_cm",
+        "layers"
+      ],
+      "properties": {
+        "core_outer_radius_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/radial_layer"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "cylindrical_clip": {
+      "type": "object",
+      "required": [
+        "radial_layer_id",
+        "radius_cm",
+        "surrounding_material_id"
+      ],
+      "properties": {
+        "radial_layer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "radius_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "surrounding_material_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "block_channel_placement": {
+      "type": "object",
+      "required": [
+        "component_id"
+      ],
+      "properties": {
+        "component_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "x_cm": {
+          "type": "number"
+        },
+        "y_cm": {
+          "type": "number"
+        },
+        "interior_fill": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "block_wall": {
+      "type": "object",
+      "required": [
+        "inner_width_cm",
+        "outer_width_cm",
+        "material_id"
+      ],
+      "properties": {
+        "inner_width_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "outer_width_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "material_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "concentric_ring": {
+      "type": "object",
+      "required": [
+        "inner_radius_cm",
+        "outer_radius_cm"
+      ],
+      "properties": {
+        "ring_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inner_radius_cm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "outer_radius_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "component_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "archetype_config": {
+      "type": "object",
+      "description": "Union of parameters consumed by the six MVP archetypes and the OpenMC model builder. Unknown keys are rejected.",
+      "properties": {
+        "pitch_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "block_pitch_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "core_radius_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Optional declared core radius scaled by criticality search when present. Extent helpers do not invent this value."
+        },
+        "map": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "rings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "$ref": "#/$defs/concentric_ring"
+              }
+            ]
+          }
+        },
+        "coolant_material_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gap_material_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "background_material_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundary_type": {
+          "type": "string",
+          "enum": [
+            "vacuum",
+            "reflective"
+          ]
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "x",
+            "y"
+          ]
+        },
+        "cylindrical_clip": {
+          "$ref": "#/$defs/cylindrical_clip"
+        },
+        "block_channels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/block_channel_placement"
+            }
+          }
+        },
+        "block_walls": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/block_wall"
+          }
+        },
+        "cylinder_radius_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "cylinder_height_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pebble_component_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "target_packing_fraction": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "seed": {
+          "type": "integer"
         }
       },
       "additionalProperties": false

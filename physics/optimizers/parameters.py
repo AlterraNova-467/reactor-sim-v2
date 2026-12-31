@@ -207,7 +207,19 @@ def _subparts_key(design: dict[str, Any]) -> tuple[Any, str] | None:
     return None
 
 
+def _canonicalize_radial_path(design: dict[str, Any], path: str) -> str:
+    """Map legacy radial_stack paths onto hierarchy.radial_layers when that is canonical."""
+    from physics.geometry.radial.resolve import radial_layer_source
+
+    if radial_layer_source(design) != "hierarchy":
+        return path
+    if path == "radial_stack.layers" or path.startswith("radial_stack.layers"):
+        return "hierarchy.radial_layers" + path[len("radial_stack.layers") :]
+    return path
+
+
 def get_path_value(design: dict[str, Any], path: str) -> Any:
+    path = _canonicalize_radial_path(design, path)
     node: Any = design
     for tok in parse_path(path):
         node = _resolve_child(node, tok, path)
@@ -215,6 +227,7 @@ def get_path_value(design: dict[str, Any], path: str) -> Any:
 
 
 def set_path_value(design: dict[str, Any], path: str, value: float) -> None:
+    path = _canonicalize_radial_path(design, path)
     tokens = parse_path(path)
     node: Any = design
     for tok in tokens[:-1]:
@@ -513,19 +526,26 @@ def set_pitch(design: dict[str, Any], new_pitch_cm: float) -> None:
 
 
 def reflector_layers(design: dict[str, Any], layer_ids: tuple[str, ...] = ()) -> list[dict[str, Any]]:
-    stack = design.get("radial_stack")
-    if not isinstance(stack, dict) or not stack.get("layers"):
+    from physics.geometry.radial.resolve import RadialStackResolveError, mutable_radial_layers
+
+    try:
+        stack_layers = mutable_radial_layers(design)
+    except RadialStackResolveError as exc:
         raise OptimizerInputError(
-            "no_radial_reflector", "Design has no radial_stack layers.", {}
+            "no_radial_reflector", "Design has no radial layers.", {"code": exc.code}
+        ) from exc
+    if not stack_layers:
+        raise OptimizerInputError(
+            "no_radial_reflector", "Design has no radial layers.", {}
         )
     layers = [
         layer
-        for layer in stack["layers"]
+        for layer in stack_layers
         if layer.get("role") == "reflector" and (not layer_ids or layer.get("layer_id") in layer_ids)
     ]
     if not layers:
         raise OptimizerInputError(
-            "no_radial_reflector", "Design radial_stack has no reflector layer.",
+            "no_radial_reflector", "Design radial layers have no reflector layer.",
             {"layer_ids": list(layer_ids)},
         )
     return layers
@@ -549,8 +569,13 @@ def set_reflector_thickness(
         raise OptimizerInputError(
             "invalid_reflector_thickness", f"Reflector thickness must be >= 0 cm, got {t}.", {}
         )
+    from physics.geometry.radial.resolve import (
+        mutable_radial_layers,
+        sync_legacy_radial_stack_from_hierarchy,
+    )
+
     targets = reflector_layers(design, layer_ids)
-    stack_layers = design["radial_stack"]["layers"]
+    stack_layers = mutable_radial_layers(design)
     void_ids: list[str] = []
     for layer in targets:
         inner = float(layer["inner_radius_cm"])
@@ -566,6 +591,7 @@ def set_reflector_thickness(
             if float(other["inner_radius_cm"]) >= old_outer - 1e-9:
                 other["inner_radius_cm"] = f64(float(other["inner_radius_cm"]) + delta)
                 other["outer_radius_cm"] = f64(float(other["outer_radius_cm"]) + delta)
+    sync_legacy_radial_stack_from_hierarchy(design)
     return tuple(void_ids)
 
 

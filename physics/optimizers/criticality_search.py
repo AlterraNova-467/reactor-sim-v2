@@ -304,12 +304,14 @@ def _core_size_validity(
             )
         high = math.inf
         basis = "cylindrical clip radius must be positive"
-        stack = design.get("radial_stack")
-        if isinstance(stack, dict) and stack.get("layers"):
-            high = min(float(layer["outer_radius_cm"]) for layer in stack["layers"])
+        from physics.geometry.radial.resolve import resolve_radial_stack
+
+        stack = resolve_radial_stack(design)
+        if stack is not None and stack.layers:
+            high = min(float(layer.outer_radius_cm) for layer in stack.layers)
             basis = (
                 "cylindrical clip radius must be positive and must not exceed the outer radius of "
-                f"the innermost radial_stack layer ({high} cm)"
+                f"the innermost radial layer ({high} cm)"
             )
         return 0.0, high, False, True, basis
     if mode == "radial_scale":
@@ -487,6 +489,11 @@ def _set_enrichment(design: dict[str, Any], wt_pct: float) -> None:
 
 
 def _scale_radial(design: dict[str, Any], scale: float) -> None:
+    from physics.geometry.radial.resolve import (
+        mutable_radial_layer_lists,
+        sync_legacy_radial_stack_from_hierarchy,
+    )
+
     cfg = design["archetype_config"]
     s = float(scale)
     for key in ("pitch_cm", "block_pitch_cm", "core_radius_cm"):
@@ -496,11 +503,18 @@ def _scale_radial(design: dict[str, Any], scale: float) -> None:
     if isinstance(clip, dict):
         clip["radius_cm"] = float(clip["radius_cm"]) * s
     stack = design.get("radial_stack")
-    if isinstance(stack, dict):
+    if isinstance(stack, dict) and stack.get("core_outer_radius_cm") is not None:
         stack["core_outer_radius_cm"] = float(stack["core_outer_radius_cm"]) * s
-        for layer in stack.get("layers", []):
+    seen: set[int] = set()
+    for layers in mutable_radial_layer_lists(design):
+        for layer in layers:
+            marker = id(layer)
+            if marker in seen:
+                continue
+            seen.add(marker)
             layer["inner_radius_cm"] = float(layer["inner_radius_cm"]) * s
             layer["outer_radius_cm"] = float(layer["outer_radius_cm"]) * s
+    sync_legacy_radial_stack_from_hierarchy(design)
 
 
 def _set_clip_radius(design: dict[str, Any], radius: float) -> None:
@@ -508,13 +522,28 @@ def _set_clip_radius(design: dict[str, Any], radius: float) -> None:
     clip = cfg["cylindrical_clip"]
     old = float(clip["radius_cm"])
     clip["radius_cm"] = float(radius)
+    from physics.geometry.radial.resolve import (
+        mutable_radial_layer_lists,
+        sync_legacy_radial_stack_from_hierarchy,
+    )
+
     stack = design.get("radial_stack")
-    if isinstance(stack, dict):
-        if abs(float(stack["core_outer_radius_cm"]) - old) <= 1e-9:
-            stack["core_outer_radius_cm"] = float(radius)
-        for layer in stack.get("layers", []):
+    if (
+        isinstance(stack, dict)
+        and stack.get("core_outer_radius_cm") is not None
+        and abs(float(stack["core_outer_radius_cm"]) - old) <= 1e-9
+    ):
+        stack["core_outer_radius_cm"] = float(radius)
+    seen: set[int] = set()
+    for layers in mutable_radial_layer_lists(design):
+        for layer in layers:
+            marker = id(layer)
+            if marker in seen:
+                continue
+            seen.add(marker)
             if abs(float(layer["inner_radius_cm"]) - old) <= 1e-9:
                 layer["inner_radius_cm"] = float(radius)
+    sync_legacy_radial_stack_from_hierarchy(design)
 
 
 def _drum_fraction_for_angle(bank: ControlBankSpec, angle: float) -> float:
