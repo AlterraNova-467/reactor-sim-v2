@@ -120,6 +120,19 @@ describe("Step 3B Thermodynamic Cycle + HX Count", () => {
     await userEvent.click(screen.getByTestId("hx-3"));
     expect(screen.getByTestId("plant-preview").getAttribute("data-loop-count")).toBe("5");
     expect(screen.getByTestId("loop-process-3").textContent).toContain("POWER LOOP");
+    expect(screen.getByTestId("loop-cooling").textContent).toContain("COOLING LOOP");
+  });
+
+  it("draws Combined Cycle with gas turbine, steam turbine, and HRSG", async () => {
+    render(<App autoProbe={false} initialPath="/cycle" />);
+    await userEvent.click(screen.getByTestId("cycle-combined"));
+    const preview = screen.getByTestId("plant-preview");
+    expect(preview.textContent).toContain("Gas Turbine");
+    expect(preview.textContent).toContain("Steam Turbine");
+    expect(preview.textContent).toContain("HRSG");
+    expect(preview.textContent).toContain("Compressor");
+    expect(preview.textContent).toContain("COOLING LOOP");
+    expect(preview.getAttribute("data-preview-kind")).toBe("preliminary");
   });
 
   it("continues to the next registered route and shows no engineering numbers", async () => {
