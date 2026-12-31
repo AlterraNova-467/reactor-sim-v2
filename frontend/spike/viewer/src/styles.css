@@ -1,0 +1,156 @@
+:root {
+  color-scheme: light;
+  --bg: #e7eaee;
+  --panel: #ebeef2;
+  --well: #dde2e8;
+  --border: #8c97a4;
+  --text: #14181d;
+  --muted: #465363;
+  --accent: #1b4875;
+  --title: #203d5b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 12px/1.35 "Segoe UI", sans-serif;
+}
+
+.ribbon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--title);
+  color: #fff;
+}
+
+.brand {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab,
+.toggle {
+  height: 24px;
+  border: 1px solid #9da5b0;
+  background: linear-gradient(180deg, #f4f6f9 0%, #dce1e7 100%);
+  color: var(--text);
+  padding: 0 8px;
+}
+
+.tab.is-active {
+  background: var(--accent);
+  color: #fff;
+  border-color: #102e4e;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status {
+  margin-left: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  height: calc(100% - 34px);
+}
+
+.viewport-wrap {
+  position: relative;
+  min-width: 0;
+  background: #d5dbe3;
+}
+
+.viewport {
+  width: 100%;
+  height: 100%;
+}
+
+.core-plan {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 148px;
+  height: 148px;
+  border: 1px solid var(--border);
+  background: #f4f6f9;
+}
+
+.banner,
+.legend {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  background: #fdf4e6;
+  color: #9e590a;
+  font-size: 11px;
+}
+
+.banner {
+  bottom: 8px;
+}
+
+.legend {
+  top: 8px;
+  left: 164px;
+  right: auto;
+  background: #f4f6f9;
+  color: var(--text);
+}
+
+.inspector {
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+  padding: 10px;
+  overflow: auto;
+}
+
+.inspector h1 {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+
+.inspector dl {
+  margin: 0;
+}
+
+.inspector dt {
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.inspector dd {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 11px;
+}
