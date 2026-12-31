@@ -7,6 +7,8 @@ import React, {
   useState,
 } from "react";
 import { CoreArchetypePage } from "../pages/archetype/CoreArchetypePage";
+import { CyclePage } from "../pages/cycle/CyclePage";
+import { DesignGoalsPage } from "../pages/goals/DesignGoalsPage";
 import { MultiPurposePage } from "../pages/multipurpose/MultiPurposePage";
 import { ReactorPurposePage } from "../pages/purpose/ReactorPurposePage";
 import { StartMenuPage } from "../pages/start/StartMenuPage";
@@ -149,8 +151,14 @@ export function SetupRouteView({
   if (route.id === "multipurpose") {
     return <MultiPurposePage />;
   }
+  if (route.id === "cycle") {
+    return <CyclePage />;
+  }
   if (route.id === "archetype") {
     return <CoreArchetypePage />;
+  }
+  if (route.id === "goals") {
+    return <DesignGoalsPage />;
   }
   return <PlaceholderRoute route={route} />;
 }
