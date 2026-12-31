@@ -1,0 +1,36 @@
+{
+  "measured_at_utc": "2026-12-31T04:40:21.452Z",
+  "host": {
+    "platform": "linux",
+    "release": "node"
+  },
+  "viewport_px": {
+    "width": 1440,
+    "height": 900
+  },
+  "fixture": "tests/fixtures/feasibility/bwr4_mk1_feasibility.json",
+  "chrome_path": "google-chrome",
+  "webgl_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "webgl_vendor": "Google Inc. (Google)",
+  "renderer_class": "software",
+  "software_renderer": true,
+  "load_ms_json_to_first_frame": 331.10000000009313,
+  "orbit_frames": 36,
+  "median_fps": 0.1164883543831223,
+  "p5_fps": 0.09932952570151478,
+  "min_fps": 0.09925262771332055,
+  "max_fps": 0.13088491289609366,
+  "draw_calls": 7,
+  "triangles": 945016,
+  "gpu_memory_estimate_bytes": 16542720,
+  "building_available": false,
+  "building_shown_during_benchmark": false,
+  "field_mode": "synthetic",
+  "screenshots": [
+    "frontend/spike/viewer/screenshots/step9_cutaway.png",
+    "frontend/spike/viewer/screenshots/step9_exploded.png",
+    "frontend/spike/viewer/screenshots/step12_field.png"
+  ],
+  "fps_method": "Orbit FPS is 1000 / measured frame time. Each sample sets the camera, calls renderer.render, then readPixels() to force completion. Headless Chrome on this path does not provide a reliable requestAnimationFrame clock.",
+  "notes": "Numbers were measured on a software WebGL renderer and must be labelled software."
+}
