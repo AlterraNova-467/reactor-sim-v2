@@ -56,3 +56,31 @@ GET /api/v1/runs/:run_id/result and IPC get_run_result keep the M3-T23 fields an
 GET /api/v1/runs/:run_id/plots and IPC get_run_plot_data add temperature_profiles (th_plot_data.json), safety_margins, decay_heat_curves and coupling_iteration_history. Cancelled runs still return 410 run_cancelled and no result or plot payload.
 
 frontend/src/api/m4ResultsClient.ts and frontend/src/utils/m4ResultFormat.ts provide typed M4 helpers and mappers. The M5 pages and viewer layout are not built in M4-T19. See docs/M4_T19_Localhost_API_and_Tauri_IPC.md.
+
+## M5-T43 Cited materials catalog and pre-run validation gate
+
+Read-only catalog and pre-run gate payloads for the Step 8 Sub-parts editor and Step 11 Run Setup. Catalog values and citations are the existing `data/materials/` records loaded by `physics.materials.catalog`. The pre-run endpoint calls `physics.prerun.registry.run_prerun_gate` and does not reimplement geometry or physics checks. Missing catalog fields are JSON `null`. No material values or citations are added or edited.
+
+### Localhost API
+
+- `GET /api/v1/materials`: `{ read_only: true, material_count, materials }`. Each material has `id`, `material_id`, `name`, `category`, `density` (the catalog `nominal_density_g_cm3` provenance object), `composition` (the catalog `isotopics_or_composition` object), `source_citation`, `source_page_or_table`, `date_added`, `verified_by`, the full original `record`, and `read_only: true`.
+- `GET /api/v1/materials/:material_id`: one catalog material with the same fields. Unknown ids return 404 `material_not_found`. Invalid ids return 400 `invalid_request`.
+- `POST /api/v1/prerun/validate`: body is the design JSON the run path takes, or `{ "input_design": <design> }` / `{ "design": <design> }`. Optional `library_name` selects the nuclear data library already used by the gate. Success returns `{ run_blocked, error_count, warning_count, executed_rule_ids, findings }`. Each finding has `severity` (`hard_block` or `warning`), `gate_severity` (`error` or `warning` from the existing gate), `code`, `message`, `path` (the gate `location`), `location`, `rule_id`, `quick_fix` (`{ suggested_fix, label }` when the gate provides `suggested_fix`, otherwise `null`), `suggested_fix`, and `source_basis`. If the existing gate cannot start (OpenMC import or nuclear data `cross_sections.xml` missing), the endpoint returns 503 `gate_runtime_unavailable`.
+
+### Tauri IPC commands
+
+- `list_materials()`: same payload as `GET /api/v1/materials`.
+- `get_material(materialId)`: same payload as `GET /api/v1/materials/:material_id`.
+- `validate_prerun_gate(design)`: same payload as `POST /api/v1/prerun/validate`.
+
+These IPC command functions are defined in `src-tauri/src/ipc.rs`. Desktop `invoke` also requires registering them in `src-tauri/src/main.rs` `generate_handler`, which is outside this ticket's allowed files.
+
+### Frontend clients
+
+`frontend/src/api/materialsCatalogClient.ts` (`listMaterials`, `getMaterial`) and `frontend/src/api/prerunGateClient.ts` (`validatePreRunGate`) call the localhost API or Tauri IPC.
+
+`list_materials`, `get_material`, and `validate_prerun_gate` are registered in `src-tauri/src/main.rs` `generate_handler`.
+
+No dish-volume or enrichment optimizer backend exists; T36 Step 8 optimizer buttons have no backend in v2.0.
+
+A fresh interpreter can import `physics.prerun.run_prerun_gate`. The runner defers its `physics.prerun` import so the pre-run gate load does not close a circular import through `physics.neutronics`.

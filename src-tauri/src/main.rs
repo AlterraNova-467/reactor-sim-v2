@@ -108,7 +108,10 @@ fn main() {
             ipc::get_trade_study,
             ipc::get_trade_study_result,
             ipc::cancel_trade_study,
-            ipc::publish_run
+            ipc::publish_run,
+            ipc::list_materials,
+            ipc::get_material,
+            ipc::validate_prerun_gate
         ])
         .build(tauri::generate_context!())
         .expect("error while building Reactor Sim v2");

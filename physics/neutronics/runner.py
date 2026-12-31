@@ -20,7 +20,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 import openmc
 
@@ -46,7 +46,6 @@ from physics.neutronics.verification import (
     PresetName,
     evaluate_verification,
 )
-from physics.prerun import PreRunBlockedError, PreRunGateRegistry, run_prerun_gate
 from physics.worker.checkpoint import (
     discard_partial_outputs,
     read_checkpoint,
@@ -60,6 +59,9 @@ from physics.worker.job_folder import (
     collect_hardware,
     collect_toolchain_versions,
 )
+
+if TYPE_CHECKING:
+    from physics.prerun import PreRunGateRegistry
 
 AccuracyTier = Literal["screening", "verification"]
 RunStatus = Literal["completed", "paused", "cancelled", "failed"]
@@ -365,6 +367,11 @@ def run_openmc_eigenvalue(
             if isinstance(_p0.get("tally_metadata"), dict):
                 tally_metadata = TallyMetadata.from_dict(_p0["tally_metadata"])
     else:
+        # Deferred import: physics.prerun.registry loads physics.neutronics, and
+        # physics.neutronics.__init__ loads this runner. A module-level import of
+        # physics.prerun here closes that cycle in a fresh interpreter.
+        from physics.prerun import PreRunBlockedError, run_prerun_gate
+
         report = run_prerun_gate(
             design_snapshot,
             registry=prerun_registry,
