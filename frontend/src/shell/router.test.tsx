@@ -51,7 +51,7 @@ describe("shell router", () => {
 
   it("keeps a navigation button latched until the destination route loads", async () => {
     render(<App autoProbe={false} initialPath="/assembly" forcedWidth={1440} />);
-    const assembly = screen.getByRole("button", { name: "Assembly" });
+    const assembly = screen.getAllByRole("button", { name: "Assembly" })[0];
     await userEvent.click(assembly);
     expect(assembly.className).toContain("is-latched");
     await waitFor(() => {
@@ -61,7 +61,7 @@ describe("shell router", () => {
     });
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Assembly" }).getAttribute("data-latched")
+        screen.getAllByRole("button", { name: "Assembly" })[0].getAttribute("data-latched")
       ).toBe("true");
     });
   });

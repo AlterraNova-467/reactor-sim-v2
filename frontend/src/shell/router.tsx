@@ -12,6 +12,7 @@ import { DesignGoalsPage } from "../pages/goals/DesignGoalsPage";
 import { MultiPurposePage } from "../pages/multipurpose/MultiPurposePage";
 import { ReactorPurposePage } from "../pages/purpose/ReactorPurposePage";
 import { StartMenuPage } from "../pages/start/StartMenuPage";
+import { SubpartsPage } from "../pages/subparts/SubpartsPage";
 import { PlaceholderRoute } from "./PlaceholderRoute";
 import {
   DEFAULT_ROUTE_PATH,
@@ -159,6 +160,17 @@ export function SetupRouteView({
   }
   if (route.id === "goals") {
     return <DesignGoalsPage />;
+  }
+  return <PlaceholderRoute route={route} />;
+}
+
+export function WorkspaceRouteView({
+  route,
+}: {
+  route: AppRoute;
+}): React.ReactElement {
+  if (route.id === "subparts") {
+    return <SubpartsPage />;
   }
   return <PlaceholderRoute route={route} />;
 }

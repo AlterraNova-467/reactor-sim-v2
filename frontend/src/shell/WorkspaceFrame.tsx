@@ -3,7 +3,8 @@ import { Button } from "../design-system/Button";
 import { ViewportHost } from "../components/ViewportHost";
 import type { LayoutState } from "./responsive";
 import type { AppRoute } from "./routes";
-import { PlaceholderRoute } from "./PlaceholderRoute";
+import { WorkspaceRibbon } from "../workspace/WorkspaceRibbon";
+import { WorkspaceRouteView } from "./router";
 
 export interface WorkspaceFrameProps {
   route: AppRoute;
@@ -39,8 +40,9 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const showRightDock = !layout.collapseHeadlineDrawer && !layout.rail;
-  const showLeftDock = !layout.rail;
+  const subpartsHost = route.id === "subparts";
+  const showRightDock = !subpartsHost && !layout.collapseHeadlineDrawer && !layout.rail;
+  const showLeftDock = !subpartsHost && !layout.rail;
   const leftTreeLabel =
     route.id === "pfd"
       ? "Plant Tree"
@@ -55,12 +57,16 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
       data-rail={layout.rail ? "true" : "false"}
       data-compact={layout.compact ? "true" : "false"}
       data-right-drawer={layout.collapseHeadlineDrawer ? "true" : "false"}
+      data-subparts-host={subpartsHost ? "true" : "false"}
       style={{
-        padding: layout.panelPaddingPx,
-        gap: layout.panelGapPx,
+        padding: subpartsHost ? 0 : layout.panelPaddingPx,
+        gap: subpartsHost ? 0 : layout.panelGapPx,
+        flexDirection: "column",
       }}
     >
-      {layout.rail ? (
+      <WorkspaceRibbon />
+      <div className="rs-workspace-body">
+      {layout.rail && !subpartsHost ? (
         <nav
           className="rs-rail"
           data-testid="left-rail"
@@ -102,7 +108,7 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
         </aside>
       ) : null}
 
-      {layout.rail && leftOpen ? (
+      {layout.rail && leftOpen && !subpartsHost ? (
         <aside
           className="rs-slideover rs-slideover-left rs-p4"
           data-testid="left-slideover"
@@ -117,7 +123,7 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
       ) : null}
 
       <section className="rs-workspace-center">
-        <PlaceholderRoute route={route} />
+        <WorkspaceRouteView route={route} />
         {route.id === "assembly" || route.id === "results-3d" ? (
           <div className="rs-viewport-slot" data-testid="viewport-slot">
             <ViewportHost ready={viewportReady} />
@@ -141,7 +147,7 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
           <h2 className="rs-dock-title">Inspector</h2>
           <p className="rs-dock-empty">No selection.</p>
         </aside>
-      ) : (
+      ) : !subpartsHost ? (
         <div className="rs-right-drawer-host">
           <Button
             latched={rightOpen}
@@ -154,9 +160,9 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
             Inspector
           </Button>
         </div>
-      )}
+      ) : null}
 
-      {(layout.collapseHeadlineDrawer || layout.rail) && rightOpen ? (
+      {(layout.collapseHeadlineDrawer || layout.rail) && rightOpen && !subpartsHost ? (
         <aside
           className="rs-slideover rs-slideover-right rs-p4"
           data-testid="right-drawer"
@@ -170,7 +176,7 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
         </aside>
       ) : null}
 
-      {(leftOpen || rightOpen) && (layout.rail || layout.collapseHeadlineDrawer) ? (
+      {(leftOpen || rightOpen) && !subpartsHost && (layout.rail || layout.collapseHeadlineDrawer) ? (
         <button
           type="button"
           className="rs-drawer-scrim"
@@ -181,6 +187,7 @@ export const WorkspaceFrame: React.FC<WorkspaceFrameProps> = ({
           }}
         />
       ) : null}
+      </div>
     </div>
   );
 };
