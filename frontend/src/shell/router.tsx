@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { CoreArchetypePage } from "../pages/archetype/CoreArchetypePage";
 import { MultiPurposePage } from "../pages/multipurpose/MultiPurposePage";
 import { ReactorPurposePage } from "../pages/purpose/ReactorPurposePage";
 import { StartMenuPage } from "../pages/start/StartMenuPage";
@@ -147,6 +148,9 @@ export function SetupRouteView({
   }
   if (route.id === "multipurpose") {
     return <MultiPurposePage />;
+  }
+  if (route.id === "archetype") {
+    return <CoreArchetypePage />;
   }
   return <PlaceholderRoute route={route} />;
 }
