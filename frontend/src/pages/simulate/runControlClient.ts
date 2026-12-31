@@ -114,14 +114,13 @@ function feedbackOptions(options: RunControlClientOptions): FeedbackClientOption
   };
 }
 
-export async function startRun(
-  inputDesign: Record<string, unknown>,
+export async function startProbe(
   options: RunControlClientOptions = {}
 ): Promise<RunRecordPayload> {
   return httpJson<RunRecordPayload>("/api/v1/runs", options, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ input_design: inputDesign }),
+    body: JSON.stringify({ mode: "probe" }),
   });
 }
 

@@ -304,3 +304,4 @@ deleted, only appended or amended.
 - Workspace navigation (Sub-parts / Assembly / Simulate) appears exactly once, in the T05 shell toolbar; page ribbons hold only page actions or sub-tabs.
 - Gated or disabled buttons: lock icon sits before the label with a gap and never overlaps text; reuse the shared gated-button style.
 - M5-T07 Run Setup: keep Run Quality (never Preset), compact top-right run controls, T43 pre-run gate, and empty `--` readouts when a backend value is absent. Do not ship mockup plant names or fabricated physics numbers. Run Setup choices stay in app memory only (OQ-4).
+- (2026-12-31) M5-T07 review: Run stays gated while `POST /api/v1/runs` starts only the worker environment probe. Check Environment may call that probe and must report only stage and status. Reuse the shared Step 8 gated-button component; do not add a new gated-button component.

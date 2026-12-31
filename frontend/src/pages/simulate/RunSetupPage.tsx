@@ -21,8 +21,10 @@ import { useRouter } from "../../shell/router";
 import { useArchetypeSession } from "../archetype/archetypeSession";
 import { highlightCell, useAssemblySession } from "../assembly/assemblySession";
 import { buildAssemblyDesignPayload } from "../assembly/designPayload";
+import { GatedActionButton } from "../subparts/GatedActionButton";
 import { DESIGN_NAME_FALLBACK } from "../subparts/subpartTypes";
 import { readDesignName, useSubpartsSession } from "../subparts/subpartsSession";
+import "../subparts/subparts.css";
 import {
   buildGateRows,
   hardBlockFindings,
@@ -39,7 +41,7 @@ import {
   readRunProgress,
   readRunResult,
   resumeRun,
-  startRun,
+  startProbe,
   type RunControlClientOptions,
 } from "./runControlClient";
 import {
@@ -55,7 +57,6 @@ import {
   useRunSetupSession,
   type RunQualityId,
 } from "./runSetupSession";
-import { SimulateGatedButton } from "./SimulateGatedButton";
 import "./runSetup.css";
 
 const RUN_QUALITIES: { id: RunQualityId; label: string }[] = [
@@ -75,8 +76,9 @@ const EXPORT_UNAVAILABLE =
   "Package export from Run Setup is unavailable until a completed run exists. Publish is a separate backend path.";
 const APPLY_RERUN_UNAVAILABLE =
   "Apply and re-run is unavailable: quick-edit drafts stay in app memory and the current start path cannot apply them to a full-core run.";
-const START_WORKER_NOTE =
-  "POST /api/v1/runs starts the existing worker. physics/worker/main.py currently accepts probe and checkpoint_loop only.";
+const RUN_UNAVAILABLE =
+  "Full-core OpenMC run is not wired in this build (backend ticket pending).";
+const PROBE_OFFLINE = "Environment probe is unavailable because the backend is offline.";
 const NO_ACTIVE_RUN = "No active run is available to control.";
 const TELEMETRY_UNAVAILABLE = "No live run telemetry is available.";
 const HEADLINE_UNAVAILABLE =
@@ -160,6 +162,9 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
   const [result, setResult] = useState<RunResultPayload | null>(null);
   const [plots, setPlots] = useState<PlotDataPayload | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
+  const [probeRunId, setProbeRunId] = useState<string | null>(null);
+  const [probeStatus, setProbeStatus] = useState<string | null>(null);
+  const [probeStage, setProbeStage] = useState<string | null>(null);
 
   const designName = readDesignName().trim() || DESIGN_NAME_FALLBACK;
   const payload = useMemo(
@@ -296,6 +301,34 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
     };
   }, [setup.activeRunId, runOptions]);
 
+  useEffect(() => {
+    if (!probeRunId) {
+      return;
+    }
+    let cancelled = false;
+    const tick = () => {
+      void readRunProgress(probeRunId, runOptions ?? {})
+        .then((next) => {
+          if (!cancelled) {
+            setProbeStatus(next.status ?? null);
+            setProbeStage(next.current_stage ?? null);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setProbeStatus(null);
+            setProbeStage(null);
+          }
+        });
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [probeRunId, runOptions]);
+
   const rows: GateCheckRow[] =
     gate.status === "ready" ? buildGateRows(gate.report, gate.disk) : [];
   const warnings = gate.status === "ready" ? warningFindings(gate.report) : [];
@@ -303,15 +336,6 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
   const blocked =
     gate.status === "ready" ? runBlockedByGate(gate.report, gate.disk) : true;
   const backendOffline = gate.status === "offline";
-  const runDisabledReason = backendOffline
-    ? "Checks unavailable (backend offline)"
-    : gate.status !== "ready"
-      ? "Pre-run checks have not completed."
-      : blocked
-        ? "Run is blocked by the pre-run validation gate."
-        : payload === null
-          ? "Enter a Step 9 lattice before starting a run."
-          : null;
 
   const running = progress?.status === "running";
   const paused = progress?.status === "paused";
@@ -357,17 +381,19 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
     navigate(target.path);
   };
 
-  const onRun = () => {
-    if (runDisabledReason || !payload) {
+  const onCheckEnvironment = () => {
+    if (backendOffline) {
       return;
     }
     setRunError(null);
-    void startRun(payload, runOptions ?? {})
+    void startProbe(runOptions ?? {})
       .then((record) => {
-        setActiveRunId(record.run_id);
+        setProbeRunId(record.run_id);
+        setProbeStatus(record.status ?? null);
+        setProbeStage(null);
       })
       .catch((err: unknown) => {
-        const message = err instanceof Error ? err.message : "Run start failed.";
+        const message = err instanceof Error ? err.message : "Environment probe failed.";
         setRunError(message);
       });
   };
@@ -443,15 +469,20 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               ))}
             </select>
           </label>
-          {runDisabledReason ? (
-            <SimulateGatedButton
-              label="Run"
-              title={runDisabledReason}
-              testId="run-button"
+          <GatedActionButton
+            label="Run"
+            title={RUN_UNAVAILABLE}
+            testId="run-button"
+          />
+          {backendOffline ? (
+            <GatedActionButton
+              label="Check Environment"
+              title={PROBE_OFFLINE}
+              testId="check-environment"
             />
           ) : (
-            <Button onClick={onRun} data-testid="run-button" title={START_WORKER_NOTE}>
-              Run
+            <Button onClick={onCheckEnvironment} data-testid="check-environment">
+              Check Environment
             </Button>
           )}
           {canPause ? (
@@ -459,7 +490,7 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               Pause
             </Button>
           ) : (
-            <SimulateGatedButton
+            <GatedActionButton
               label="Pause"
               title={setup.activeRunId ? "Pause is available while a run is running." : NO_ACTIVE_RUN}
               testId="pause-button"
@@ -470,7 +501,7 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               Resume
             </Button>
           ) : (
-            <SimulateGatedButton
+            <GatedActionButton
               label="Resume"
               title={setup.activeRunId ? "Resume is available while a run is paused." : NO_ACTIVE_RUN}
               testId="resume-button"
@@ -481,7 +512,7 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               Cancel
             </Button>
           ) : (
-            <SimulateGatedButton
+            <GatedActionButton
               label="Cancel"
               title={setup.activeRunId ? "Cancel is available for an active run." : NO_ACTIVE_RUN}
               testId="cancel-button"
@@ -505,6 +536,11 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               {progress?.status ? progress.status + " · " + batchLabel : EMPTY_READOUT}
             </span>
           </div>
+          <span className="rs-simulate-probe-readout" data-testid="probe-readout">
+            {probeStatus
+              ? "Probe " + probeStatus + (probeStage ? " · " + probeStage : "")
+              : EMPTY_READOUT}
+          </span>
         </div>
       </div>
 
@@ -645,7 +681,7 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               >
                 Run Locally
               </button>
-              <SimulateGatedButton
+              <GatedActionButton
                 label="Export Package"
                 title={EXPORT_UNAVAILABLE}
                 testId="execution-export"
@@ -655,12 +691,12 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
               <span>Scope</span>
               <span>Full plant</span>
             </div>
-            <SimulateGatedButton
+            <GatedActionButton
               label="Export Package for Later"
               title={EXPORT_UNAVAILABLE}
               testId="export-package"
             />
-            <SimulateGatedButton
+            <GatedActionButton
               label="Sector Symmetry (1/N) · Post-v2.0"
               title="Sector Symmetry is Post-v2.0. v2.0 runs the full 3D core."
               testId="sector-symmetry-slot"
@@ -947,7 +983,7 @@ export const RunSetupPage: React.FC<RunSetupPageProps> = ({
                 <span>Withdrawn</span>
                 <span>Fully inserted</span>
               </div>
-              <SimulateGatedButton
+              <GatedActionButton
                 label="Apply & Re-run"
                 title={APPLY_RERUN_UNAVAILABLE}
                 testId="apply-rerun"

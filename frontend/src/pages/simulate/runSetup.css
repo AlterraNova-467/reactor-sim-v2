@@ -81,8 +81,8 @@
   font: inherit;
 }
 
-.rs-simulate-gated {
-  gap: 4px;
+.rs-simulate-page .rs-subparts-gated {
+  margin: 0;
   min-height: 26px;
   padding: 0 6px;
 }
@@ -92,15 +92,10 @@
   padding: 0 6px;
 }
 
-.rs-simulate-gated-padlock {
-  position: static;
-  left: auto;
-  top: auto;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  transform: none;
-  flex-shrink: 0;
+.rs-simulate-probe-readout {
+  font-family: var(--rs-font-mono, "IBM Plex Mono", monospace);
+  white-space: nowrap;
+  color: #4b5866;
 }
 
 .rs-simulate-progress {
@@ -566,12 +561,12 @@
   opacity: 0;
 }
 
-.rs-simulate-quick .rs-simulate-gated,
-.rs-simulate-left .rs-simulate-panel-body > .rs-simulate-gated {
+.rs-simulate-quick .rs-subparts-gated,
+.rs-simulate-left .rs-simulate-panel-body > .rs-subparts-gated {
   width: 100%;
 }
 
-.rs-simulate-quality-row .rs-simulate-gated {
+.rs-simulate-quality-row .rs-subparts-gated {
   flex: 1;
   width: auto;
   margin: 0;
