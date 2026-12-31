@@ -78,3 +78,7 @@ These IPC command functions are defined in `src-tauri/src/ipc.rs`. Desktop `invo
 ### Frontend clients
 
 `frontend/src/api/materialsCatalogClient.ts` (`listMaterials`, `getMaterial`) and `frontend/src/api/prerunGateClient.ts` (`validatePreRunGate`) call the localhost API or Tauri IPC.
+
+`list_materials`, `get_material`, and `validate_prerun_gate` are registered in `src-tauri/src/main.rs` `generate_handler`.
+
+No dish-volume or enrichment optimizer backend exists; T36 Step 8 optimizer buttons have no backend in v2.0.

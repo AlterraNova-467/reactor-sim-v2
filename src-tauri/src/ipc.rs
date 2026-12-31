@@ -456,8 +456,7 @@ pub async fn publish_run(
 
 // ---------------------------------------------------------------------------
 // M5-T43: cited materials catalog and pre-run validation gate.
-// HTTP routes are live. These IPC commands must also be registered in
-// src-tauri/src/main.rs generate_handler before the desktop invoke path works.
+// Registered in src-tauri/src/main.rs generate_handler.
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
